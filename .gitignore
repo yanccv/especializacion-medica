@@ -26,7 +26,11 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
+# package-lock.json se commitea para reproducible builds en CI
+!backend/package-lock.json
+
+# Directorio de compilación TypeScript
+backend/dist/
 
 # Python
 __pycache__/

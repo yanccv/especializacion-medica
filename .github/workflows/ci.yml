@@ -1,0 +1,109 @@
+# ============================================================================
+# CI — Medical-Vital Backend
+// Ejecuta pruebas, lint y build en cada push y pull request
+// ============================================================================
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+env:
+  NODE_ENV: test
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/medical_vital_test
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: medical_vital_test
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: postgres
+  JWT_ACCESS_SECRET: test_access_secret_do_not_use_in_production_min_32_chars
+  JWT_REFRESH_SECRET: test_refresh_secret_do_not_use_in_production_min_32_chars
+  BCRYPT_SALT_ROUNDS: 4
+  ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+
+jobs:
+  lint-and-build:
+    name: Lint y Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Ejecutar ESLint
+        working-directory: ./backend
+        run: npm run lint
+
+      - name: Compilar TypeScript
+        working-directory: ./backend
+        run: npm run build
+
+  test:
+    name: Pruebas
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: medical_vital_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d medical_vital_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Ejecutar migraciones de base de datos
+        working-directory: ./backend
+        run: |
+          npm install -g pg
+          PGPASSWORD=postgres psql -h localhost -U postgres -d medical_vital_test -f migrations/001_initial_schema.sql
+        env:
+          PGPASSWORD: postgres
+
+      - name: Ejecutar pruebas
+        working-directory: ./backend
+        run: npm test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/medical_vital_test
+
+  security-scan:
+    name: Análisis de seguridad
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Ejecutar npm audit
+        working-directory: ./backend
+        run: npm audit --audit-level=moderate || true
