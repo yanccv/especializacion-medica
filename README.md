@@ -135,6 +135,7 @@ medical-vital/
 | **Autenticación y roles personalizados** | ✅ Hecho | JWT access + refresh tokens, bcryptjs, middlewares de autenticación y autorización granular |
 | **CRUD de pacientes** | ✅ Hecho | Tabla `patients` con cédula V/E, consentimiento de datos (Ley de Protección de Datos), soft delete, listado con filtros y paginación |
 | **Agenda de citas** | ✅ Hecho | Tabla `appointments` con validación de solapamiento, confirmar/cancelar/completar, zona horaria UTC-4, moneda configurable |
+| **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 
 ---
 
