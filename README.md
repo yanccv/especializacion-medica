@@ -132,6 +132,7 @@ medical-vital/
 | **Contenedor PostgreSQL** | ✅ Hecho | PostgreSQL 16 Alpine con TLS, auditoría completa (`log_statement = 'all'`), zona horaria America/Caracas |
 | **Roles y permisos personalizables** | ✅ Hecho | Modelo de roles dinámicos con permisos granulares (recurso + acción). 4 roles por defecto: administrador, medico_titular, asistente, patient |
 | **Configuración del consultorio** | ✅ Hecho | Tabla `clinic_config` con nombre, RIF, especialidad, arancel, moneda (VES/USD/COP), tasa de IVA configurable, datos SENIAT |
+| **Autenticación y roles personalizados** | ✅ Hecho | JWT access + refresh tokens, bcryptjs, middlewares de autenticación y autorización granular |
 
 ---
 
