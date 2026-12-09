@@ -1,0 +1,21 @@
+# ============================================================================
+// .gitignore — PostgreSQL Medical-Vital
+// ============================================================================
+
+# Datos persistentes (no versionar)
+data/
+*.pid
+
+# Variables de entorno con secretos
+.env
+
+# Logs
+*.log
+
+# Archivos de configuración generados localmente
+config/*.conf.bak
+
+# Copias de seguridad
+backups/
+*.backup
+*.dump
