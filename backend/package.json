@@ -10,7 +10,9 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "lint": "eslint src --ext .ts",
-    "migrate:up": "psql -d $POSTGRES_DB -U $POSTGRES_USER -f migrations/001_initial_schema.sql"
+    "migrate:up": "ts-node scripts/migrate.ts up",
+    "migrate:status": "ts-node scripts/migrate.ts status",
+    "migrate:down": "ts-node scripts/migrate.ts down"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
