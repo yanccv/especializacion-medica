@@ -133,6 +133,7 @@ medical-vital/
 | **Roles y permisos personalizables** | ✅ Hecho | Modelo de roles dinámicos con permisos granulares (recurso + acción). 4 roles por defecto: administrador, medico_titular, asistente, patient |
 | **Configuración del consultorio** | ✅ Hecho | Tabla `clinic_config` con nombre, RIF, especialidad, arancel, moneda (VES/USD/COP), tasa de IVA configurable, datos SENIAT |
 | **Autenticación y roles personalizados** | ✅ Hecho | JWT access + refresh tokens, bcryptjs, middlewares de autenticación y autorización granular |
+| **CRUD de pacientes** | ✅ Hecho | Tabla `patients` con cédula V/E, consentimiento de datos (Ley de Protección de Datos), soft delete, listado con filtros y paginación |
 
 ---
 
