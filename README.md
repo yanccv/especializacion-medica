@@ -1,0 +1,327 @@
+# Medical-Vital — Consultorio Médico Especializado (Venezuela)
+
+> Plataforma de gestión médica para consultorios especializados individuales en Venezuela.
+> Cubre pacientes, citas, consultas clínicas con plantillas personalizadas por especialidad,
+> recetas digitales, facturación electrónica SENIAT y recordatorios por WhatsApp Business.
+
+---
+
+## 📋 Tabla de Contenidos
+
+- [🎯 Alcance del Proyecto](#-alcance-del-proyecto)
+- [📁 Estructura de Directorios](#-estructura-de-directorios)
+- [✅ Features Implementados](#-features-implementados)
+- [🗺️ Roadmap y Features Pendientes](#️-roadmap-y-features-pendientes)
+- [🚀 Cómo Ejecutar el Proyecto](#-cómo-ejecutar-el-proyecto)
+- [🔐 Variables de Entorno](#-variables-de-entorno)
+- [🛠️ Tecnologías](#️-tecnologías)
+- [📄 Documentación Técnica](#-documentación-técnica)
+
+---
+
+## 🎯 Alcance del Proyecto
+
+Medical-Vital está diseñado para un **consultorio médico especializado individual** en Venezuela.
+Un solo médico especialista configura su especialidad una vez y el sistema se adapta
+automáticamente con:
+
+- Plantillas de consulta específicas de su especialidad
+- Aranceles de referencia en moneda configurable (VES, USD, COP)
+- Tipos de receta permitidos según la especialidad (común, estupefaciente, psicotrópico)
+- Códigos CIE-10 frecuentes de su área
+- Signos vitales relevantes por especialidad
+- Mensajes de recordatorio personalizados
+
+### Roles del Sistema
+
+| Rol | Descripción |
+|-----|-------------|
+| **Administrador** | Configuración general, gestión de usuarios, reportes globales, auditoría completa |
+| **Médico Titular** | Dueño del consultorio, agenda, consultas, recetas, facturas, configuración del consultorio |
+| **Asistente / Secretario** | Agenda de citas, registro de pacientes, facturación, envío de recordatorios |
+| **Paciente** | Portal web: ver citas próximas, descargar recetas y facturas |
+
+Los roles son **personalizables**: el administrador puede crear nuevos roles y asignar
+permisos granulares (recurso + acción) a cada uno.
+
+---
+
+## 📁 Estructura de Directorios
+
+```
+medical-vital/
+├── backend/                          # API REST (Node.js + TypeScript + Express)
+│   ├── migrations/                   # Migraciones SQL versionadas
+│   │   └── 001_initial_schema.sql    # Esquema inicial completo (16 tablas)
+│   ├── scripts/                      # Scripts de utilidad (migraciones, seeds)
+│   │   └── migrate.ts                # Ejecutor de migraciones (up/status/down)
+│   ├── src/
+│   │   ├── config/                   # Configuración de la aplicación (variables de entorno)
+│   │   │   └── index.ts              # Cargador tipado de variables de entorno
+│   │   ├── index.ts                  # Punto de entrada (Express, salud, middleware de errores)
+│   │   └── modules/                  # Módulos por dominio de negocio
+│   │       ├── auth/                 # Autenticación (login, refresh, logout, change-password)
+│   │       ├── patients/             # Gestión de pacientes (cédula V/E, IVSS, consentimientos)
+│   │       ├── appointments/         # Agenda de citas (UTC-4, estados, recordatorios)
+│   │       ├── consultations/        # Consultas clínicas (plantillas dinámicas, CIE-10)
+│   │       ├── prescriptions/        # Recetas digitales (común, controladas, envío)
+│   │       ├── invoices/             # Facturación electrónica SENIAT
+│   │       ├── seniat/               # Integración con web service del SENIAT
+│   │       ├── notifications/        # Notificaciones (WhatsApp Business, correo, SMS)
+│   │       └── audit/                # Auditoría de accesos a datos clínicos
+│   ├── .env.example                  # Plantilla de variables de entorno
+│   ├── Dockerfile                    # Imagen del backend (Node 20 Alpine)
+│   ├── .dockerignore
+│   ├── package.json
+│   └── tsconfig.json
+├── postgresql-medical/               # Base de datos PostgreSQL (contenedor Docker)
+│   ├── config/                       # Configuración de PostgreSQL
+│   │   ├── postgresql.conf           # Configuración (auditoría, TLS, memoria, zona horaria)
+│   │   └── pg_hba.conf               # Control de acceso por host (scram-sha-256)
+│   ├── data/                         # Almacenamiento persistente (volumen, excluido de git)
+│   ├── init/                         # Scripts de inicialización (primer arranque)
+│   │   └── 01-init-default-roles.sql # Roles por defecto y permisos iniciales
+│   ├── Dockerfile                    # Imagen PostgreSQL 16 Alpine endurecida
+│   ├── docker-compose.yml            # Orquestación con persistencia y seguridad
+│   ├── .env                          # Variables de entorno (no commiteado)
+│   ├── .gitignore
+│   └── start.sh                      # Script de gestión (start/stop/restart/status/logs/down/clean)
+├── docs/                             # Documentación técnica y de producto
+│   ├── specs/                        # Especificaciones de diseño
+│   │   └── 2026-12-09-medical-vital-design.md
+│   └── plans/                        # Planes de implementación
+│       └── 2026-12-09-medical-vital-implementation-plan.md
+├── .github/workflows/                # CI/CD (GitHub Actions)
+│   └── ci.yml                        # Lint, build, pruebas con PostgreSQL, seguridad
+├── .gitignore                        # Reglas de exclusión (datos, .env, node_modules, etc.)
+├── README.md                         # Este archivo
+└── skills/                           # Skills locales del entorno OpenCode (no parte del proyecto)
+```
+
+### Función de cada directorio principal
+
+| Directorio | Función |
+|------------|---------|
+| `backend/` | Código fuente del servidor API REST. Contiene lógica de negocio, rutas, configuración y migraciones. |
+| `backend/migrations/` | Archivos SQL versionados que definen el esquema de la base de datos. Se ejecutan en orden. |
+| `backend/scripts/` | Scripts de utilidad para operaciones de base de datos (ej. ejecutar migraciones). |
+| `backend/src/config/` | Carga y validación de variables de entorno. Exporta un objeto `config` tipado. |
+| `backend/src/modules/` | Cada subdirectorio es un dominio de negocio independiente (auth, patients, invoices, etc.). |
+| `postgresql-medical/` | Contenedor Docker de PostgreSQL 16 con configuración endurecida, auditoría y persistencia. |
+| `postgresql-medical/config/` | Archivos de configuración de PostgreSQL (postgresql.conf, pg_hba.conf) montados como solo lectura. |
+| `postgresql-medical/data/` | Volumen persistente donde PostgreSQL guarda físicamente las tablas y datos. **Excluido de git.** |
+| `postgresql-medical/init/` | Scripts SQL que se ejecutan automáticamente en el primer arranque del contenedor (roles, permisos por defecto). |
+| `docs/specs/` | Especificaciones técnicas detalladas (arquitectura, modelo de datos, API, integraciones). |
+| `docs/plans/` | Planes de implementación por fases con tareas, entregables y criterios de aceptación. |
+| `.github/workflows/` | Pipeline de CI/CD que ejecuta lint, build, pruebas y análisis de seguridad en cada push/PR. |
+
+---
+
+## ✅ Features Implementados
+
+### Fase 1 — MVP Core (en progreso)
+
+| Feature | Estado | Descripción |
+|---------|--------|-------------|
+| **Configuración CI/CD** | ✅ Hecho | GitHub Actions con lint, build, pruebas con PostgreSQL 16 y `npm audit` |
+| **Estructura base del backend** | ✅ Hecho | Node.js + TypeScript + Express, servidor con rutas `/health` y `/api/v1` |
+| **Variables de entorno tipadas** | ✅ Hecho | Cargador con validación para DB, JWT, SMTP, WhatsApp, SENIAT, BCV, cifrado |
+| **Esquema de base de datos** | ✅ Hecho | 16 tablas: pacientes, citas, consultas, recetas, facturas, roles, permisos, notificaciones, auditoría, etc. |
+| **Script de migraciones** | ✅ Hecho | `migrate.ts` con comandos `up`, `status`, `down` y tabla `schema_migrations` |
+| **Contenedor PostgreSQL** | ✅ Hecho | PostgreSQL 16 Alpine con TLS, auditoría completa (`log_statement = 'all'`), zona horaria America/Caracas |
+| **Roles y permisos personalizables** | ✅ Hecho | Modelo de roles dinámicos con permisos granulares (recurso + acción). 4 roles por defecto: administrador, medico_titular, asistente, patient |
+| **Configuración del consultorio** | ✅ Hecho | Tabla `clinic_config` con nombre, RIF, especialidad, arancel, moneda (VES/USD/COP), tasa de IVA configurable, datos SENIAT |
+
+---
+
+## 🗺️ Roadmap y Features Pendientes
+
+### Fase 1 — MVP Core (Semanas 1–12)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| 1.1 | CI básico y variables de entorno | ✅ Hecho |
+| 1.2 | Ejecutar migraciones SQL en PostgreSQL | ✅ Hecho |
+| 1.3 | Autenticación y modelo de roles personalizados | ⏳ Pendiente |
+| 1.4 | Configuración del consultorio (clinic_config) | ⏳ Pendiente |
+| 1.5 | CRUD de pacientes | ⏳ Pendiente |
+| 1.6 | Agenda de citas | ⏳ Pendiente |
+| 1.7 | Consulta clínica básica | ⏳ Pendiente |
+| 1.8 | Factura simple | ⏳ Pendiente |
+| 1.9 | Envío de correo | ⏳ Pendiente |
+| 1.10 | Administración del sistema | ⏳ Pendiente |
+| 1.11 | Gestión de roles y permisos | ⏳ Pendiente |
+| 1.12 | Pruebas unitarias y de integración | ⏳ Pendiente |
+
+### Fase 2 — Personalización por especialidad (Semanas 13–18)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| 2.1 | Catálogo de especialidades | ⏳ Pendiente |
+| 2.2 | Plantillas BASE de consulta | ⏳ Pendiente |
+| 2.3 | Plantilla PERSONALIZABLE del consultorio | ⏳ Pendiente |
+| 2.4 | Editor de plantillas (agregar, quitar, reordenar campos) | ⏳ Pendiente |
+| 2.5 | CIE-10 frecuentes por especialidad | ⏳ Pendiente |
+| 2.6 | Arancel por defecto según especialidad | ⏳ Pendiente |
+| 2.7 | Tipos de receta permitidos según especialidad | ⏳ Pendiente |
+| 2.8 | Guardado de valores de campos personalizados | ⏳ Pendiente |
+| 2.9 | Endpoints de gestión de plantillas | ⏳ Pendiente |
+
+### Fase 3 — Recetas digitales (Semanas 19–22)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| 3.1 | Catálogo de medicamentos (DCN, registro MPPS) | ⏳ Pendiente |
+| 3.2 | Tipos de receta (común, estupefaciente, psicotrópico) | ⏳ Pendiente |
+| 3.3 | Emisión de receta con items | ⏳ Pendiente |
+| 3.4 | Validación de alergias e interacciones | ⏳ Pendiente |
+| 3.5 | Recetas controladas con numeración especial | ⏳ Pendiente |
+| 3.6 | Envío de receta por correo y WhatsApp | ⏳ Pendiente |
+| 3.7 | Historial de medicación por paciente | ⏳ Pendiente |
+
+### Fase 4 — Facturación Electrónica SENIAT (Semanas 23–26)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| 4.1 | Serie de facturación del consultorio | ⏳ Pendiente |
+| 4.2 | Generación de XML de factura venezolana | ⏳ Pendiente |
+| 4.3 | Firma digital del XML | ⏳ Pendiente |
+| 4.4 | Envío al web service del SENIAT | ⏳ Pendiente |
+| 4.5 | Generación de PDF con código de control y QR | ⏳ Pendiente |
+| 4.6 | Cálculo de IVA configurable y retención ISLR | ⏳ Pendiente |
+| 4.7 | Registro de pagos (efectivo, transferencia, Pago Móvil, tarjeta, USD) | ⏳ Pendiente |
+| 4.8 | Reportes de recaudación | ⏳ Pendiente |
+| 4.9 | Trazabilidad de autorizaciones SENIAT | ⏳ Pendiente |
+
+### Fase 5 — Recordatorios y portal paciente (Semanas 27–30)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| 5.1 | WhatsApp Business API configurado | ⏳ Pendiente |
+| 5.2 | Plantillas de recordatorio según especialidad | ⏳ Pendiente |
+| 5.3 | Flujo automático de recordatorios (48h, 24h, día de cita) | ⏳ Pendiente |
+| 5.4 | Consentimiento de WhatsApp en pacientes | ⏳ Pendiente |
+| 5.5 | Portal del paciente | ⏳ Pendiente |
+| 5.6 | Log de entregas de notificaciones | ⏳ Pendiente |
+
+### Fase 6 — Cumplimiento y seguridad (Semanas 31–34)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| 6.1 | Cifrado de datos sensibles (AES-256) | ⏳ Pendiente |
+| 6.2 | Auditoría de accesos a historial clínico | ⏳ Pendiente |
+| 6.3 | 2FA para médico titular y asistente | ⏳ Pendiente |
+| 6.4 | Copias de seguridad cifradas diarias | ⏳ Pendiente |
+| 6.5 | Revisión legal (jurista venezolano) | ⏳ Pendiente |
+| 6.6 | Revisión tributaria (contador público) | ⏳ Pendiente |
+| 6.7 | Pruebas de penetración básicas | ⏳ Pendiente |
+| 6.8 | Despliegue en staging y validación final | ⏳ Pendiente |
+
+---
+
+## 🚀 Cómo Ejecutar el Proyecto
+
+### 1. Levantar PostgreSQL
+
+```bash
+cd postgresql-medical
+chmod 700 data
+./start.sh start
+./start.sh status
+```
+
+### 2. Ejecutar migraciones
+
+```bash
+cd ../backend
+npm ci
+npm run migrate:up
+npm run migrate:status
+```
+
+### 3. Ejecutar el backend
+
+```bash
+cp .env.example .env
+# Editar .env con valores reales
+npm run dev
+```
+
+El servidor estará disponible en `http://localhost:3000`.
+
+### 4. Verificar
+
+```bash
+curl http://localhost:3000/health
+curl http://localhost:3000/api/v1
+```
+
+---
+
+## 🔐 Variables de Entorno
+
+Copiar `backend/.env.example` a `backend/.env` y ajustar:
+
+| Variable | Descripción | Ejemplo |
+|----------|-------------|---------|
+| `DATABASE_URL` | Cadena de conexión PostgreSQL | `postgresql://user:pass@localhost:5432/medical_vital` |
+| `JWT_ACCESS_SECRET` | Clave secreta para access tokens (mínimo 32 caracteres) | `cambiar_por_clave_aleatoria_larga` |
+| `JWT_REFRESH_SECRET` | Clave secreta para refresh tokens | `cambiar_por_clave_aleatoria_larga` |
+| `ENCRYPTION_KEY` | Clave de cifrado AES-256 (32 bytes hex) | `0123456789abcdef0123456789abcdef` |
+| `SMTP_HOST` | Servidor de correo saliente | `smtp.sendgrid.net` |
+| `WHATSAPP_ACCESS_TOKEN` | Token de WhatsApp Business API | `tu_token_de_meta` |
+| `SENIAT_CERT_PATH` | Ruta al certificado digital para SENIAT | `/etc/certs/medical-vital.pem` |
+
+> **⚠️ Seguridad:** Nunca commitear el archivo `.env` con valores reales. Está excluido por `.gitignore`.
+
+---
+
+## 🛠️ Tecnologías
+
+| Capa | Tecnología | Versión |
+|------|------------|---------|
+| Backend | Node.js | 20+ |
+| Framework | Express | 4.18+ |
+| Lenguaje | TypeScript | 5.3+ |
+| Base de datos | PostgreSQL | 16 |
+| Autenticación | JWT + bcryptjs | — |
+| Validación | Zod | 3.22+ |
+| CI/CD | GitHub Actions | — |
+| Contenedor | Docker + Docker Compose | — |
+| Zona horaria | America/Caracas (UTC-4) | — |
+| Monedas soportadas | VES, USD, COP | — |
+| Impuesto | IVA configurable (porcentaje) | — |
+
+---
+
+## 📄 Documentación Técnica
+
+| Documento | Ruta | Descripción |
+|-----------|------|-------------|
+| Plan de Implementación | `docs/superpowers/plans/2026-12-09-medical-vital-implementation-plan.md` | Hoja de ruta por fases, tareas, entregables y criterios de aceptación |
+| Diseño Técnico | `docs/superpowers/specs/2026-12-09-medical-vital-design.md` | Arquitectura, modelo de datos, API REST, integraciones SENIAT y WhatsApp, seguridad |
+| Esquema SQL | `backend/migrations/001_initial_schema.sql` | Migración inicial con todas las tablas, índices y comentarios |
+
+---
+
+## 📌 Cómo Agregar Nuevos Features
+
+Cuando se implemente un nuevo feature:
+
+1. **Crear la rama:** `git checkout -b feat/nombre-del-feature`
+2. **Desarrollar el código** en los módulos correspondientes bajo `backend/src/modules/`
+3. **Agregar migraciones SQL** en `backend/migrations/` si hay cambios de base de datos
+4. **Actualizar este README** en la sección "Features Implementados" y "Roadmap"
+5. **Hacer commit:** `git commit -m "feat: descripción del feature"`
+6. **Hacer push:** `git push origin rama-del-feature`
+7. **Abrir Pull Request** para revisión y merge a `master`
+
+---
+
+## 📄 Licencia
+
+Privado — Consultorio Médico Especializado (Venezuela)
+
+---
+
+*Última actualización: 9 de diciembre de 2026*
