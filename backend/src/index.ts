@@ -1,15 +1,50 @@
 /**
  * Punto de entrada de la aplicación Medical-Vital Backend
- * Inicializa el servidor Express y los módulos
+ * Inicializa el servidor Express, la conexión a PostgreSQL y los módulos
  */
 
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import { Client, Pool } from 'pg';
 import { config } from './config';
+import authRoutes from './modules/auth/auth.routes';
 
 // Crear aplicación Express
 const app = express();
+
+// --- Conexión a PostgreSQL ---
+// Usamos un Pool para conexiones eficientes y un Client para operaciones simples
+const pool = new Pool({
+  host: config.postgresHost,
+  port: config.postgresPort,
+  database: config.postgresDb,
+  user: config.postgresUser,
+  password: config.postgresPassword,
+  max: 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 2000,
+});
+
+// Verificar conexión al iniciar
+pool
+  .connect()
+  .then((client) => {
+    console.log('✅ Conectado a PostgreSQL');
+    client.release();
+  })
+  .catch((err) => {
+    console.error('❌ Error conectando a PostgreSQL:', err.message);
+  });
+
+// Exponer el pool y la configuración JWT en app.locals para los controladores
+app.locals.dbClient = pool;
+app.locals.jwtConfig = {
+  accessSecret: config.jwtAccessSecret,
+  refreshSecret: config.jwtRefreshSecret,
+  accessExpiresIn: config.jwtAccessExpiresIn,
+  refreshExpiresIn: config.jwtRefreshExpiresIn,
+};
 
 // Middleware de seguridad
 app.use(helmet());
@@ -32,6 +67,9 @@ app.get('/health', (_req, res) => {
     environment: config.nodeEnv,
   });
 });
+
+// Montar rutas de autenticación
+app.use('/api/v1/auth', authRoutes);
 
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
@@ -78,3 +116,4 @@ const server = app.listen(config.port, () => {
 });
 
 export default server;
+export { pool };
