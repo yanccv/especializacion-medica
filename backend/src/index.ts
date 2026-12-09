@@ -15,6 +15,9 @@ import { ClinicConfigService } from './modules/clinic/clinic.service';
 import patientRoutes from './modules/patients/patients.routes';
 import { PatientRepository } from './modules/patients/patients.repository';
 import { PatientService } from './modules/patients/patients.service';
+import appointmentRoutes from './modules/appointments/appointments.routes';
+import { AppointmentRepository } from './modules/appointments/appointments.repository';
+import { AppointmentService } from './modules/appointments/appointments.service';
 
 // Crear aplicación Express
 const app = express();
@@ -66,6 +69,13 @@ const patientRepository = new PatientRepository(pool);
 const patientService = new PatientService(patientRepository);
 app.locals.patientService = patientService;
 
+// --- Inyección de dependencias: Módulo Appointments ---
+// Principio DIP: El servicio depende de la interfaz IAppointmentRepository,
+// no de la implementación concreta AppointmentRepository.
+const appointmentRepository = new AppointmentRepository(pool);
+const appointmentService = new AppointmentService(appointmentRepository);
+app.locals.appointmentService = appointmentService;
+
 // Middleware de seguridad
 app.use(helmet());
 app.use(cors({
@@ -96,6 +106,9 @@ app.use('/api/v1/clinic', clinicRoutes);
 
 // Montar rutas de pacientes
 app.use('/api/v1/patients', patientRoutes);
+
+// Montar rutas de citas
+app.use('/api/v1/appointments', appointmentRoutes);
 
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
