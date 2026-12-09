@@ -16,6 +16,7 @@
 - [🔐 Variables de Entorno](#-variables-de-entorno)
 - [🛠️ Tecnologías](#️-tecnologías)
 - [📄 Documentación Técnica](#-documentación-técnica)
+- [🧪 Metodología de Desarrollo](#-metodología-de-desarrollo)
 
 ---
 
@@ -291,6 +292,57 @@ Copiar `backend/.env.example` a `backend/.env` y ajustar:
 | Zona horaria | America/Caracas (UTC-4) | — |
 | Monedas soportadas | VES, USD, COP | — |
 | Impuesto | IVA configurable (porcentaje) | — |
+
+---
+
+## 🧪 Metodología de Desarrollo
+
+El proyecto se desarrolla aplicando estrictamente **TDD (Test-Driven Development)** y los principios **SOLID**.
+
+### TDD — Test-Driven Development (Rojo-Verde-Refactor)
+
+Se sigue el ciclo obligatorio para cada feature:
+
+1. **RED** — Escribir una prueba que falle (ver que falla por la razón correcta)
+2. **GREEN** — Escribir el código mínimo para que la prueba pase
+3. **REFACTOR** — Limpiar el código manteniendo las pruebas verdes
+
+Regla de oro: **NO se escribe código de producción sin una prueba fallante previa.**
+
+```bash
+# Ejemplo de ciclo
+npm test          # RED: la prueba falla
+# escribir código mínimo
+npm test          # GREEN: la prueba pasa
+# refactorizar
+npm test          # Verificar que sigue pasando
+```
+
+### SOLID — Cinco principios de diseño orientado a objetos
+
+| Principio | Descripción | Aplicación en el proyecto |
+|-----------|-------------|---------------------------|
+| **S** — Single Responsibility | Cada clase tiene una sola responsabilidad | Controladores manejan HTTP, servicios manejan lógica de negocio, repositorios manejan acceso a datos |
+| **O** — Open/Closed | Abiertos para extensión, cerrados para modificación | Se pueden agregar nuevos tipos de validación sin modificar código existente |
+| **L** — Liskov Substitution | Las implementaciones deben ser sustituibles por sus interfaces | Cualquier implementación de `IClinicConfigRepository` puede sustituir a otra sin romper el sistema |
+| **I** — Interface Segregation | Interfaces específicas, no generales | Interfaces separadas por dominio (`IPatientRepository`, `IInvoiceRepository`, etc.) |
+| **D** — Dependency Inversion | Depender de abstracciones, no de concretas | Los servicios dependen de interfaces de repositorio, no de implementaciones concretas de PostgreSQL |
+
+### Estructura de capas
+
+```
+┌─────────────────┐
+│   Controllers   │  Capa de presentación (HTTP, validación de entrada)
+├─────────────────┤
+│    Services     │  Capa de lógica de negocio (reglas, orquestación)
+├─────────────────┤
+│ Repositories    │  Capa de acceso a datos (SQL, mapeo a entidades)
+├─────────────────┤
+│   Entities      │  Dominio del negocio (modelos de datos)
+└─────────────────┘
+```
+
+Dependencias fluyen de arriba a abajo (Controlador → Servicio → Repositorio → DB), nunca al revés.
 
 ---
 

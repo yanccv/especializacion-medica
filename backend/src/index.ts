@@ -6,9 +6,12 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import { Client, Pool } from 'pg';
+import { Pool } from 'pg';
 import { config } from './config';
 import authRoutes from './modules/auth/auth.routes';
+import clinicRoutes from './modules/clinic/clinic.routes';
+import { ClinicConfigRepository } from './modules/clinic/clinic.repository';
+import { ClinicConfigService } from './modules/clinic/clinic.service';
 
 // Crear aplicación Express
 const app = express();
@@ -46,6 +49,13 @@ app.locals.jwtConfig = {
   refreshExpiresIn: config.jwtRefreshExpiresIn,
 };
 
+// --- Inyección de dependencias: Módulo Clinic ---
+// Principio DIP: El servicio depende de la interfaz IClinicConfigRepository,
+// no de la implementación concreta ClinicConfigRepository.
+const clinicRepository = new ClinicConfigRepository(pool);
+const clinicService = new ClinicConfigService(clinicRepository);
+app.locals.clinicService = clinicService;
+
 // Middleware de seguridad
 app.use(helmet());
 app.use(cors({
@@ -70,6 +80,9 @@ app.get('/health', (_req, res) => {
 
 // Montar rutas de autenticación
 app.use('/api/v1/auth', authRoutes);
+
+// Montar rutas de configuración del consultorio
+app.use('/api/v1/clinic', clinicRoutes);
 
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
