@@ -1,0 +1,467 @@
+/**
+ * Implementación del repositorio de facturas
+ * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * 
+ * Principio SRP: Solo maneja acceso a datos de facturas.
+ * Principio DIP: Implementa IInvoiceRepository (abstracción).
+ * Principio LSP: Puede ser sustituida por cualquier otra implementación.
+ */
+
+import { Pool } from 'pg';
+import {
+  IInvoiceRepository,
+  Invoice,
+  CreateInvoiceInput,
+  UpdateInvoiceInput,
+  InvoiceFilters,
+  InvoiceListResult,
+  InvoiceItem,
+  InvoiceTaxLine,
+} from './invoices.types';
+
+export class InvoiceRepository implements IInvoiceRepository {
+  constructor(private readonly pool: Pool) {}
+
+  async findById(id: string): Promise<Invoice | null> {
+    const query = `
+      SELECT i.*, 
+             COALESCE(
+               jsonb_agg(
+                 DISTINCT jsonb_build_object(
+                   'id', ii.id,
+                   'description', ii.description,
+                   'quantity', ii.quantity,
+                   'unit_price', ii.unit_price,
+                   'line_total', ii.line_total,
+                   'tax_rate', ii.tax_rate,
+                   'tax_amount', ii.tax_amount
+                 )
+               ) FILTER (WHERE ii.id IS NOT NULL),
+               '[]'::jsonb
+             ) as items,
+             COALESCE(
+               jsonb_agg(
+                 DISTINCT jsonb_build_object(
+                   'id', itl.id,
+                   'tax_type', itl.tax_type,
+                   'rate', itl.rate,
+                   'base_amount', itl.base_amount,
+                   'amount', itl.amount
+                 )
+               ) FILTER (WHERE itl.id IS NOT NULL),
+               '[]'::jsonb
+             ) as tax_lines
+      FROM invoices i
+      LEFT JOIN invoice_items ii ON ii.invoice_id = i.id
+      LEFT JOIN invoice_tax_lines itl ON itl.invoice_id = i.id
+      WHERE i.id = $1
+      GROUP BY i.id
+    `;
+    const result = await this.pool.query(query, [id]);
+    if (result.rows.length === 0) return null;
+    return this.mapRowToInvoice(result.rows[0]);
+  }
+
+  async findByNumber(invoice_number: string): Promise<Invoice | null> {
+    const query = `
+      SELECT i.*,
+             COALESCE(
+               jsonb_agg(
+                 DISTINCT jsonb_build_object(
+                   'id', ii.id,
+                   'description', ii.description,
+                   'quantity', ii.quantity,
+                   'unit_price', ii.unit_price,
+                   'line_total', ii.line_total,
+                   'tax_rate', ii.tax_rate,
+                   'tax_amount', ii.tax_amount
+                 )
+               ) FILTER (WHERE ii.id IS NOT NULL),
+               '[]'::jsonb
+             ) as items,
+             COALESCE(
+               jsonb_agg(
+                 DISTINCT jsonb_build_object(
+                   'id', itl.id,
+                   'tax_type', itl.tax_type,
+                   'rate', itl.rate,
+                   'base_amount', itl.base_amount,
+                   'amount', itl.amount
+                 )
+               ) FILTER (WHERE itl.id IS NOT NULL),
+               '[]'::jsonb
+             ) as tax_lines
+      FROM invoices i
+      LEFT JOIN invoice_items ii ON ii.invoice_id = i.id
+      LEFT JOIN invoice_tax_lines itl ON itl.invoice_id = i.id
+      WHERE i.invoice_number = $1
+      GROUP BY i.id
+    `;
+    const result = await this.pool.query(query, [invoice_number]);
+    if (result.rows.length === 0) return null;
+    return this.mapRowToInvoice(result.rows[0]);
+  }
+
+  async create(
+    input: CreateInvoiceInput,
+    userId: string,
+    clinicRif: string
+  ): Promise<Invoice> {
+    // Calcular totales
+    const subtotal = input.items.reduce(
+      (sum, item) => sum + item.quantity * item.unit_price,
+      0
+    );
+    const taxRate = input.items[0]?.tax_rate ?? 16.00;
+    const taxAmount = parseFloat((subtotal * (taxRate / 100)).toFixed(2));
+    const total = parseFloat((subtotal + taxAmount).toFixed(2));
+
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Insertar factura
+      const invoiceQuery = `
+        INSERT INTO invoices (
+          patient_id, user_id, rif_issuer, rif_customer,
+          customer_name, customer_address, due_date,
+          subtotal, tax_rate, tax_amount, retention_amount, total,
+          currency, payment_method, status
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        RETURNING id, invoice_number, series_id, appointment_id, consultation_id,
+                  patient_id, user_id, rif_issuer, rif_customer, customer_name,
+                  customer_address, issue_date, due_date, subtotal, tax_rate,
+                  tax_amount, retention_amount, total, currency, exchange_rate,
+                  payment_method, status, seniat_authorization_number,
+                  seniat_control_code, seniat_authorized_at, pdf_url, xml_url,
+                  qr_data, annulled_at, annulled_reason, created_at, updated_at
+      `;
+      const invoiceValues = [
+        input.patient_id,
+        userId,
+        clinicRif,
+        input.rif_customer ?? null,
+        input.customer_name,
+        input.customer_address ?? null,
+        input.due_date
+          ? new Date(input.due_date).toISOString()
+          : null,
+        subtotal,
+        taxRate,
+        taxAmount,
+        0, // retention_amount por defecto
+        total,
+        input.currency ?? 'VES',
+        input.payment_method ?? null,
+        'draft',
+      ];
+      const invoiceResult = await client.query(invoiceQuery, invoiceValues);
+      const invoiceRow = invoiceResult.rows[0];
+      const invoiceId = invoiceRow.id;
+
+      // Insertar items
+      if (input.items.length > 0) {
+        const itemValues = input.items.map((item, index) => {
+          const lineTotal = parseFloat(
+            (item.quantity * item.unit_price).toFixed(2)
+          );
+          const itemTaxRate = item.tax_rate ?? taxRate;
+          const itemTaxAmount = parseFloat(
+            (lineTotal * (itemTaxRate / 100)).toFixed(2)
+          );
+          return `($${index * 8 + 1}, $${index * 8 + 2}, $${index * 8 + 3}, $${index * 8 + 4}, $${index * 8 + 5}, $${index * 8 + 6}, $${index * 8 + 7}, $${index * 8 + 8})`;
+        }).join(', ');
+
+        const flatValues = input.items.flatMap((item, index) => [
+          invoiceId,
+          item.description,
+          item.quantity,
+          item.unit_price,
+          parseFloat((item.quantity * item.unit_price).toFixed(2)),
+          item.tax_rate ?? taxRate,
+          parseFloat((item.quantity * item.unit_price * (item.tax_rate ?? taxRate) / 100).toFixed(2)),
+          new Date().toISOString(),
+        ]);
+
+        await client.query(
+          `
+            INSERT INTO invoice_items (
+              invoice_id, description, quantity, unit_price, line_total,
+              tax_rate, tax_amount, created_at
+            )
+            VALUES ${itemValues}
+          `,
+          flatValues
+        );
+      }
+
+      // Insertar líneas de impuestos (IVA)
+      await client.query(
+        `
+          INSERT INTO invoice_tax_lines (
+            invoice_id, tax_type, rate, base_amount, amount, created_at
+          )
+          VALUES ($1, $2, $3, $4, $5, $6)
+        `,
+        [invoiceId, 'VAT', taxRate, subtotal, taxAmount, new Date().toISOString()]
+      );
+
+      await client.query('COMMIT');
+
+      // Retornar la factura completa con items y tax_lines
+      return (await this.findById(invoiceId))!;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async update(
+    id: string,
+    input: UpdateInvoiceInput
+  ): Promise<Invoice | null> {
+    const fields: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (input.rif_customer !== undefined) {
+      fields.push(`rif_customer = $${paramIndex++}`);
+      values.push(input.rif_customer);
+    }
+    if (input.customer_name !== undefined) {
+      fields.push(`customer_name = $${paramIndex++}`);
+      values.push(input.customer_name);
+    }
+    if (input.customer_address !== undefined) {
+      fields.push(`customer_address = $${paramIndex++}`);
+      values.push(input.customer_address);
+    }
+    if (input.due_date !== undefined) {
+      fields.push(`due_date = $${paramIndex++}`);
+      values.push(
+        input.due_date instanceof Date
+          ? input.due_date.toISOString()
+          : input.due_date
+      );
+    }
+    if (input.payment_method !== undefined) {
+      fields.push(`payment_method = $${paramIndex++}`);
+      values.push(input.payment_method);
+    }
+    if (input.status !== undefined) {
+      fields.push(`status = $${paramIndex++}`);
+      values.push(input.status);
+    }
+    if (input.annulled_reason !== undefined) {
+      fields.push(`annulled_reason = $${paramIndex++}`);
+      values.push(input.annulled_reason);
+    }
+
+    if (fields.length === 0) {
+      return this.findById(id);
+    }
+
+    fields.push(`updated_at = NOW()`);
+    values.push(id);
+
+    const query = `
+      UPDATE invoices
+      SET ${fields.join(', ')}
+      WHERE id = $${paramIndex}
+      RETURNING id, invoice_number, series_id, appointment_id, consultation_id,
+                patient_id, user_id, rif_issuer, rif_customer, customer_name,
+                customer_address, issue_date, due_date, subtotal, tax_rate,
+                tax_amount, retention_amount, total, currency, exchange_rate,
+                payment_method, status, seniat_authorization_number,
+                seniat_control_code, seniat_authorized_at, pdf_url, xml_url,
+                qr_data, annulled_at, annulled_reason, created_at, updated_at
+    `;
+
+    const result = await this.pool.query(query, values);
+    if (result.rows.length === 0) return null;
+    return this.mapRowToInvoice(result.rows[0]);
+  }
+
+  async annul(id: string, reason: string): Promise<boolean> {
+    const query = `
+      UPDATE invoices
+      SET status = 'annulled', annulled_at = NOW(), annulled_reason = $2, updated_at = NOW()
+      WHERE id = $1 AND status != 'annulled'
+      RETURNING id
+    `;
+    const result = await this.pool.query(query, [id, reason]);
+    return result.rows.length > 0;
+  }
+
+  async list(filters: InvoiceFilters): Promise<InvoiceListResult> {
+    const conditions: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (filters.patient_id) {
+      conditions.push(`patient_id = $${paramIndex++}`);
+      values.push(filters.patient_id);
+    }
+    if (filters.user_id) {
+      conditions.push(`user_id = $${paramIndex++}`);
+      values.push(filters.user_id);
+    }
+    if (filters.status) {
+      conditions.push(`status = $${paramIndex++}`);
+      values.push(filters.status);
+    }
+    if (filters.currency) {
+      conditions.push(`currency = $${paramIndex++}`);
+      values.push(filters.currency);
+    }
+    if (filters.date_from) {
+      conditions.push(`issue_date >= $${paramIndex++}`);
+      values.push(
+        filters.date_from instanceof Date
+          ? filters.date_from.toISOString()
+          : filters.date_from
+      );
+    }
+    if (filters.date_to) {
+      conditions.push(`issue_date <= $${paramIndex++}`);
+      values.push(
+        filters.date_to instanceof Date
+          ? filters.date_to.toISOString()
+          : filters.date_to
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
+
+    const countQuery = `
+      SELECT COUNT(*)::int AS total
+      FROM invoices
+      ${whereClause}
+    `;
+    const countResult = await this.pool.query(countQuery, values);
+    const total = countResult.rows[0].total;
+
+    const listQuery = `
+      SELECT id, invoice_number, series_id, appointment_id, consultation_id,
+             patient_id, user_id, rif_issuer, rif_customer, customer_name,
+             customer_address, issue_date, due_date, subtotal, tax_rate,
+             tax_amount, retention_amount, total, currency, exchange_rate,
+             payment_method, status, seniat_authorization_number,
+             seniat_control_code, seniat_authorized_at, pdf_url, xml_url,
+             qr_data, annulled_at, annulled_reason, created_at, updated_at
+      FROM invoices
+      ${whereClause}
+      ORDER BY issue_date DESC
+      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
+    `;
+    const listValues = [...values, limit, offset];
+    const listResult = await this.pool.query(listQuery, listValues);
+
+    // Cargar items y tax_lines para cada factura
+    const invoicesWithItems = await Promise.all(
+      listResult.rows.map(async (row) => {
+        const fullInvoice = await this.findById(row.id);
+        return fullInvoice;
+      })
+    );
+
+    return {
+      invoices: invoicesWithItems.filter((inv): inv is Invoice => inv !== null),
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  async updateSeniatAuthorization(
+    id: string,
+    authorizationNumber: string,
+    controlCode: string,
+    authorizedAt: Date
+  ): Promise<void> {
+    const query = `
+      UPDATE invoices
+      SET seniat_authorization_number = $2,
+          seniat_control_code = $3,
+          seniat_authorized_at = $4,
+          status = 'authorized',
+          updated_at = NOW()
+      WHERE id = $1
+    `;
+    await this.pool.query(query, [
+      id,
+      authorizationNumber,
+      controlCode,
+      authorizedAt.toISOString(),
+    ]);
+  }
+
+  private mapRowToInvoice(row: any): Invoice {
+    return {
+      id: row.id,
+      invoice_number: row.invoice_number,
+      series_id: row.series_id,
+      appointment_id: row.appointment_id,
+      consultation_id: row.consultation_id,
+      patient_id: row.patient_id,
+      user_id: row.user_id,
+      rif_issuer: row.rif_issuer,
+      rif_customer: row.rif_customer,
+      customer_name: row.customer_name,
+      customer_address: row.customer_address,
+      issue_date: new Date(row.issue_date),
+      due_date: row.due_date ? new Date(row.due_date) : undefined,
+      subtotal: parseFloat(row.subtotal),
+      tax_rate: parseFloat(row.tax_rate),
+      tax_amount: parseFloat(row.tax_amount),
+      retention_amount: parseFloat(row.retention_amount),
+      total: parseFloat(row.total),
+      currency: row.currency,
+      exchange_rate: row.exchange_rate ? parseFloat(row.exchange_rate) : undefined,
+      payment_method: row.payment_method,
+      status: row.status,
+      seniat_authorization_number: row.seniat_authorization_number,
+      seniat_control_code: row.seniat_control_code,
+      seniat_authorized_at: row.seniat_authorized_at
+        ? new Date(row.seniat_authorized_at)
+        : undefined,
+      pdf_url: row.pdf_url,
+      xml_url: row.xml_url,
+      qr_data: row.qr_data,
+      annulled_at: row.annulled_at ? new Date(row.annulled_at) : undefined,
+      annulled_reason: row.annulled_reason,
+      items: Array.isArray(row.items)
+        ? row.items.map((item: any) => ({
+            id: item.id,
+            invoice_id: item.invoice_id,
+            description: item.description,
+            quantity: parseFloat(item.quantity),
+            unit_price: parseFloat(item.unit_price),
+            line_total: parseFloat(item.line_total),
+            tax_rate: parseFloat(item.tax_rate),
+            tax_amount: parseFloat(item.tax_amount),
+            created_at: new Date(item.created_at),
+          }))
+        : [],
+      tax_lines: Array.isArray(row.tax_lines)
+        ? row.tax_lines.map((tl: any) => ({
+            id: tl.id,
+            invoice_id: tl.invoice_id,
+            tax_type: tl.tax_type,
+            rate: parseFloat(tl.rate),
+            base_amount: parseFloat(tl.base_amount),
+            amount: parseFloat(tl.amount),
+            created_at: new Date(tl.created_at),
+          }))
+        : [],
+      created_at: new Date(row.created_at),
+      updated_at: new Date(row.updated_at),
+    };
+  }
+}

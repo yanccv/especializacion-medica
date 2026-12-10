@@ -1,0 +1,132 @@
+/**
+ * Tipos e interfaces del módulo Invoices (Facturación)
+ * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * 
+ * Principio ISP: Interfaces específicas para el dominio de facturación.
+ */
+
+export type InvoiceStatus =
+  | 'draft'
+  | 'sent_to_seniat'
+  | 'authorized'
+  | 'annulled'
+  | 'paid';
+
+export type PaymentMethod =
+  | 'cash'
+  | 'transfer'
+  | 'mobile_payment'
+  | 'pos'
+  | 'usd_cash';
+
+export type TaxType = 'VAT' | 'ISLR_WITHHOLDING';
+
+export interface InvoiceTaxLine {
+  id: string;
+  invoice_id: string;
+  tax_type: TaxType;
+  rate: number;
+  base_amount: number;
+  amount: number;
+  created_at: Date;
+}
+
+export interface InvoiceItem {
+  id: string;
+  invoice_id: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  tax_rate: number;
+  tax_amount: number;
+  created_at: Date;
+}
+
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  series_id?: string;
+  appointment_id?: string;
+  consultation_id?: string;
+  patient_id: string;
+  user_id: string;
+  rif_issuer: string;
+  rif_customer?: string;
+  customer_name: string;
+  customer_address?: string;
+  issue_date: Date;
+  due_date?: Date;
+  subtotal: number;
+  tax_rate: number;
+  tax_amount: number;
+  retention_amount: number;
+  total: number;
+  currency: 'VES' | 'USD' | 'COP';
+  exchange_rate?: number;
+  payment_method?: PaymentMethod;
+  status: InvoiceStatus;
+  seniat_authorization_number?: string;
+  seniat_control_code?: string;
+  seniat_authorized_at?: Date;
+  pdf_url?: string;
+  xml_url?: string;
+  qr_data?: string;
+  annulled_at?: Date;
+  annulled_reason?: string;
+  items: InvoiceItem[];
+  tax_lines: InvoiceTaxLine[];
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface CreateInvoiceInput {
+  appointment_id?: string;
+  consultation_id?: string;
+  patient_id: string;
+  rif_customer?: string;
+  customer_name: string;
+  customer_address?: string;
+  due_date?: string | Date;
+  items: Array<{
+    description: string;
+    quantity: number;
+    unit_price: number;
+    tax_rate?: number;
+  }>;
+  payment_method?: PaymentMethod;
+  currency?: 'VES' | 'USD' | 'COP';
+}
+
+export interface UpdateInvoiceInput {
+  rif_customer?: string;
+  customer_name?: string;
+  customer_address?: string;
+  due_date?: string | Date;
+  payment_method?: PaymentMethod;
+  status?: InvoiceStatus;
+  annulled_reason?: string;
+}
+
+export interface InvoiceFilters {
+  patient_id?: string;
+  user_id?: string;
+  status?: InvoiceStatus;
+  currency?: 'VES' | 'USD' | 'COP';
+  date_from?: string | Date;
+  date_to?: string | Date;
+  limit?: number;
+  offset?: number;
+}
+
+export interface InvoiceListResult {
+  invoices: Invoice[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface InvoiceResult {
+  invoice: Invoice | null;
+  error?: string;
+}

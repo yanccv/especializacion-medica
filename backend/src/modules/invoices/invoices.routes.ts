@@ -1,0 +1,122 @@
+/**
+ * Rutas de facturación
+ * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * 
+ * Principio SRP: Solo define rutas y vincula middlewares/controladores.
+ */
+
+import { Router } from 'express';
+import {
+  listInvoicesController,
+  getInvoiceByIdController,
+  getInvoiceByNumberController,
+  createInvoiceController,
+  updateInvoiceController,
+  annulInvoiceController,
+  authorizeSeniatController,
+  recordPaymentController,
+  authenticateMiddleware,
+  authorizeMiddleware,
+  authorizeAnyMiddleware,
+  AuthenticatedRequest,
+} from '../auth/auth.controller';
+
+const router = Router();
+
+/**
+ * @route   GET /api/v1/invoices
+ * @desc    Listar facturas con filtros y paginación
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  listInvoicesController
+);
+
+/**
+ * @route   GET /api/v1/invoices/:id
+ * @desc    Obtener factura por ID
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/:id',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoiceByIdController
+);
+
+/**
+ * @route   GET /api/v1/invoices/number/:invoiceNumber
+ * @desc    Obtener factura por número
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/number/:invoiceNumber',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoiceByNumberController
+);
+
+/**
+ * @route   POST /api/v1/invoices
+ * @desc    Crear una nueva factura
+ * @access  Privado (requiere invoices:write o users:write)
+ */
+router.post(
+  '/',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:write', 'users:write']),
+  createInvoiceController
+);
+
+/**
+ * @route   PUT /api/v1/invoices/:id
+ * @desc    Actualizar una factura existente (solo si está en draft)
+ * @access  Privado (requiere invoices:write o users:write)
+ */
+router.put(
+  '/:id',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:write', 'users:write']),
+  updateInvoiceController
+);
+
+/**
+ * @route   POST /api/v1/invoices/:id/annul
+ * @desc    Anular una factura
+ * @access  Privado (requiere invoices:write o users:write)
+ */
+router.post(
+  '/:id/annul',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:write', 'users:write']),
+  annulInvoiceController
+);
+
+/**
+ * @route   POST /api/v1/invoices/:id/authorize-seniat
+ * @desc    Autorizar factura ante el SENIAT
+ * @access  Privado (requiere invoices:send_seniat)
+ */
+router.post(
+  '/:id/authorize-seniat',
+  authenticateMiddleware,
+  authorizeMiddleware(['invoices:send_seniat']),
+  authorizeSeniatController
+);
+
+/**
+ * @route   POST /api/v1/invoices/:id/payment
+ * @desc    Registrar un pago para una factura
+ * @access  Privado (requiere invoices:write o users:write)
+ */
+router.post(
+  '/:id/payment',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:write', 'users:write']),
+  recordPaymentController
+);
+
+export default router;

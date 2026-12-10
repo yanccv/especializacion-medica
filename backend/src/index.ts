@@ -21,6 +21,9 @@ import { AppointmentService } from './modules/appointments/appointments.service'
 import consultationRoutes from './modules/consultations/consultations.routes';
 import { ConsultationRepository } from './modules/consultations/consultations.repository';
 import { ConsultationService } from './modules/consultations/consultations.service';
+import invoiceRoutes from './modules/invoices/invoices.routes';
+import { InvoiceRepository } from './modules/invoices/invoices.repository';
+import { InvoiceService } from './modules/invoices/invoices.service';
 
 // Crear aplicación Express
 const app = express();
@@ -86,6 +89,30 @@ const consultationRepository = new ConsultationRepository(pool);
 const consultationService = new ConsultationService(consultationRepository);
 app.locals.consultationService = consultationService;
 
+// --- Inyección de dependencias: Módulo Invoices ---
+// Principio DIP: El servicio depende de la interfaz IInvoiceRepository,
+// no de la implementación concreta InvoiceRepository.
+const invoiceRepository = new InvoiceRepository(pool);
+const invoiceService = new InvoiceService(invoiceRepository);
+app.locals.invoiceService = invoiceService;
+
+// Obtener RIF del consultorio para usar en facturas
+let clinicRif = '';
+pool
+  .query('SELECT rif FROM clinic_config WHERE is_active = TRUE LIMIT 1')
+  .then((result) => {
+    if (result.rows.length > 0) {
+      clinicRif = result.rows[0].rif;
+      app.locals.clinicRif = clinicRif;
+      console.log(`✅ RIF del consultorio cargado: ${clinicRif}`);
+    } else {
+      console.log('⚠️  No se encontró configuración de consultorio activa');
+    }
+  })
+  .catch((err) => {
+    console.error('❌ Error cargando RIF del consultorio:', err.message);
+  });
+
 // Middleware de seguridad
 app.use(helmet());
 app.use(cors({
@@ -122,6 +149,9 @@ app.use('/api/v1/appointments', appointmentRoutes);
 
 // Montar rutas de consultas clínicas
 app.use('/api/v1/consultations', consultationRoutes);
+
+// Montar rutas de facturación
+app.use('/api/v1/invoices', invoiceRoutes);
 
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
