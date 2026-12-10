@@ -75,6 +75,26 @@ medical-vital/
 │   ├── .dockerignore
 │   ├── package.json
 │   └── tsconfig.json
+├── frontend/                           # Frontend React + TypeScript + Tailwind CSS
+│   ├── src/
+│   │   ├── components/ui/            # Componentes base (button, input, card, table, etc.)
+│   │   ├── pages/                    # Páginas de la aplicación
+│   │   │   ├── auth/                 # Autenticación (login, registro)
+│   │   │   ├── dashboard/            # Panel de control
+│   │   │   ├── patients/             # Gestión de pacientes
+│   │   │   ├── appointments/         # Agenda de citas
+│   │   │   ├── consultations/        # Consultas clínicas
+│   │   │   ├── invoices/             # Facturación electrónica
+│   │   │   ├── settings/             # Configuración y auditoría
+│   │   │   └── patient-portal/       # Portal del paciente
+│   │   ├── services/                 # Servicios de API
+│   │   ├── hooks/                    # Hooks personalizados
+│   │   ├── lib/                      # Utilidades
+│   │   ├── types/                    # Tipos TypeScript
+│   │   ├── App.tsx                   # Componente principal con rutas
+│   │   ├── main.tsx                  # Punto de entrada
+│   │   └── index.css                 # Estilos base con Tailwind
+│   ├── index.html
 ├── postgresql-medical/               # Base de datos PostgreSQL (contenedor Docker)
 │   ├── config/                       # Configuración de PostgreSQL
 │   │   ├── postgresql.conf           # Configuración (auditoría, TLS, memoria, zona horaria)
@@ -108,6 +128,12 @@ medical-vital/
 | `backend/scripts/` | Scripts de utilidad para operaciones de base de datos (ej. ejecutar migraciones). |
 | `backend/src/config/` | Carga y validación de variables de entorno. Exporta un objeto `config` tipado. |
 | `backend/src/modules/` | Cada subdirectorio es un dominio de negocio independiente (auth, patients, invoices, etc.). |
+| `frontend/` | Frontend React + TypeScript + Tailwind CSS con interfaz de usuario completa. |
+| `frontend/src/components/ui/` | Componentes base de UI (button, input, card, table, badge, select, toast). |
+| `frontend/src/pages/` | Páginas de la aplicación (auth, dashboard, patients, appointments, consultations, invoices, settings, patient-portal). |
+| `frontend/src/services/` | Servicios de API para cada módulo del backend. |
+| `frontend/src/hooks/` | Hooks personalizados (useAuth). |
+| `frontend/src/lib/` | Utilidades (formato de moneda, fechas, cédula). |
 | `postgresql-medical/` | Contenedor Docker de PostgreSQL 16 con configuración endurecida, auditoría y persistencia. |
 | `postgresql-medical/config/` | Archivos de configuración de PostgreSQL (postgresql.conf, pg_hba.conf) montados como solo lectura. |
 | `postgresql-medical/data/` | Volumen persistente donde PostgreSQL guarda físicamente las tablas y datos. **Excluido de git.** |
@@ -115,6 +141,12 @@ medical-vital/
 | `docs/specs/` | Especificaciones técnicas detalladas (arquitectura, modelo de datos, API, integraciones). |
 | `docs/plans/` | Planes de implementación por fases con tareas, entregables y criterios de aceptación. |
 | `.github/workflows/` | Pipeline de CI/CD que ejecuta lint, build, pruebas y análisis de seguridad en cada push/PR. |
+| `frontend/` | Frontend React + TypeScript + Tailwind CSS con interfaz de usuario completa. |
+| `frontend/src/components/ui/` | Componentes base de UI (button, input, card, table, badge, select, toast). |
+| `frontend/src/pages/` | Páginas de la aplicación (auth, dashboard, patients, appointments, consultations, invoices, settings, patient-portal). |
+| `frontend/src/services/` | Servicios de API para cada módulo del backend. |
+| `frontend/src/hooks/` | Hooks personalizados (useAuth). |
+| `frontend/src/lib/` | Utilidades (formato de moneda, fechas, cédula). |
 
 ---
 
@@ -322,12 +354,18 @@ Copiar `backend/.env.example` a `backend/.env` y ajustar:
 
 | Capa | Tecnología | Versión |
 |------|------------|---------|
+| Capa | Tecnología | Versión |
+|------|------------|---------|
 | Backend | Node.js | 20+ |
-| Framework | Express | 4.18+ |
+| Framework Backend | Express | 4.18+ |
+| Frontend | React | 18+ |
+| Framework Frontend | Vite | 5+ |
 | Lenguaje | TypeScript | 5.3+ |
 | Base de datos | PostgreSQL | 16 |
 | Autenticación | JWT + bcryptjs | — |
 | Validación | Zod | 3.22+ |
+| Estilos | Tailwind CSS | 3.4+ |
+| Iconos | Lucide React | — |
 | CI/CD | GitHub Actions | — |
 | Contenedor | Docker + Docker Compose | — |
 | Zona horaria | America/Caracas (UTC-4) | — |
