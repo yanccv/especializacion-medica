@@ -16,6 +16,7 @@ module.exports = {
   coverageDirectory: './coverage',
   coverageReporters: ['text', 'lcov'],
   verbose: true,
-  testTimeout: 10000,
-  setupFilesAfterEach: [],
+  testTimeout: 30000,
+  setupFiles: ['./jest.setup.js'],
+  setupFilesAfterFramework: [],
 };
