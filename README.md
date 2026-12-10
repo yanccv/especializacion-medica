@@ -136,6 +136,7 @@ medical-vital/
 | **CRUD de pacientes** | ✅ Hecho | Tabla `patients` con cédula V/E, consentimiento de datos (Ley de Protección de Datos), soft delete, listado con filtros y paginación |
 | **Agenda de citas** | ✅ Hecho | Tabla `appointments` con validación de solapamiento, confirmar/cancelar/completar, zona horaria UTC-4, moneda configurable |
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
+| **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, tax_lines, autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 
 ---
 
