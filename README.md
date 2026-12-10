@@ -290,44 +290,69 @@ npm run dev
 
 El servidor estará disponible en `http://localhost:3000`.
 
-### 4. Ejecutar el backend en contenedor Docker (despliegue externo)
+### 4. Desplegar todo el proyecto (recomendado)
 
-El backend puede desplegarse como contenedor Docker independiente, conectándose a una
-base de datos PostgreSQL remota o local mediante `DATABASE_URL`.
+Desde la raíz del proyecto, ejecuta:
 
 ```bash
-cd backend
+# Copiar variables de entorno en cada carpeta
+cp postgresql-medical/.env.example postgresql-medical/.env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 
-# Copiar variables de entorno
-cp .env.example .env
-# Editar .env con valores de producción (DATABASE_URL, JWT secrets, etc.)
+# Editar los archivos .env según tu entorno (opcional)
 
-# Construir y levantar el contenedor
-./start.sh start
-
-# Verificar estado
-./start.sh status
-
-# Ver logs
-./start.sh logs
-
-# Detener
-./start.sh stop
-
-# Detener y eliminar contenedor y red
-./start.sh down
+# Levantar todos los servicios
+./start-all.sh start
 ```
 
-**Nota:** Asegúrate de que `DATABASE_URL` en `.env` apunte a la base de datos PostgreSQL
-correspondiente (puede ser el contenedor de `postgresql-medical/` o una base de datos remota).
+Esto iniciará en orden:
+1. **PostgreSQL** (puerto 5432)
+2. **Backend API** (puerto 3000)
+3. **Frontend** (puerto 80)
+
+Una vez iniciado, accede a:
+- 📱 **Aplicación web:** `http://localhost`
+- 🔌 **API Backend:** `http://localhost:3000`
+- 🗄️ **Base de datos:** `localhost:5432`
+
+**Credenciales de prueba:**
+- Usuario: `admin@medical-vital.ve`
+- Contraseña: `Test1234!`
+
+**Comandos útiles:**
+```bash
+./start-all.sh status    # Ver estado de todos los servicios
+./start-all.sh logs      # Ver logs en tiempo real
+./start-all.sh stop      # Detener todos los servicios
+./start-all.sh restart   # Reiniciar todo
+./start-all.sh down      # Eliminar contenedores y redes
+```
 
 ---
 
-### 5. Verificar
+### 5. Despliegue individual (opcional)
+
+Cada componente puede ejecutarse de forma independiente:
 
 ```bash
+# PostgreSQL
+cd postgresql-medical && ./start.sh start
+
+# Backend
+cd backend && ./start.sh start
+
+# Frontend
+cd frontend && ./start.sh start
+```
+
+---
+
+### 6. Verificar
+
+```bash
+curl http://localhost/health
 curl http://localhost:3000/health
-curl http://localhost:3000/api/v1
 ```
 
 ---
