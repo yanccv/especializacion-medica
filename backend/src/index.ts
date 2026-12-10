@@ -24,6 +24,10 @@ import { ConsultationService } from './modules/consultations/consultations.servi
 import invoiceRoutes from './modules/invoices/invoices.routes';
 import { InvoiceRepository } from './modules/invoices/invoices.repository';
 import { InvoiceService } from './modules/invoices/invoices.service';
+import notificationRoutes from './modules/notifications/notifications.routes';
+import { NotificationRepository } from './modules/notifications/notifications.repository';
+import { NotificationService } from './modules/notifications/notifications.service';
+import { MockEmailProvider } from './modules/notifications/notifications.service';
 
 // Crear aplicación Express
 const app = express();
@@ -96,6 +100,14 @@ const invoiceRepository = new InvoiceRepository(pool);
 const invoiceService = new InvoiceService(invoiceRepository);
 app.locals.invoiceService = invoiceService;
 
+// --- Inyección de dependencias: Módulo Notifications ---
+// Principio DIP: El servicio depende de la interfaz INotificationRepository,
+// no de la implementación concreta NotificationRepository.
+const notificationRepository = new NotificationRepository(pool);
+const emailProvider = new MockEmailProvider();
+const notificationService = new NotificationService(notificationRepository, emailProvider);
+app.locals.notificationService = notificationService;
+
 // Obtener RIF del consultorio para usar en facturas
 let clinicRif = '';
 pool
@@ -153,6 +165,9 @@ app.use('/api/v1/consultations', consultationRoutes);
 // Montar rutas de facturación
 app.use('/api/v1/invoices', invoiceRoutes);
 
+// Montar rutas de notificaciones
+app.use('/api/v1/notifications', notificationRoutes);
+
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
   res.json({
@@ -167,6 +182,7 @@ app.get('/api/v1', (_req, res) => {
       consultations: '/api/v1/consultations',
       prescriptions: '/api/v1/prescriptions',
       invoices: '/api/v1/invoices',
+      notifications: '/api/v1/notifications',
       clinic: '/api/v1/clinic',
     },
   });
