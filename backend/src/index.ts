@@ -28,6 +28,9 @@ import notificationRoutes from './modules/notifications/notifications.routes';
 import { NotificationRepository } from './modules/notifications/notifications.repository';
 import { NotificationService } from './modules/notifications/notifications.service';
 import { MockEmailProvider } from './modules/notifications/notifications.service';
+import adminRoutes from './modules/admin/admin.routes';
+import { AdminRepository } from './modules/admin/admin.repository';
+import { AdminService } from './modules/admin/admin.service';
 
 // Crear aplicación Express
 const app = express();
@@ -108,6 +111,13 @@ const emailProvider = new MockEmailProvider();
 const notificationService = new NotificationService(notificationRepository, emailProvider);
 app.locals.notificationService = notificationService;
 
+// --- Inyección de dependencias: Módulo Admin ---
+// Principio DIP: El servicio depende de la interfaz IAdminRepository,
+// no de la implementación concreta AdminRepository.
+const adminRepository = new AdminRepository(pool);
+const adminService = new AdminService(adminRepository);
+app.locals.adminService = adminService;
+
 // Obtener RIF del consultorio para usar en facturas
 let clinicRif = '';
 pool
@@ -168,6 +178,9 @@ app.use('/api/v1/invoices', invoiceRoutes);
 // Montar rutas de notificaciones
 app.use('/api/v1/notifications', notificationRoutes);
 
+// Montar rutas de administración
+app.use('/api/v1/admin', adminRoutes);
+
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
   res.json({
@@ -183,6 +196,7 @@ app.get('/api/v1', (_req, res) => {
       prescriptions: '/api/v1/prescriptions',
       invoices: '/api/v1/invoices',
       notifications: '/api/v1/notifications',
+      admin: '/api/v1/admin',
       clinic: '/api/v1/clinic',
     },
   });
