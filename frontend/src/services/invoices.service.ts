@@ -1,0 +1,86 @@
+import api from './api';
+import { Invoice } from '@/types';
+
+export interface InvoiceFilters {
+  patient_id?: string;
+  status?: string;
+  currency?: 'VES' | 'USD' | 'COP';
+  date_from?: string;
+  date_to?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface InvoiceListResponse {
+  invoices: Invoice[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface CreateInvoiceData {
+  appointment_id?: string;
+  consultation_id?: string;
+  patient_id: string;
+  rif_customer?: string;
+  customer_name: string;
+  customer_address?: string;
+  due_date?: string;
+  items: Array<{
+    description: string;
+    quantity: number;
+    unit_price: number;
+    tax_rate?: number;
+  }>;
+  payment_method?: string;
+  currency?: 'VES' | 'USD' | 'COP';
+}
+
+export const invoicesService = {
+  async list(filters: InvoiceFilters = {}): Promise<InvoiceListResponse> {
+    const response = await api.get('/invoices', { params: filters });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<Invoice> {
+    const response = await api.get(`/invoices/${id}`);
+    return response.data;
+  },
+
+  async getByNumber(invoiceNumber: string): Promise<Invoice> {
+    const response = await api.get(`/invoices/number/${invoiceNumber}`);
+    return response.data;
+  },
+
+  async create(data: CreateInvoiceData): Promise<Invoice> {
+    const response = await api.post('/invoices', data);
+    return response.data;
+  },
+
+  async update(id: string, data: any): Promise<Invoice> {
+    const response = await api.patch(`/invoices/${id}`, data);
+    return response.data;
+  },
+
+  async annul(id: string, reason: string): Promise<void> {
+    await api.post(`/invoices/${id}/annul`, { reason });
+  },
+
+  async authorizeSeniat(id: string, authorizationNumber: string, controlCode: string, authorizedAt?: string): Promise<Invoice> {
+    const response = await api.post(`/invoices/${id}/authorize-seniat`, {
+      authorization_number: authorizationNumber,
+      control_code: controlCode,
+      authorized_at: authorizedAt,
+    });
+    return response.data;
+  },
+
+  async recordPayment(id: string, amount: number, method: string, reference?: string): Promise<Invoice> {
+    const response = await api.post(`/invoices/${id}/payment`, {
+      amount,
+      method,
+      reference,
+    });
+    return response.data;
+  },
+};

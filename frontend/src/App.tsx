@@ -1,0 +1,83 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { ToastProvider } from '@/components/ui/toast';
+
+// Layouts
+import { DashboardLayout } from '@/layouts/DashboardLayout';
+import { AuthLayout } from '@/layouts/AuthLayout';
+
+// Pages - Auth
+import { LoginPage } from '@/pages/auth/LoginPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+
+// Pages - Dashboard
+import { DashboardPage } from '@/pages/dashboard/DashboardPage';
+import { PatientsPage } from '@/pages/patients/PatientsPage';
+import { PatientDetailPage } from '@/pages/patients/PatientDetailPage';
+import { AppointmentsPage } from '@/pages/appointments/AppointmentsPage';
+import { ConsultationsPage } from '@/pages/consultations/ConsultationsPage';
+import { ConsultationDetailPage } from '@/pages/consultations/ConsultationDetailPage';
+import { InvoicesPage } from '@/pages/invoices/InvoicesPage';
+import { InvoiceDetailPage } from '@/pages/invoices/InvoiceDetailPage';
+import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { AuditLogsPage } from '@/pages/settings/AuditLogsPage';
+
+// Pages - Patient Portal
+import { PatientPortalPage } from '@/pages/patient-portal/PatientPortalPage';
+
+function requireAuth() {
+  return <Navigate to="/login" replace />;
+}
+
+function requireNoAuth() {
+  return <Navigate to="/dashboard" replace />;
+}
+
+export function App() {
+  const { user, isLoading, isAuthenticated } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-medical-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <ToastProvider>
+      <Routes>
+        {/* Auth routes */}
+        <Route path="/login" element={<AuthLayout><LoginPage /></AuthLayout>} />
+        <Route path="/register" element={<AuthLayout><RegisterPage /></AuthLayout>} />
+
+        {/* Public portal */}
+        <Route path="/portal" element={<PatientPortalPage />} />
+
+        {/* Protected routes */}
+        <Route
+          path="/"
+          element={
+            <DashboardLayout>
+              <Routes>
+                <Route index element={isAuthenticated ? <DashboardPage /> : requireAuth()} />
+                <Route path="patients" element={<PatientsPage />} />
+                <Route path="patients/:id" element={<PatientDetailPage />} />
+                <Route path="appointments" element={<AppointmentsPage />} />
+                <Route path="consultations" element={<ConsultationsPage />} />
+                <Route path="consultations/:id" element={<ConsultationDetailPage />} />
+                <Route path="invoices" element={<InvoicesPage />} />
+                <Route path="invoices/:id" element={<InvoiceDetailPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="settings/audit" element={<AuditLogsPage />} />
+              </Routes>
+            </DashboardLayout>
+          }
+        />
+
+        {/* Redirect root to dashboard or login */}
+        <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />} />
+      </Routes>
+    </ToastProvider>
+  );
+}

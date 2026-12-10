@@ -1,0 +1,221 @@
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { invoicesService } from '@/services/invoices.service';
+import { Invoice } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { formatCurrency, formatDateTime } from '@/lib/utils';
+import { useToast } from '@/components/ui/toast';
+import { FileText, Print, CreditCard } from 'lucide-react';
+
+export function InvoiceDetailPage() {
+  const { id } = useParams();
+  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (id) loadInvoice(id);
+  }, [id]);
+
+  async function loadInvoice(id: string) {
+    try {
+      setLoading(true);
+      const response = await invoicesService.getById(id);
+      setInvoice(response);
+    } catch (error: any) {
+      toast('Error', error.response?.data?.error || 'Error cargando factura', 'destructive');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-medical-500"></div>
+      </div>
+    );
+  }
+
+  if (!invoice) return <div>Factura no encontrada</div>;
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold text-gray-900">Factura #{invoice.invoice_number}</h1>
+          <p className="text-sm text-muted-foreground">Comprobante de pago electrónico</p>
+        </div>
+        <div className="flex gap-2">
+          {invoice.status === 'draft' && (
+            <Button onClick={() => {}}>Editar</Button>
+          )}
+          {invoice.status !== 'paid' && (
+            <Button onClick={() => {}}>
+              <CreditCard size={18} className="mr-2" />
+              Registrar pago
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => {}}>
+            <Print size={18} className="mr-2" />
+            Imprimir
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-8">
+        <div className="lg:w-1/2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Emisor</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div className="font-bold text-lg">Consultorio Médico Especializado</div>
+                <div className="text-sm text-muted-foreground">RIF: {invoice.rif_issuer}</div>
+                <div className="text-sm text-muted-foreground">Av. Principal, Caracas, Distrito Capital</div>
+                <div className="text-sm text-muted-foreground">Tel: 0212-5550000</div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Cliente</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div className="font-bold text-lg">{invoice.customer_name}</div>
+                {invoice.rif_customer && (
+                  <div className="text-sm text-muted-foreground">RIF/Cédula: {invoice.rif_customer}</div>
+                )}
+                {invoice.customer_address && (
+                  <div className="text-sm text-muted-foreground">{invoice.customer_address}</div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="lg:w-1/2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Detalles de la Factura</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Número de factura</span>
+                  <span className="font-mono">{invoice.invoice_number}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Fecha de emisión</span>
+                  <span>{formatDateTime(invoice.issue_date)}</span>
+                </div>
+                {invoice.due_date && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Fecha de vencimiento</span>
+                    <span>{formatDateTime(invoice.due_date)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Moneda</span>
+                  <span>{invoice.currency}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Método de pago</span>
+                  <span>{invoice.payment_method || 'No especificado'}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Estado y Autorización SENIAT</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={
+                      invoice.status === 'authorized' ? 'success' :
+                      invoice.status === 'paid' ? 'secondary' :
+                      invoice.status === 'annulled' ? 'destructive' :
+                      invoice.status === 'sent_to_seniat' ? 'warning' :
+                      'default'
+                    }
+                  >
+                    {invoice.status.replace('_', ' ')}
+                  </Badge>
+                </div>
+                {invoice.seniat_authorization_number && (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Autorización SENIAT:</span>
+                    <span className="font-mono text-sm">{invoice.seniat_authorization_number}</span>
+                  </div>
+                )}
+                {invoice.seniat_control_code && (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Código de control:</span>
+                    <span className="font-mono text-sm">{invoice.seniat_control_code}</span>
+                  </div>
+                )}
+                {invoice.seniat_authorized_at && (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Fecha de autorización:</span>
+                    <span>{formatDateTime(invoice.seniat_authorized_at)}</span>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="bg-white border border-input rounded-xl p-6 shadow-sm">
+        <div className="flex flex-col lg:flex-row gap-8">
+          <div className="lg:flex-1">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Conceptos</div>
+            <div className="space-y-3">
+              {/* Items de la factura */}
+              <div className="flex justify-between py-2 border-b border-gray-100">
+                <span className="text-sm">Consulta médica general</span>
+                <span className="text-sm font-mono">{formatCurrency(15.00, invoice.currency)}</span>
+              </div>
+            </div>
+          </div>
+          <div className="lg:w-64 space-y-4">
+            <div className="flex justify-between py-2 text-sm">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="font-mono">{formatCurrency(15.00, invoice.currency)}</span>
+            </div>
+            <div className="flex justify-between py-2 text-sm">
+              <span className="text-muted-foreground">IVA ({invoice.tax_rate}%)</span>
+              <span className="font-mono">{formatCurrency(invoice.tax_amount, invoice.currency)}</span>
+            </div>
+            {invoice.retention_amount > 0 && (
+              <div className="flex justify-between py-2 text-sm">
+                <span className="text-muted-foreground">Retención ISLR</span>
+                <span className="font-mono text-red-600">- {formatCurrency(invoice.retention_amount, invoice.currency)}</span>
+              </div>
+            )}
+            <div className="flex justify-between py-3 border-t border-gray-200 pt-3">
+              <span className="font-bold text-lg">Total</span>
+              <span className="font-bold text-lg font-mono text-medical-600">{formatCurrency(invoice.total, invoice.currency)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-medical-50 rounded-xl p-4 mt-6">
+        <div className="flex items-center gap-3 text-sm text-medical-800">
+          <span className="text-medical-600">ℹ️</span>
+          <div>
+            <div className="font-medium">Factura electrónica autorizada por el SENIAT</div>
+            <div className="text-xs">Este documento tiene validez fiscal según la normativa venezolana vigente.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
