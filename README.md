@@ -138,6 +138,7 @@ medical-vital/
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, tax_lines, autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
+| **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría, estadísticas administrativas, roles y permisos |
 
 ---
 
