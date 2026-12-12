@@ -36,7 +36,6 @@ services:
     security_opt:
       - no-new-privileges:true
     volumes:
-      - ./nginx/logs:/var/log/nginx
       - ./nginx/conf:/etc/nginx/conf.d:ro
 
 networks:

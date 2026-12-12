@@ -306,14 +306,14 @@ cp frontend/.env.example frontend/.env
 ```
 
 Esto iniciará en orden:
-1. **PostgreSQL** (puerto host 5433; internamente los contenedores usan 5432)
+1. **PostgreSQL** (puerto host 54322; internamente los contenedores usan 5432)
 2. **Backend API** (puerto 3000)
 3. **Frontend** (puerto 80)
 
 Una vez iniciado, accede a:
 - 📱 **Aplicación web:** `http://localhost`
 - 🔌 **API Backend:** `http://localhost:3000`
-- 🗄️ **Base de datos:** `localhost:5433`
+- 🗄️ **Base de datos:** `localhost:54322`
 
 **Credenciales de prueba:**
 - Usuario: `admin@medical-vital.ve`
@@ -362,7 +362,7 @@ Copiar `backend/.env.example` a `backend/.env` y ajustar:
 
 | Variable | Descripción | Ejemplo |
 |----------|-------------|---------|
-| `DATABASE_URL` | Cadena de conexión PostgreSQL (desde el host) | `postgresql://user:pass@localhost:5433/medical_vital` |
+| `DATABASE_URL` | Cadena de conexión PostgreSQL (desde el host) | `postgresql://user:pass@localhost:54322/medical_vital` |
 | `JWT_ACCESS_SECRET` | Clave secreta para access tokens (mínimo 32 caracteres) | `cambiar_por_clave_aleatoria_larga` |
 | `JWT_REFRESH_SECRET` | Clave secreta para refresh tokens | `cambiar_por_clave_aleatoria_larga` |
 | `ENCRYPTION_KEY` | Clave de cifrado AES-256 (32 bytes hex) | `0123456789abcdef0123456789abcdef` |

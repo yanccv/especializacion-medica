@@ -26,7 +26,7 @@
 - Arnés Jest corregido (`setupFilesAfterEnv`): las suites unitarias no requieren BD; la integración se activa con `RUN_DB_TESTS=true`.
 - `./start-all.sh start` aplica migraciones automáticamente tras iniciar el backend.
 - Login verificado contra la API real: `admin@medical-vital.ve` / `Test1234!` (rol `administrador`).
-- Puerto host de PostgreSQL alineado a `5433` en `start-all.sh`, README y `postgresql-medical/.env` (interno `postgres-medical:5432`).
+- Puerto host de PostgreSQL alineado a `54322` en `start-all.sh`, README y `postgresql-medical/.env` (interno `postgres-medical:5432`).
 - CI reparado: YAML válido, `backend/package-lock.json` versionado, `npm run migrate:up` en lugar de SQL manual y `RUN_DB_TESTS=true` para la integración. `tsc` y `eslint` sin errores (0/0).
 
 ### Extras ya avanzados fuera de secuencia del plan

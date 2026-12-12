@@ -75,15 +75,11 @@ is_running() {
 # Comando: start
 cmd_start() {
     echo -e "${BLUE}[INFO] Iniciando PostgreSQL Medical-System...${NC}"
-    if is_running; then
-        echo -e "${YELLOW}[WARN] El contenedor ya está en ejecución.${NC}"
-    else
-        docker compose -f "${COMPOSE_FILE}" up -d --build
-        echo -e "${GREEN}[OK] Contenedor iniciado.${NC}"
-        echo -e "${BLUE}[INFO] Puerto host: 5433 (interno: 5432)${NC}"
-        echo -e "${BLUE}[INFO] Base de datos: ${POSTGRES_DB}${NC}"
-        echo -e "${BLUE}[INFO] Usuario: ${POSTGRES_USER}${NC}"
-    fi
+    docker compose -f "${COMPOSE_FILE}" up -d --build
+    echo -e "${GREEN}[OK] Contenedor iniciado.${NC}"
+    echo -e "${BLUE}[INFO] Puerto host: 54322 (interno: 5432)${NC}"
+    echo -e "${BLUE}[INFO] Base de datos: ${POSTGRES_DB}${NC}"
+    echo -e "${BLUE}[INFO] Usuario: ${POSTGRES_USER}${NC}"
 }
 
 # Comando: stop

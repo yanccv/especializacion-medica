@@ -38,7 +38,7 @@ show_help() {
     echo -e "${BLUE}================================================================${NC}"
     echo ""
     echo -e "${CYAN}Componentes:${NC}"
-    echo -e "  1. ${GREEN}PostgreSQL${NC}  - Base de datos (puerto host 5433)"
+    echo -e "  1. ${GREEN}PostgreSQL${NC}  - Base de datos (puerto host 54322)"
     echo -e "  2. ${GREEN}Backend${NC}     - API REST (puerto 3000)"
     echo -e "  3. ${GREEN}Frontend${NC}    - Aplicación web (puerto 80)"
     echo ""
@@ -58,7 +58,7 @@ show_help() {
     echo -e "${CYAN}Una vez iniciado:${NC}"
     echo -e "  📱  Aplicación web:  http://localhost"
     echo -e "  🔌  API Backend:     http://localhost:3000"
-    echo -e "  🗄️  Base de datos:   localhost:5433"
+    echo -e "  🗄️  Base de datos:   localhost:54322"
     echo ""
     echo -e "Ejemplos:"
     echo -e "  ./start-all.sh start"
@@ -133,7 +133,7 @@ cmd_start() {
     echo -e "${CYAN}Acceso a la aplicación:${NC}"
     echo -e "  📱  Frontend (aplicación):  ${CYAN}http://localhost${NC}"
     echo -e "  🔌  API Backend:            ${CYAN}http://localhost:3000${NC}"
-    echo -e "  🗄️   Base de datos:          ${CYAN}localhost:5433${NC}"
+    echo -e "  🗄️   Base de datos:          ${CYAN}localhost:54322${NC}"
     echo ""
     echo -e "${CYAN}Cuentas de acceso:${NC}"
     echo -e "  Usuario:  admin@medical-vital.ve"
@@ -184,7 +184,7 @@ cmd_status() {
     echo -e "${CYAN}Acceso:${NC}"
     echo -e "  📱  Frontend:  http://localhost"
     echo -e "  🔌  API:       http://localhost:3000"
-    echo -e "  🗄️   DB:        localhost:5433"
+    echo -e "  🗄️   DB:        localhost:54322"
 }
 
 cmd_logs() {

@@ -76,14 +76,10 @@ is_running() {
 # Comando: start
 cmd_start() {
     echo -e "${BLUE}[INFO] Iniciando Backend Medical-System...${NC}"
-    if is_running; then
-        echo -e "${YELLOW}[WARN] El contenedor ya está en ejecución.${NC}"
-    else
-        docker compose -f "${COMPOSE_FILE}" up -d --build
-        echo -e "${GREEN}[OK] Contenedor iniciado.${NC}"
-        echo -e "${BLUE}[INFO] Puerto: 3000${NC}"
-        echo -e "${BLUE}[INFO] Base de datos: ${DATABASE_URL}${NC}"
-    fi
+    docker compose -f "${COMPOSE_FILE}" up -d --build
+    echo -e "${GREEN}[OK] Contenedor iniciado.${NC}"
+    echo -e "${BLUE}[INFO] Puerto: 3000${NC}"
+    echo -e "${BLUE}[INFO] Base de datos: ${DATABASE_URL}${NC}"
 }
 
 # Comando: stop
