@@ -426,7 +426,7 @@ export class AdminRepository implements IAdminRepository {
   // ============================================================================
 
   async getAdminStats(): Promise<AdminStats> {
-    const statsQueries: Array<Promise<{ count: number }>> = [
+    const statsQueries = [
       this.pool.query('SELECT COUNT(*)::int AS count FROM users WHERE deleted_at IS NULL'),
       this.pool.query('SELECT COUNT(*)::int AS count FROM patients WHERE deleted_at IS NULL'),
       this.pool.query('SELECT COUNT(*)::int AS count FROM appointments'),

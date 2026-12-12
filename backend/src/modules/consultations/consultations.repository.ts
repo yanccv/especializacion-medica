@@ -8,8 +8,8 @@
  */
 
 import { Pool } from 'pg';
+import { IConsultationRepository } from './consultations.repository.interface';
 import {
-  IConsultationRepository,
   Consultation,
   CreateConsultationInput,
   UpdateConsultationInput,
@@ -78,10 +78,6 @@ export class ConsultationRepository implements IConsultationRepository {
                 signed, signed_at, digital_signature_hash,
                 created_at, updated_at
     `;
-    const consultationDate =
-      input.consultation_date instanceof Date
-        ? input.consultation_date.toISOString()
-        : new Date().toISOString();
 
     const values = [
       input.appointment_id ?? null,

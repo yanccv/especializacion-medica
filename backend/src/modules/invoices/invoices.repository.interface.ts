@@ -12,8 +12,6 @@ import {
   UpdateInvoiceInput,
   InvoiceFilters,
   InvoiceListResult,
-  InvoiceItem,
-  InvoiceTaxLine,
 } from './invoices.types';
 
 export interface IInvoiceRepository {

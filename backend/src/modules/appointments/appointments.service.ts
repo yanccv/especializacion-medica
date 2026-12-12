@@ -7,9 +7,8 @@
  * Principio OCP: Se pueden agregar nuevas reglas de validación sin modificar el servicio.
  */
 
+import { IAppointmentRepository } from './appointments.repository.interface';
 import {
-  IAppointmentRepository,
-  Appointment,
   CreateAppointmentInput,
   UpdateAppointmentInput,
   AppointmentResult,
@@ -185,7 +184,7 @@ export class AppointmentService {
 
       const appointment = await this.repository.update(id, {
         status,
-        cancelled_reason: reason ?? null,
+        cancelled_reason: reason,
       });
 
       if (!appointment) {

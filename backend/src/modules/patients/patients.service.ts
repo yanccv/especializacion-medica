@@ -7,9 +7,8 @@
  * Principio OCP: Se pueden agregar nuevas reglas de validación sin modificar el servicio.
  */
 
+import { IPatientRepository } from './patients.repository.interface';
 import {
-  IPatientRepository,
-  Patient,
   CreatePatientInput,
   UpdatePatientInput,
   PatientResult,

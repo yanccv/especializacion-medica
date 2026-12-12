@@ -7,9 +7,8 @@
  * Principio OCP: Se puede extender con nuevas reglas de validación sin modificar el código existente.
  */
 
+import { IClinicConfigRepository } from './clinic.repository.interface';
 import {
-  IClinicConfigRepository,
-  ClinicConfig,
   CreateClinicConfigInput,
   UpdateClinicConfigInput,
   ClinicConfigResult,

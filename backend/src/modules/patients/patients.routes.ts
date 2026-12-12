@@ -18,7 +18,6 @@ import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
-  AuthenticatedRequest,
 } from '../auth/auth.controller';
 
 const router = Router();

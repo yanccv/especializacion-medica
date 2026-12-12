@@ -6,7 +6,7 @@
  */
 
 import { Request, Response } from 'express';
-import { NotificationService, MockEmailProvider } from './notifications.service';
+import { NotificationService } from './notifications.service';
 
 export interface AuthenticatedRequest extends Request {
   user?: {

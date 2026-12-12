@@ -8,15 +8,13 @@
  */
 
 import { Pool } from 'pg';
+import { IInvoiceRepository } from './invoices.repository.interface';
 import {
-  IInvoiceRepository,
   Invoice,
   CreateInvoiceInput,
   UpdateInvoiceInput,
   InvoiceFilters,
   InvoiceListResult,
-  InvoiceItem,
-  InvoiceTaxLine,
 } from './invoices.types';
 
 export class InvoiceRepository implements IInvoiceRepository {
@@ -162,18 +160,11 @@ export class InvoiceRepository implements IInvoiceRepository {
 
       // Insertar items
       if (input.items.length > 0) {
-        const itemValues = input.items.map((item, index) => {
-          const lineTotal = parseFloat(
-            (item.quantity * item.unit_price).toFixed(2)
-          );
-          const itemTaxRate = item.tax_rate ?? taxRate;
-          const itemTaxAmount = parseFloat(
-            (lineTotal * (itemTaxRate / 100)).toFixed(2)
-          );
+        const itemValues = input.items.map((_item, index) => {
           return `($${index * 8 + 1}, $${index * 8 + 2}, $${index * 8 + 3}, $${index * 8 + 4}, $${index * 8 + 5}, $${index * 8 + 6}, $${index * 8 + 7}, $${index * 8 + 8})`;
         }).join(', ');
 
-        const flatValues = input.items.flatMap((item, index) => [
+        const flatValues = input.items.flatMap((item) => [
           invoiceId,
           item.description,
           item.quantity,

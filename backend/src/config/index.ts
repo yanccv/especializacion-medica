@@ -25,11 +25,6 @@ const getEnvNumber = (key: string, fallback?: number): number => {
   return num;
 };
 
-const getEnvBoolean = (key: string, fallback: boolean = false): boolean => {
-  const value = getEnv(key, fallback.toString());
-  return value === 'true';
-};
-
 export const config = {
   // Entorno
   nodeEnv: getEnv('NODE_ENV', 'development'),

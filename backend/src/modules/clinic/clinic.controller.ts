@@ -9,7 +9,6 @@ import { Request, Response } from 'express';
 import {
   ClinicConfigService,
 } from './clinic.service';
-import { Client } from 'pg';
 
 export interface AuthenticatedRequest extends Request {
   user?: {

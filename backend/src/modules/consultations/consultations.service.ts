@@ -7,9 +7,8 @@
  * Principio OCP: Se pueden agregar nuevas reglas de validación sin modificar el servicio.
  */
 
+import { IConsultationRepository } from './consultations.repository.interface';
 import {
-  IConsultationRepository,
-  Consultation,
   CreateConsultationInput,
   UpdateConsultationInput,
   ConsultationResult,
@@ -216,11 +215,12 @@ export class ConsultationService {
         const diagnoses = await this.repository.getDiagnosesByConsultation(
           input.consultation_id
         );
-        for (const dx of diagnoses) {
-          if (dx.is_primary && dx.id !== input.id) {
-            // Desmarcar como primario (en una implementación completa se haría update)
-            // Por ahora solo validamos que no haya más de un primario
-          }
+        const existingPrimary = diagnoses.find((dx) => dx.is_primary);
+        if (existingPrimary) {
+          return {
+            diagnosis: null,
+            error: 'La consulta ya tiene un diagnóstico primario',
+          };
         }
       }
 

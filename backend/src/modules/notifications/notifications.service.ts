@@ -7,8 +7,8 @@
  * Principio OCP: Se pueden agregar nuevos canales de notificación sin modificar el servicio existente.
  */
 
+import { INotificationRepository } from './notifications.repository.interface';
 import {
-  INotificationRepository,
   NotificationTemplate,
   CreateNotificationTemplateInput,
   NotificationLog,

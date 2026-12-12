@@ -3,13 +3,15 @@
  * Medical-System — Consultorio Médico Especializado (Venezuela)
  */
 
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import {
   login,
   refreshAccessToken,
   changePassword,
   hasPermission,
+  hasAnyPermission,
 } from './auth.service';
+import { verifyAccessToken } from './jwt.utils';
 import { Client } from 'pg';
 
 /**
@@ -182,7 +184,7 @@ export async function changePasswordController(
 export function authenticateMiddleware(
   req: AuthenticatedRequest,
   res: Response,
-  next: Function
+  next: NextFunction
 ): void {
   const jwtConfig: any = req.app.locals.jwtConfig;
   const authHeader = req.headers.authorization;
@@ -200,7 +202,6 @@ export function authenticateMiddleware(
 
   try {
     // Verificar access token
-    const { verifyAccessToken } = require('./jwt.utils');
     const decoded = verifyAccessToken(token, jwtConfig);
 
     // Adjuntar usuario al request
@@ -225,7 +226,7 @@ export function authenticateMiddleware(
  * @param requiredPermission - Permiso requerido en formato "resource:action"
  */
 export function authorizeMiddleware(requiredPermission: string) {
-  return (req: AuthenticatedRequest, res: Response, next: Function): void => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     if (!req.user) {
       res.status(401).json({
         error: 'Autenticación requerida',
@@ -251,7 +252,7 @@ export function authorizeMiddleware(requiredPermission: string) {
  * @param requiredPermissions - Lista de permisos en formato "resource:action"
  */
 export function authorizeAnyMiddleware(requiredPermissions: string[]) {
-  return (req: AuthenticatedRequest, res: Response, next: Function): void => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     if (!req.user) {
       res.status(401).json({
         error: 'Autenticación requerida',
@@ -259,7 +260,6 @@ export function authorizeAnyMiddleware(requiredPermissions: string[]) {
       return;
     }
 
-    const { hasAnyPermission } = require('./auth.service');
     const hasPerm = hasAnyPermission(req.user.permissions, requiredPermissions);
 
     if (!hasPerm) {

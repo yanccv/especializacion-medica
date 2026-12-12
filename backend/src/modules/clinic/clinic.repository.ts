@@ -7,16 +7,16 @@
  * Principio LSP: Puede ser sustituida por cualquier otra implementación de la interfaz.
  */
 
-import { Client } from 'pg';
+import { Pool } from 'pg';
+import { IClinicConfigRepository } from './clinic.repository.interface';
 import {
-  IClinicConfigRepository,
   ClinicConfig,
   CreateClinicConfigInput,
   UpdateClinicConfigInput,
 } from './clinic.types';
 
 export class ClinicConfigRepository implements IClinicConfigRepository {
-  constructor(private readonly client: Client) {}
+  constructor(private readonly client: Pool) {}
 
   async findById(id: string): Promise<ClinicConfig | null> {
     const query = `
@@ -27,7 +27,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       FROM clinic_config
       WHERE id = $1 AND deleted_at IS NULL
     `;
-    const result = await client.query(query, [id]);
+    const result = await this.client.query(query, [id]);
     if (result.rows.length === 0) return null;
     return this.mapRowToClinicConfig(result.rows[0]);
   }
@@ -42,7 +42,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       WHERE is_active = TRUE AND deleted_at IS NULL
       LIMIT 1
     `;
-    const result = await client.query(query);
+    const result = await this.client.query(query);
     if (result.rows.length === 0) return null;
     return this.mapRowToClinicConfig(result.rows[0]);
   }
@@ -78,7 +78,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       input.establishment_code ?? null,
       input.point_of_sale ?? null,
     ];
-    const result = await client.query(query, values);
+    const result = await this.client.query(query, values);
     return this.mapRowToClinicConfig(result.rows[0]);
   }
 
@@ -168,7 +168,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
                 point_of_sale, is_active, created_at, updated_at
     `;
 
-    const result = await client.query(query, values);
+    const result = await this.client.query(query, values);
     if (result.rows.length === 0) return null;
     return this.mapRowToClinicConfig(result.rows[0]);
   }
@@ -180,7 +180,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       WHERE id = $1 AND deleted_at IS NULL
       RETURNING id
     `;
-    const result = await client.query(query, [id]);
+    const result = await this.client.query(query, [id]);
     return result.rows.length > 0;
   }
 
@@ -202,7 +202,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       values = [rif];
     }
 
-    const result = await client.query(query, values);
+    const result = await this.client.query(query, values);
     return result.rows.length > 0;
   }
 

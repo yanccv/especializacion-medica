@@ -7,7 +7,6 @@
 
 import { Request, Response } from 'express';
 import { PatientService } from './patients.service';
-import { Client } from 'pg';
 
 export interface AuthenticatedRequest extends Request {
   user?: {

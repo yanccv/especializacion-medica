@@ -8,8 +8,8 @@
  */
 
 import { Pool } from 'pg';
+import { IPatientRepository } from './patients.repository.interface';
 import {
-  IPatientRepository,
   Patient,
   CreatePatientInput,
   UpdatePatientInput,

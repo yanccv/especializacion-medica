@@ -9,7 +9,6 @@
 
 import { IAdminRepository } from './admin.repository.interface';
 import {
-  User,
   CreateUserInput,
   UpdateUserInput,
   UserResult,

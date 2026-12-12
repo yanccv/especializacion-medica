@@ -64,6 +64,7 @@ export interface CreateClinicConfigInput {
  */
 export interface UpdateClinicConfigInput {
   name?: string;
+  rif?: string;
   address?: string;
   city?: string;
   state?: string;

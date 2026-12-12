@@ -7,9 +7,8 @@
  * Principio OCP: Se pueden agregar nuevas reglas de validación sin modificar el servicio.
  */
 
+import { IInvoiceRepository } from './invoices.repository.interface';
 import {
-  IInvoiceRepository,
-  Invoice,
   CreateInvoiceInput,
   UpdateInvoiceInput,
   InvoiceResult,
@@ -253,8 +252,8 @@ export class InvoiceService {
   async recordPayment(
     id: string,
     amount: number,
-    method: string,
-    reference?: string
+    _method: string,
+    _reference?: string
   ): Promise<InvoiceResult> {
     try {
       if (!amount || amount <= 0) {

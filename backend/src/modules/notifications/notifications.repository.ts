@@ -8,8 +8,8 @@
  */
 
 import { Pool } from 'pg';
+import { INotificationRepository } from './notifications.repository.interface';
 import {
-  INotificationRepository,
   NotificationTemplate,
   CreateNotificationTemplateInput,
   NotificationLog,

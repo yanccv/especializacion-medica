@@ -35,6 +35,7 @@ export interface CreateNotificationTemplateInput {
   subject?: string;
   body_template: string;
   variables?: string[];
+  is_active?: boolean;
 }
 
 export interface NotificationLog {

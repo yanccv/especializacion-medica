@@ -3,7 +3,7 @@
  * Medical-System — Consultorio Médico Especializado (Venezuela)
  */
 
-import jwt, { SignOptions, VerifyOptions, JwtPayload } from 'jsonwebtoken';
+import jwt, { SignOptions, VerifyOptions } from 'jsonwebtoken';
 import {
   AccessTokenPayload,
   RefreshTokenPayload,

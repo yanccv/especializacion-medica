@@ -10,8 +10,6 @@ import {
   logoutController,
   changePasswordController,
   authenticateMiddleware,
-  authorizeMiddleware,
-  authorizeAnyMiddleware,
   AuthenticatedRequest,
 } from './auth.controller';
 

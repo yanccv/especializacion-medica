@@ -12,7 +12,6 @@ import {
   UpdateUserInput,
   UserFilters,
   UserListResult,
-  UserResult,
   SystemConfig,
   SystemConfigInput,
   AuditLogEntry,

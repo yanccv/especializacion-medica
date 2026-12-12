@@ -8,13 +8,11 @@ import {
   LoginInput,
   LoginResult,
   ChangePasswordInput,
-  AuthUser,
   JwtConfig,
 } from './auth.types';
 import {
   generateAccessToken,
   generateRefreshToken,
-  verifyAccessToken,
   verifyRefreshToken,
   buildAuthUser,
 } from './jwt.utils';
@@ -152,7 +150,7 @@ export async function login(
     config
   );
 
-  const { token: refreshToken, expiresIn: refreshExpiresIn } = generateRefreshToken(
+  const { token: refreshToken } = generateRefreshToken(
     {
       sub: authUser.id,
       token_type: 'refresh',

@@ -8,8 +8,8 @@
  */
 
 import { Pool } from 'pg';
+import { IAppointmentRepository } from './appointments.repository.interface';
 import {
-  IAppointmentRepository,
   Appointment,
   CreateAppointmentInput,
   UpdateAppointmentInput,
