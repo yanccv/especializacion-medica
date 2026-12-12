@@ -16,6 +16,8 @@ import {
   setSystemConfigController,
   listAuditLogsController,
   getAdminStatsController,
+} from './admin.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -32,7 +34,7 @@ const router = Router();
 router.get(
   '/users',
   authenticateMiddleware,
-  authorizeMiddleware(['users:read']),
+  authorizeMiddleware('users:read'),
   listUsersController
 );
 
@@ -44,7 +46,7 @@ router.get(
 router.post(
   '/users',
   authenticateMiddleware,
-  authorizeMiddleware(['users:write']),
+  authorizeMiddleware('users:write'),
   createUserController
 );
 
@@ -56,7 +58,7 @@ router.post(
 router.get(
   '/users/:id',
   authenticateMiddleware,
-  authorizeMiddleware(['users:read']),
+  authorizeMiddleware('users:read'),
   getUserByIdController
 );
 
@@ -68,7 +70,7 @@ router.get(
 router.put(
   '/users/:id',
   authenticateMiddleware,
-  authorizeMiddleware(['users:write']),
+  authorizeMiddleware('users:write'),
   updateUserController
 );
 
@@ -80,7 +82,7 @@ router.put(
 router.delete(
   '/users/:id',
   authenticateMiddleware,
-  authorizeMiddleware(['users:delete']),
+  authorizeMiddleware('users:delete'),
   deactivateUserController
 );
 
@@ -92,7 +94,7 @@ router.delete(
 router.get(
   '/config',
   authenticateMiddleware,
-  authorizeMiddleware(['clinic_config:read']),
+  authorizeMiddleware('clinic_config:read'),
   listSystemConfigsController
 );
 
@@ -104,7 +106,7 @@ router.get(
 router.post(
   '/config',
   authenticateMiddleware,
-  authorizeMiddleware(['clinic_config:write']),
+  authorizeMiddleware('clinic_config:write'),
   setSystemConfigController
 );
 
@@ -116,7 +118,7 @@ router.post(
 router.get(
   '/audit-logs',
   authenticateMiddleware,
-  authorizeMiddleware(['audit_logs:read']),
+  authorizeMiddleware('audit_logs:read'),
   listAuditLogsController
 );
 
@@ -128,7 +130,7 @@ router.get(
 router.get(
   '/stats',
   authenticateMiddleware,
-  authorizeMiddleware(['reports:read']),
+  authorizeMiddleware('reports:read'),
   getAdminStatsController
 );
 

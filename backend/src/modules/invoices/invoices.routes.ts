@@ -15,6 +15,8 @@ import {
   annulInvoiceController,
   authorizeSeniatController,
   recordPaymentController,
+} from './invoices.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -103,7 +105,7 @@ router.post(
 router.post(
   '/:id/authorize-seniat',
   authenticateMiddleware,
-  authorizeMiddleware(['invoices:send_seniat']),
+  authorizeMiddleware('invoices:send'),
   authorizeSeniatController
 );
 

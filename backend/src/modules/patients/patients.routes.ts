@@ -13,6 +13,8 @@ import {
   createPatientController,
   updatePatientController,
   deactivatePatientController,
+} from './patients.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -89,7 +91,7 @@ router.put(
 router.delete(
   '/:id',
   authenticateMiddleware,
-  authorizeMiddleware(['patients:write']),
+  authorizeMiddleware('patients:write'),
   deactivatePatientController
 );
 

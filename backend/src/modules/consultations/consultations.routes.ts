@@ -15,6 +15,8 @@ import {
   signConsultationController,
   addDiagnosisController,
   getDiagnosesController,
+} from './consultations.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -91,7 +93,7 @@ router.put(
 router.post(
   '/:id/sign',
   authenticateMiddleware,
-  authorizeMiddleware(['consultations:sign']),
+  authorizeMiddleware('consultations:sign'),
   signConsultationController
 );
 

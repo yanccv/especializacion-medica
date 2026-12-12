@@ -8,12 +8,14 @@
 import { Router } from 'express';
 import {
   listAppointmentsController,
-  getAppointmentByIdController,
   createAppointmentController,
   updateAppointmentController,
-  confirmAppointmentController,
   cancelAppointmentController,
+  confirmAppointmentController,
   completeAppointmentController,
+  getAppointmentByIdController,
+} from './appointments.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,

@@ -12,6 +12,8 @@ import {
   createConfigController,
   updateConfigController,
   deactivateConfigController,
+} from './clinic.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -76,7 +78,7 @@ router.put(
 router.delete(
   '/config/:id',
   authenticateMiddleware,
-  authorizeMiddleware(['clinic_config:write']),
+  authorizeMiddleware('clinic_config:write'),
   deactivateConfigController
 );
 

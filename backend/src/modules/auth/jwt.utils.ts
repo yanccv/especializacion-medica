@@ -25,7 +25,6 @@ export function generateAccessToken(
     expiresIn: config.accessExpiresIn,
     issuer: 'medical-vital',
     audience: 'medical-vital-api',
-    subject: payload.sub,
   };
 
   const token = jwt.sign(payload, config.accessSecret, accessOptions);
@@ -50,7 +49,6 @@ export function generateRefreshToken(
     expiresIn: config.refreshExpiresIn,
     issuer: 'medical-vital',
     audience: 'medical-vital-api',
-    subject: payload.sub,
   };
 
   const token = jwt.sign(payload, config.refreshSecret, refreshOptions);

@@ -15,6 +15,8 @@ import {
   listLogsController,
   getLogController,
   renderTemplateController,
+} from './notifications.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -31,7 +33,7 @@ const router = Router();
 router.post(
   '/templates',
   authenticateMiddleware,
-  authorizeMiddleware(['notifications:write']),
+  authorizeMiddleware('notifications:write'),
   createTemplateController
 );
 
