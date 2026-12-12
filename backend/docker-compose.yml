@@ -1,15 +1,10 @@
-# ============================================================================
-# docker-compose.yml — Backend Medical-Vital (Despliegue en contenedor externo)
-// Este archivo despliega el backend API como contenedor Docker independiente.
-// Se conecta a PostgreSQL mediante DATABASE_URL (puede ser local o remoto).
-// ============================================================================
 version: "3.8"
 
 services:
   backend-medical:
     build:
-      context: ..
-      dockerfile: backend/Dockerfile
+      context: .
+      dockerfile: Dockerfile
     container_name: backend-medical
     restart: unless-stopped
     ports:
@@ -76,4 +71,4 @@ services:
 
 networks:
   medical-network:
-    driver: bridge
+    external: true

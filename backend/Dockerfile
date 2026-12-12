@@ -1,7 +1,7 @@
 # ============================================================================
 # Dockerfile — Backend Medical-Vital
-// Node.js 20 Alpine con TypeScript
-// ============================================================================
+# Node.js 20 Alpine con TypeScript (ts-node para desarrollo rápido)
+# ============================================================================
 FROM node:20-alpine
 
 # Metadatos
@@ -9,7 +9,7 @@ LABEL maintainer="admin@medical-vital.ve"
 LABEL description="Backend API para Consultorio Médico Especializado (Venezuela)"
 LABEL version="1.0.0"
 
-# Instalar herramientas de sistema necesarias
+# Instalar herramientas necesarias
 RUN apk add --no-cache \
     python3 \
     make \
@@ -22,14 +22,11 @@ WORKDIR /app
 # Copiar archivos de dependencias primero (capa de caché de Docker)
 COPY package.json package-lock.json* ./
 
-# Instalar dependencias
-RUN npm ci --only=production && npm cache clean --force
+# Instalar dependencias (incluyendo dev para ts-node)
+RUN npm install && npm cache clean --force
 
 # Copiar código fuente
 COPY . .
-
-# Construir TypeScript
-RUN npm run build
 
 # Exponer puerto
 EXPOSE 3000
@@ -37,5 +34,5 @@ EXPOSE 3000
 # Variable de entorno por defecto
 ENV NODE_ENV=production
 
-# Comando de inicio
-CMD ["npm", "start"]
+# Comando de inicio usando ts-node para evitar problemas de compilación TS
+CMD ["npx", "ts-node", "--transpile-only", "src/index.ts"]

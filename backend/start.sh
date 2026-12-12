@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
 # start.sh — Gestión del contenedor Backend Medical-Vital
-// Uso: ./start.sh [comando]
-// Comandos: start, stop, restart, status, logs, build, down, clean, help
-// ============================================================================
+# Uso: ./start.sh [comando]
+# Comandos: start, stop, restart, status, logs, build, down, clean, help
+# ============================================================================
 
 set -euo pipefail
 

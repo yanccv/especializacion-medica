@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ============================================================================
-# start-all.sh — Gestión completa de Medical-Vital
-// Lanza todos los contenedores: PostgreSQL, Backend y Frontend
-// Uso: ./start-all.sh [comando]
-// Comandos: start, stop, restart, status, logs, build, down, clean, help
-// ============================================================================
+# start-all.sh - Gestion completa de Medical-Vital
+# Lanza todos los contenedores: PostgreSQL, Backend y Frontend
+# Uso: ./start-all.sh [comando]
+# Comandos: start, stop, restart, status, logs, build, down, clean, help
+# ============================================================================
 
 set -euo pipefail
 
@@ -14,7 +14,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 CYAN='\033[0;36m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -22,7 +22,6 @@ POSTGRES_DIR="${SCRIPT_DIR}/postgresql-medical"
 BACKEND_DIR="${SCRIPT_DIR}/backend"
 FRONTEND_DIR="${SCRIPT_DIR}/frontend"
 
-# Verificar que docker esté disponible
 if ! command -v docker &> /dev/null; then
     echo -e "${RED}[ERROR] Docker no está instalado.${NC}"
     exit 1
@@ -33,10 +32,9 @@ if ! docker compose version &> /dev/null && ! command -v docker-compose &> /dev/
     exit 1
 fi
 
-# Función: mostrar ayuda
 show_help() {
     echo -e "${BLUE}================================================================${NC}"
-    echo -e "${BLUE}  Medical-Vital - Gestión Completa de Contenedores${NC}"
+    echo -e "${BLUE}  Medical-Vital - Gestion Completa de Contenedores${NC}"
     echo -e "${BLUE}================================================================${NC}"
     echo ""
     echo -e "${CYAN}Componentes:${NC}"
@@ -47,7 +45,7 @@ show_help() {
     echo -e "Uso: ./start-all.sh [comando]"
     echo ""
     echo -e "Comandos disponibles:"
-    echo -e "  ${GREEN}start${NC}    - Inicia todos los contenedores (en orden: DB → Backend → Frontend)"
+    echo -e "  ${GREEN}start${NC}    - Inicia todos los contenedores"
     echo -e "  ${GREEN}stop${NC}     - Detiene todos los contenedores"
     echo -e "  ${GREEN}restart${NC}  - Reinicia todos los contenedores"
     echo -e "  ${GREEN}status${NC}   - Muestra el estado de todos los contenedores"
@@ -58,8 +56,8 @@ show_help() {
     echo -e "  ${GREEN}help${NC}     - Muestra esta ayuda"
     echo ""
     echo -e "${CYAN}Una vez iniciado:${NC}"
-    echo -e "  📱 Aplicación web:  http://localhost"
-    echo -e "  🔌 API Backend:     http://localhost:3000"
+    echo -e "  📱  Aplicación web:  http://localhost"
+    echo -e "  🔌  API Backend:     http://localhost:3000"
     echo -e "  🗄️  Base de datos:   localhost:5432"
     echo ""
     echo -e "Ejemplos:"
@@ -69,7 +67,6 @@ show_help() {
     echo ""
 }
 
-# Función: ejecutar comando en un directorio específico
 run_in_dir() {
     local dir="$1"
     local cmd="$2"
@@ -90,14 +87,12 @@ run_in_dir() {
     return 0
 }
 
-# Función: iniciar todo
 cmd_start() {
     echo -e "${BLUE}================================================================${NC}"
     echo -e "${BLUE}  Iniciando Medical-Vital${NC}"
     echo -e "${BLUE}================================================================${NC}"
     echo ""
 
-    # 1. Iniciar PostgreSQL
     run_in_dir "${POSTGRES_DIR}" "start" "Iniciando PostgreSQL"
     if [[ $? -ne 0 ]]; then
         echo -e "${RED}[ERROR] No se pudo iniciar PostgreSQL. Abortando.${NC}"
@@ -105,12 +100,10 @@ cmd_start() {
     fi
     echo ""
 
-    # Esperar a que PostgreSQL esté listo
     echo -e "${BLUE}[INFO] Esperando a que PostgreSQL esté listo...${NC}"
     sleep 5
     echo ""
 
-    # 2. Iniciar Backend
     run_in_dir "${BACKEND_DIR}" "start" "Iniciando Backend"
     if [[ $? -ne 0 ]]; then
         echo -e "${RED}[ERROR] No se pudo iniciar Backend. Abortando.${NC}"
@@ -118,12 +111,10 @@ cmd_start() {
     fi
     echo ""
 
-    # Esperar a que Backend esté listo
     echo -e "${BLUE}[INFO] Esperando a que Backend esté listo...${NC}"
     sleep 5
     echo ""
 
-    # 3. Iniciar Frontend
     run_in_dir "${FRONTEND_DIR}" "start" "Iniciando Frontend"
     if [[ $? -ne 0 ]]; then
         echo -e "${RED}[ERROR] No se pudo iniciar Frontend. Abortando.${NC}"
@@ -149,7 +140,6 @@ cmd_start() {
     echo ""
 }
 
-# Comando: stop
 cmd_stop() {
     echo -e "${BLUE}[INFO] Deteniendo todos los contenedores...${NC}"
     run_in_dir "${FRONTEND_DIR}" "stop" "Deteniendo Frontend"
@@ -158,14 +148,12 @@ cmd_stop() {
     echo -e "${GREEN}[OK] Todos los contenedores detenidos.${NC}"
 }
 
-# Comando: restart
 cmd_restart() {
     cmd_stop
     echo ""
     cmd_start
 }
 
-# Comando: status
 cmd_status() {
     echo -e "${BLUE}================================================================${NC}"
     echo -e "${BLUE}  Estado de Medical-Vital${NC}"
@@ -190,7 +178,6 @@ cmd_status() {
     echo -e "  🗄️   DB:        localhost:5432"
 }
 
-# Comando: logs
 cmd_logs() {
     echo -e "${BLUE}[INFO] Mostrando logs (Ctrl+C para salir)...${NC}"
     echo ""
@@ -200,7 +187,6 @@ cmd_logs() {
     wait
 }
 
-# Comando: build
 cmd_build() {
     echo -e "${BLUE}[INFO] Construyendo todas las imágenes...${NC}"
     run_in_dir "${POSTGRES_DIR}" "build" "Construyendo PostgreSQL"
@@ -209,7 +195,6 @@ cmd_build() {
     echo -e "${GREEN}[OK] Todas las imágenes construidas.${NC}"
 }
 
-# Comando: down
 cmd_down() {
     echo -e "${BLUE}[INFO] Deteniendo y eliminando todos los contenedores...${NC}"
     run_in_dir "${FRONTEND_DIR}" "down" "Deteniendo Frontend"
@@ -218,7 +203,6 @@ cmd_down() {
     echo -e "${GREEN}[OK] Todos los contenedores eliminados.${NC}"
 }
 
-# Comando: clean
 cmd_clean() {
     echo -e "${RED}[ADVERTENCIA] Esta operación ELIMINARÁ TODO:${NC}"
     echo -e "  - Contenedores de PostgreSQL, Backend y Frontend"
@@ -241,7 +225,6 @@ cmd_clean() {
     fi
 }
 
-# Procesar comando
 COMMAND="${1:-help}"
 
 case "${COMMAND}" in
