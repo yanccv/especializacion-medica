@@ -17,6 +17,7 @@ Para no romper compatibilidad con contenedores, bases de datos y documentos ya e
 
 - Todo el sistema corre aislado en contenedores Docker orquestados desde `./start-all.sh`, que invoca los scripts `start.sh` y `docker-compose.yml` de `postgresql-medical/`, `backend/` y `frontend/`.
 - No asumir Node.js ni PostgreSQL instalados localmente en el host; compilar y ejecutar pruebas del backend dentro del contenedor correspondiente.
+- **Frontend:** nginx corre como UID 101 y escribe en el bind-mount `frontend/nginx/logs/`. Los permisos se gestionan con ACLs (`frontend/start.sh` las aplica solo); ver `docs/operacion/permisos-logs-frontend.md`. No usar `chmod 777` ni `chown 101` como atajo.
 
 ## Seguimiento de tareas y metodología
 

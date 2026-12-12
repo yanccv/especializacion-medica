@@ -360,7 +360,9 @@ curl http://localhost:3000/health
 
 El contenedor `frontend-medical` monta `frontend/nginx/logs/` en `/var/log/nginx`
 y corre como UID `101` (`nginx`), distinto del usuario local. Para que **ambos**
-puedan escribir en ese directorio sin `sudo` ni `chmod 777` se usan ACLs:
+puedan escribir en ese directorio sin `sudo` ni `chmod 777` se usan ACLs.
+Detalle completo (diagnóstico, alternativas descartadas y limitaciones):
+[`docs/operacion/permisos-logs-frontend.md`](docs/operacion/permisos-logs-frontend.md).
 
 ```bash
 # Aplicar ACL de acceso y ACL por defecto (hereda en archivos nuevos)
@@ -486,6 +488,7 @@ Dependencias fluyen de arriba a abajo (Controlador → Servicio → Repositorio 
 | Plan de Implementación | `docs/superpowers/plans/2026-12-09-medical-vital-implementation-plan.md` | Hoja de ruta por fases, tareas, entregables y criterios de aceptación |
 | Diseño Técnico | `docs/superpowers/specs/2026-12-09-medical-vital-design.md` | Arquitectura, modelo de datos, API REST, integraciones SENIAT y WhatsApp, seguridad |
 | Ledger de Progreso | `progress.md` | Registro compartido de avance entre asistentes (`Task X.Y: complete/pending`) y rulings |
+| Permisos de logs del frontend | `docs/operacion/permisos-logs-frontend.md` | ACLs para que el usuario local (UID 1000) y nginx (UID 101) escriban en `frontend/nginx/logs/` |
 | Esquema SQL | `backend/migrations/001_initial_schema.sql` | Migración inicial con todas las tablas, índices y comentarios |
 
 ---
