@@ -1,7 +1,7 @@
 -- ============================================================================
-// Script de inicialización 01: Roles y permisos por defecto
-// Se ejecuta automáticamente en el primer arranque del contenedor
-// ============================================================================
+-- Migración 002: Roles y permisos por defecto
+-- Se ejecuta DESPUÉS de 001_initial_schema.sql (las tablas ya existen)
+-- ============================================================================
 
 -- Crear roles del sistema (no eliminables)
 INSERT INTO roles (name, description, is_system) VALUES
@@ -110,5 +110,5 @@ WHERE r.name = 'patient'
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
 -- ============================================================================
-// FIN DE 01-init-default-roles.sql
-// ============================================================================
+-- FIN DE MIGRACIÓN 002
+-- ============================================================================

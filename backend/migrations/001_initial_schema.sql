@@ -576,10 +576,10 @@ COMMENT ON TABLE permissions IS 'Permisos granulares definidos como recurso + ac
 COMMENT ON TABLE role_permissions IS 'Asociación muchos-a-muchos entre roles y permisos.';
 COMMENT ON TABLE specialty_templates IS 'Plantillas BASE del sistema por especialidad (solo lectura).';
 COMMENT ON TABLE clinic_consultation_templates IS 'Plantilla PERSONALIZADA del consultorio. El médico puede agregar, quitar y reordenar campos.';
-COMMENT ON TABLE consultations.custom_fields_values IS 'Valores de campos dinámicos personalizados diligenciados por el médico.';
-COMMENT ON TABLE invoices.tax_rate IS 'Tasa de IVA aplicada al momento de emitir (snapshot para histórico).';
-COMMENT ON TABLE invoices.currency IS 'Moneda de la factura: VES, USD o COP.';
-COMMENT ON TABLE invoices.exchange_rate IS 'Tasa de conversión al momento de emitir la factura.';
+COMMENT ON COLUMN consultations.custom_fields_values IS 'Valores de campos dinámicos personalizados diligenciados por el médico.';
+COMMENT ON COLUMN invoices.tax_rate IS 'Tasa de IVA aplicada al momento de emitir (snapshot para histórico).';
+COMMENT ON COLUMN invoices.currency IS 'Moneda de la factura: VES, USD o COP.';
+COMMENT ON COLUMN invoices.exchange_rate IS 'Tasa de conversión al momento de emitir la factura.';
 
 -- ============================================================================
 -- FIN DE MIGRACIÓN 001
