@@ -1,5 +1,5 @@
 /**
- * Punto de entrada de la aplicación Medical-Vital Backend
+ * Punto de entrada de la aplicación Medical-System Backend
  * Inicializa el servidor Express, la conexión a PostgreSQL y los módulos
  */
 
@@ -150,7 +150,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'medical-vital-backend',
+    service: 'medical-system-backend',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
     environment: config.nodeEnv,
@@ -184,7 +184,7 @@ app.use('/api/v1/admin', adminRoutes);
 // Ruta base de la API
 app.get('/api/v1', (_req, res) => {
   res.json({
-    name: 'Medical-Vital API',
+    name: 'Medical-System API',
     version: '1.0.0',
     description: 'Consultorio Médico Especializado - Venezuela',
     endpoints: {
@@ -219,7 +219,7 @@ app.use((_req, res) => {
 
 // Iniciar servidor
 const server = app.listen(config.port, () => {
-  console.log(`🚀 Medical-Vital Backend iniciado`);
+  console.log(`🚀 Medical-System Backend iniciado`);
   console.log(`   Entorno: ${config.nodeEnv}`);
   console.log(`   Puerto: ${config.port}`);
   console.log(`   URL: ${config.appUrl}`);

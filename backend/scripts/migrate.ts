@@ -1,5 +1,5 @@
 /**
- * Script de migración — Medical-Vital Backend
+ * Script de migración — Medical-System Backend
  * Ejecuta los archivos SQL de migración contra la base de datos PostgreSQL
  *
  * Uso:

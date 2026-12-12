@@ -1,6 +1,6 @@
 /**
  * Rutas de administración del sistema
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo define rutas y vincula middlewares/controladores.
  */
@@ -16,6 +16,15 @@ import {
   setSystemConfigController,
   listAuditLogsController,
   getAdminStatsController,
+  listRolesController,
+  createRoleController,
+  getRoleByIdController,
+  updateRoleController,
+  deleteRoleController,
+  listPermissionsController,
+  getRolePermissionsController,
+  assignPermissionsController,
+  revokePermissionController,
 } from './admin.controller';
 import {
   authenticateMiddleware,
@@ -132,6 +141,118 @@ router.get(
   authenticateMiddleware,
   authorizeMiddleware('reports:read'),
   getAdminStatsController
+);
+
+// ============================================================================
+// Roles y Permisos (Tarea 1.11)
+// ============================================================================
+
+/**
+ * @route   GET /api/v1/admin/roles
+ * @desc    Listar todos los roles del sistema y personalizados
+ * @access  Privado (administrador)
+ */
+router.get(
+  '/roles',
+  authenticateMiddleware,
+  authorizeMiddleware('roles:read'),
+  listRolesController
+);
+
+/**
+ * @route   POST /api/v1/admin/roles
+ * @desc    Crear un nuevo rol personalizado
+ * @access  Privado (administrador)
+ */
+router.post(
+  '/roles',
+  authenticateMiddleware,
+  authorizeMiddleware('roles:write'),
+  createRoleController
+);
+
+/**
+ * @route   GET /api/v1/admin/roles/:id
+ * @desc    Obtener detalle de un rol con sus permisos
+ * @access  Privado (administrador)
+ */
+router.get(
+  '/roles/:id',
+  authenticateMiddleware,
+  authorizeMiddleware('roles:read'),
+  getRoleByIdController
+);
+
+/**
+ * @route   PUT /api/v1/admin/roles/:id
+ * @desc    Actualizar nombre y descripción de un rol
+ * @access  Privado (administrador)
+ */
+router.put(
+  '/roles/:id',
+  authenticateMiddleware,
+  authorizeMiddleware('roles:write'),
+  updateRoleController
+);
+
+/**
+ * @route   DELETE /api/v1/admin/roles/:id
+ * @desc    Eliminar un rol personalizado (no roles de sistema)
+ * @access  Privado (administrador)
+ */
+router.delete(
+  '/roles/:id',
+  authenticateMiddleware,
+  authorizeMiddleware('roles:delete'),
+  deleteRoleController
+);
+
+/**
+ * @route   GET /api/v1/admin/permissions
+ * @desc    Listar todos los permisos disponibles
+ * @access  Privado (administrador)
+ */
+router.get(
+  '/permissions',
+  authenticateMiddleware,
+  authorizeMiddleware('permissions:read'),
+  listPermissionsController
+);
+
+/**
+ * @route   GET /api/v1/admin/roles/:id/permissions
+ * @desc    Listar permisos asignados a un rol
+ * @access  Privado (administrador)
+ */
+router.get(
+  '/roles/:id/permissions',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['roles:read', 'permissions:read']),
+  getRolePermissionsController
+);
+
+/**
+ * @route   POST /api/v1/admin/roles/:id/permissions
+ * @desc    Asignar uno o más permisos a un rol
+ * @access  Privado (administrador)
+ */
+router.post(
+  '/roles/:id/permissions',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['roles:write', 'permissions:write']),
+  assignPermissionsController
+);
+
+/**
+ * @route   DELETE /api/v1/admin/roles/:id/permissions/:permission_id
+ * @desc    Revocar un permiso de un rol
+ * @access  Privado (administrador)
+ */
+router.delete(
+  '/roles/:id/permissions/:permission_id',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['roles:write', 'permissions:write']),
+  revokePermissionController
 );
 
 export default router;

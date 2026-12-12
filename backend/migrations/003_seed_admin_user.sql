@@ -23,7 +23,7 @@ INSERT INTO clinic_config (
     point_of_sale,
     is_active
 ) VALUES (
-    'Consultorio Médico Medical-Vital',
+    'Consultorio Médico Medical-System',
     'J-00000000-0',
     'Dirección del consultorio',
     'Caracas',
@@ -55,7 +55,7 @@ INSERT INTO users (
 SELECT
     'admin@medical-vital.ve',
     '$2a$10$e1k1s3OThxBNPtFBVM1B.uCpVigani2VlNUOHRv0wzHVMJ8ocaDRu',
-    'Administrador Medical-Vital',
+    'Administrador Medical-System',
     'V-00000000',
     r.id,
     c.id,

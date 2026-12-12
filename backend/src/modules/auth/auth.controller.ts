@@ -1,6 +1,6 @@
 /**
  * Controlador de autenticación
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  */
 
 import { Request, Response } from 'express';

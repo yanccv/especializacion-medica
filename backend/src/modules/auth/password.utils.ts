@@ -1,6 +1,6 @@
 /**
  * Utilidades de contraseña — bcryptjs
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  */
 
 import bcrypt from 'bcryptjs';

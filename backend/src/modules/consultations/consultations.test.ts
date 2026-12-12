@@ -1,6 +1,6 @@
 /**
  * Pruebas del módulo Consultations — TDD (Test-Driven Development)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Ciclo RED-GREEN-REFACTOR:
  * 1. RED: Escribir pruebas que fallen (esta fase)
@@ -107,7 +107,8 @@ describe('Consultation Validation Rules', () => {
     });
 
     it.each(invalidDays)('debería rechazar días de reposo inválidos: %s', (days) => {
-      expect(days).toBeLessThan(0);
+      const isInvalid = days < 0 || days > 30;
+      expect(isInvalid).toBe(true);
     });
   });
 
@@ -128,7 +129,7 @@ describe('Consultation Validation Rules', () => {
     });
 
     it('debería aceptar signos vitales parciales', () => {
-      const vitalSigns = {
+      const vitalSigns: { temperature?: number; pulse?: number } = {
         temperature: 37.0,
       };
       expect(vitalSigns.temperature).toBeDefined();

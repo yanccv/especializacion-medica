@@ -1,6 +1,6 @@
 /**
  * Pruebas del módulo de autenticación — TDD
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  *
  * Estas pruebas siguen el ciclo RED-GREEN-REFACTOR.
  * Se ejecutan contra una base de datos de prueba en memoria o PostgreSQL de prueba.
@@ -82,7 +82,7 @@ describe('JWT Utilities', () => {
       const { token, expiresIn } = generateAccessToken(
         {
           sub: 'user-123',
-          email: 'test@medical-vital.ve',
+          email: 'test@medical-system.ve',
           role_id: 'role-1',
           role_name: 'medico_titular',
           permissions: ['patients:read', 'appointments:write'],
@@ -95,7 +95,7 @@ describe('JWT Utilities', () => {
 
       const decoded = verifyAccessToken(token, jwtConfig);
       expect(decoded.sub).toBe('user-123');
-      expect(decoded.email).toBe('test@medical-vital.ve');
+      expect(decoded.email).toBe('test@medical-system.ve');
       expect(decoded.permissions).toContain('patients:read');
     });
 
@@ -141,7 +141,7 @@ describe('JWT Utilities', () => {
       const user = buildAuthUser(
         {
           id: 'user-1',
-          email: 'doctor@medical-vital.ve',
+          email: 'doctor@medical-system.ve',
           full_name: 'Dr. Juan Pérez',
           cedula: 'V-12345678',
           role_id: 'role-medico',
@@ -152,7 +152,7 @@ describe('JWT Utilities', () => {
       );
 
       expect(user.id).toBe('user-1');
-      expect(user.email).toBe('doctor@medical-vital.ve');
+      expect(user.email).toBe('doctor@medical-system.ve');
       expect(user.role_name).toBe('medico_titular');
       expect(user.permissions).toHaveLength(3);
       expect(user.permissions).toContain('consultations:sign');

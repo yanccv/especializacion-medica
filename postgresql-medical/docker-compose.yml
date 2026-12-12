@@ -1,5 +1,5 @@
 # ============================================================================
-# docker-compose.yml — PostgreSQL para Medical-Vital
+# docker-compose.yml — PostgreSQL para Medical-System
 # Servicio de base de datos con almacenamiento persistente y configuración segura
 # ============================================================================
 version: "3.8"

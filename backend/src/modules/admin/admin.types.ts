@@ -1,6 +1,6 @@
 /**
  * Tipos e interfaces del módulo Admin (Administración del sistema)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio ISP: Interfaces específicas para el dominio de administración.
  */
@@ -136,4 +136,53 @@ export interface AdminStats {
   appointments_today: number;
   invoices_this_month: number;
   revenue_this_month: number;
+}
+
+// ============================================================================
+// Roles y Permisos (Tarea 1.11)
+// ============================================================================
+
+export interface Role {
+  id: string;
+  name: string;
+  description?: string;
+  is_system: boolean;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface Permission {
+  id: string;
+  name: string;
+  resource: string;
+  action: string;
+  description?: string;
+  created_at: Date;
+}
+
+export interface RoleWithPermissions extends Role {
+  permissions: Permission[];
+}
+
+export interface CreateRoleInput {
+  name: string;
+  description?: string;
+  permission_ids?: string[];
+}
+
+export interface UpdateRoleInput {
+  name?: string;
+  description?: string;
+  is_active?: boolean;
+}
+
+export interface RoleResult {
+  role: Role | null;
+  error?: string;
+}
+
+export interface RoleDetailResult {
+  role: RoleWithPermissions | null;
+  error?: string;
 }

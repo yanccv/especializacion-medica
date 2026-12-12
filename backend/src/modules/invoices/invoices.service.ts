@@ -1,6 +1,6 @@
 /**
  * Servicio de facturación — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja reglas de negocio de facturas.
  * Principio DIP: Depende de IInvoiceRepository (abstracción).

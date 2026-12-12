@@ -1,5 +1,5 @@
 /**
- * Configuración de Jest para pruebas del backend Medical-Vital
+ * Configuración de Jest para pruebas del backend Medical-System
  */
 
 module.exports = {
@@ -17,6 +17,6 @@ module.exports = {
   coverageReporters: ['text', 'lcov'],
   verbose: true,
   testTimeout: 30000,
-  setupFiles: ['./jest.setup.js'],
-  setupFilesAfterFramework: [],
+  // setupFilesAfterEnv carga el arnés DESPUÉS de instalar beforeAll/afterAll/etc.
+  setupFilesAfterEnv: ['./jest.setup.js'],
 };

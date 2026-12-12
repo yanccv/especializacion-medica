@@ -1,5 +1,7 @@
 # Diseño Técnico — Consultorio Médico Especializado para Venezuela
 
+> **Nota (2026-12-12):** La aplicación cambió su nombre de **Medical-Vital** a **Medical-System** (ver `AGENTS.md`). Este documento conserva su ruta y título histórico.
+
 **Fecha:** 9 de diciembre de 2026  
 **Versión:** 1.1 (enfoque Consultorio Especializado)  
 **Estado:** Para aprobación  
@@ -640,7 +642,7 @@ created_at TIMESTAMPTZ DEFAULT NOW()
 
 ### 6.1 Convenciones
 
-- Base URL: `https://api.medical-vital.test/v1`
+- Base URL: `https://api.medical-system.test/v1`
 - Formato: JSON
 - Autenticación: `Authorization: Bearer <access_token>`
 - Errores: RFC 7807 (`type`, `title`, `status`, `detail`, `instance`)
@@ -1028,8 +1030,8 @@ El médico **no está limitado** a los campos base del sistema. A través de `cl
 | Entorno | Propósito | URL |
 |---------|-----------|-----|
 | Desarrollo | Desarrollo local | `localhost:3000` |
-| Staging | Pruebas pre-producción | `staging.medical-vital.test` |
-| Producción | Uso real | `api.medical-vital.ve` |
+| Staging | Pruebas pre-producción | `staging.medical-system.test` |
+| Producción | Uso real | `api.medical-system.ve` |
 
 ### 11.2 Stack de Despliegue
 
@@ -1045,7 +1047,7 @@ El médico **no está limitado** a los campos base del sistema. A través de `cl
 ```bash
 # App
 NODE_ENV=production
-APP_URL=https://api.medical-vital.ve
+APP_URL=https://api.medical-system.ve
 APP_PORT=3000
 
 # Database
@@ -1072,7 +1074,7 @@ SMTP_HOST="smtp.sendgrid.net"
 SMTP_PORT=587
 SMTP_USER="apikey"
 SMTP_PASS="..."
-EMAIL_FROM="noreply@medical-vital.ve"
+EMAIL_FROM="noreply@medical-system.ve"
 
 # WhatsApp Business
 WHATSAPP_API_URL="https://graph.facebook.com/v18.0"
@@ -1082,8 +1084,8 @@ WHATSAPP_VERIFY_TOKEN="..."
 
 # SENIAT
 SENIAT_API_URL="https://seniat.gob.ve/webservices/..."
-SENIAT_CERT_PATH="/etc/certs/medical-vital.pem"
-SENIAT_KEY_PATH="/etc/certs/medical-vital.key"
+SENIAT_CERT_PATH="/etc/certs/medical-system.pem"
+SENIAT_KEY_PATH="/etc/certs/medical-system.key"
 SENIAT_ESTABLISHMENT_CODE="001"
 SENIAT_POINT_OF_SALE="001"
 

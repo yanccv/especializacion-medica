@@ -1,12 +1,14 @@
 /**
  * Pruebas del módulo Admin — TDD (Test-Driven Development)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Ciclo RED-GREEN-REFACTOR:
  * 1. RED: Escribir pruebas que fallen (esta fase)
  * 2. GREEN: Implementar código mínimo para que pasen
  * 3. REFACTOR: Limpiar manteniendo pruebas verdes
  */
+
+import { UserRole, SystemConfigInput, AdminStats } from './admin.types';
 
 // ============================================================================
 // RED - Pruebas para tipos y validaciones de administración
@@ -52,13 +54,13 @@ describe('Admin Types', () => {
       cedula: string;
       role_id: string;
     } = {
-      email: 'medico@medical-vital.ve',
+      email: 'medico@medical-system.ve',
       password: 'Test1234!',
       full_name: 'Dr. Juan Pérez',
       cedula: 'V-87654321',
       role_id: 'role-medico',
     };
-    expect(input.email).toBe('medico@medical-vital.ve');
+    expect(input.email).toBe('medico@medical-system.ve');
     expect(input.password).toBe('Test1234!');
   });
 

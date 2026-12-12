@@ -1,12 +1,17 @@
 /**
  * Pruebas del módulo Appointments — TDD (Test-Driven Development)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Ciclo RED-GREEN-REFACTOR:
  * 1. RED: Escribir pruebas que fallen (esta fase)
  * 2. GREEN: Implementar código mínimo para que pasen
  * 3. REFACTOR: Limpiar manteniendo pruebas verdes
  */
+
+import type {
+  AppointmentStatus,
+  AppointmentType,
+} from './appointments.types';
 
 // ============================================================================
 // RED - Pruebas para tipos y validaciones de citas
@@ -79,7 +84,8 @@ describe('Appointment Validation Rules', () => {
     });
 
     it.each(invalidDurations)('debería rechazar duración inválida: %s', (duration) => {
-      expect(duration).toBeLessThanOrEqual(0);
+      const isInvalid = duration <= 0 || duration > 60;
+      expect(isInvalid).toBe(true);
     });
   });
 

@@ -1,6 +1,6 @@
 /**
  * Implementación del repositorio de consultas clínicas
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja acceso a datos de consultas.
  * Principio DIP: Implementa IConsultationRepository (abstracción).

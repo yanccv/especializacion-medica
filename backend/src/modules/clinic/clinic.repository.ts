@@ -1,6 +1,6 @@
 /**
  * Implementación del repositorio de configuración del consultorio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Esta clase solo maneja el acceso a datos de clinic_config.
  * Principio DIP: Implementa IClinicConfigRepository (abstracción).

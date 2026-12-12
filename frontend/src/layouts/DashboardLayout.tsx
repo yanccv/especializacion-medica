@@ -25,7 +25,7 @@ export function DashboardLayout() {
         )}
       >
         <div className="flex h-16 items-center justify-between px-6 border-b border-gray-200">
-          <span className="text-lg font-bold text-medical-600">Medical-Vital</span>
+          <span className="text-lg font-bold text-medical-600">Medical-System</span>
           <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-md">
             <X size={20} />
           </button>
@@ -79,7 +79,7 @@ export function DashboardLayout() {
           <button onClick={() => setSidebarOpen(true)} className="p-2 hover:bg-gray-100 rounded-md">
             <Menu size={20} />
           </button>
-          <span className="text-lg font-bold text-medical-600">Medical-Vital</span>
+          <span className="text-lg font-bold text-medical-600">Medical-System</span>
           <div className="flex items-center gap-2">
             <button className="p-2 hover:bg-gray-100 rounded-md"><Bell size={20} /></button>
             <button className="p-2 hover:bg-gray-100 rounded-md"><User size={20} /></button>

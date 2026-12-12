@@ -1,5 +1,5 @@
 # ============================================================================
-# Dockerfile — Backend Medical-Vital
+# Dockerfile — Backend Medical-System
 # Node.js 20 Alpine con TypeScript (ts-node para desarrollo rápido)
 # ============================================================================
 FROM node:20-alpine

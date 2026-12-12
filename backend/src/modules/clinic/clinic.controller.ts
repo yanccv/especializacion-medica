@@ -1,6 +1,6 @@
 /**
  * Controlador de configuración del consultorio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja la entrada/salida HTTP. Delega la lógica al servicio.
  */

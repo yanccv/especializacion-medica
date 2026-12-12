@@ -1,6 +1,6 @@
 /**
  * Implementación del repositorio de pacientes
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja acceso a datos de pacientes.
  * Principio DIP: Implementa IPatientRepository (abstracción).

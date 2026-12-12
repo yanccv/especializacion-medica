@@ -19,6 +19,11 @@ import {
   AuditLogFilters,
   AuditLogListResult,
   AdminStats,
+  Role,
+  RoleWithPermissions,
+  Permission,
+  CreateRoleInput,
+  UpdateRoleInput,
 } from './admin.types';
 
 export interface IAdminRepository {
@@ -51,4 +56,18 @@ export interface IAdminRepository {
 
   // Stats
   getAdminStats(): Promise<AdminStats>;
+
+  // Roles & Permissions
+  listRoles(includeInactive?: boolean): Promise<Role[]>;
+  getRoleById(id: string): Promise<RoleWithPermissions | null>;
+  roleExists(name: string, excludeId?: string): Promise<boolean>;
+  createRole(input: CreateRoleInput): Promise<Role>;
+  updateRole(id: string, input: UpdateRoleInput): Promise<Role | null>;
+  countUsersByRole(roleId: string): Promise<number>;
+  deleteRole(id: string): Promise<boolean>;
+  listPermissions(resource?: string): Promise<Permission[]>;
+  findPermissionsByIds(ids: string[]): Promise<Permission[]>;
+  getRolePermissions(roleId: string): Promise<Permission[]>;
+  assignPermissionsToRole(roleId: string, permissionIds: string[]): Promise<Permission[]>;
+  revokePermissionFromRole(roleId: string, permissionId: string): Promise<boolean>;
 }

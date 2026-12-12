@@ -1,6 +1,6 @@
 /**
  * Implementación del repositorio de facturas
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja acceso a datos de facturas.
  * Principio DIP: Implementa IInvoiceRepository (abstracción).

@@ -1,5 +1,5 @@
 /**
- * Configuración de ESLint para el backend Medical-Vital
+ * Configuración de ESLint para el backend Medical-System
  */
 
 module.exports = {

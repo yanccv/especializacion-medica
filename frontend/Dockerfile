@@ -1,5 +1,5 @@
 # ============================================================================
-# Dockerfile — Frontend Medical-Vital (React + Vite servido por Nginx)
+# Dockerfile — Frontend Medical-System (React + Vite servido por Nginx)
 # Build multi-etapa; el runtime corre como usuario no root (UID 101).
 # ============================================================================
 
@@ -22,7 +22,7 @@ RUN npm run build
 FROM nginxinc/nginx-unprivileged:1.25-alpine
 
 LABEL maintainer="admin@medical-vital.ve"
-LABEL description="Frontend Medical-Vital - React/Vite servido por Nginx sin privilegios"
+LABEL description="Frontend Medical-System - React/Vite servido por Nginx sin privilegios"
 LABEL version="1.0.0"
 
 COPY --from=build /app/dist /usr/share/nginx/html

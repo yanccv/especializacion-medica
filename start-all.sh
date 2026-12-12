@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# start-all.sh - Gestion completa de Medical-Vital
+# start-all.sh - Gestion completa de Medical-System
 # Lanza todos los contenedores: PostgreSQL, Backend y Frontend
 # Uso: ./start-all.sh [comando]
 # Comandos: start, stop, restart, status, logs, build, down, clean, help
@@ -34,11 +34,11 @@ fi
 
 show_help() {
     echo -e "${BLUE}================================================================${NC}"
-    echo -e "${BLUE}  Medical-Vital - Gestion Completa de Contenedores${NC}"
+    echo -e "${BLUE}  Medical-System - Gestion Completa de Contenedores${NC}"
     echo -e "${BLUE}================================================================${NC}"
     echo ""
     echo -e "${CYAN}Componentes:${NC}"
-    echo -e "  1. ${GREEN}PostgreSQL${NC}  - Base de datos (puerto 5432)"
+    echo -e "  1. ${GREEN}PostgreSQL${NC}  - Base de datos (puerto host 5433)"
     echo -e "  2. ${GREEN}Backend${NC}     - API REST (puerto 3000)"
     echo -e "  3. ${GREEN}Frontend${NC}    - Aplicación web (puerto 80)"
     echo ""
@@ -58,7 +58,7 @@ show_help() {
     echo -e "${CYAN}Una vez iniciado:${NC}"
     echo -e "  📱  Aplicación web:  http://localhost"
     echo -e "  🔌  API Backend:     http://localhost:3000"
-    echo -e "  🗄️  Base de datos:   localhost:5432"
+    echo -e "  🗄️  Base de datos:   localhost:5433"
     echo ""
     echo -e "Ejemplos:"
     echo -e "  ./start-all.sh start"
@@ -89,7 +89,7 @@ run_in_dir() {
 
 cmd_start() {
     echo -e "${BLUE}================================================================${NC}"
-    echo -e "${BLUE}  Iniciando Medical-Vital${NC}"
+    echo -e "${BLUE}  Iniciando Medical-System${NC}"
     echo -e "${BLUE}================================================================${NC}"
     echo ""
 
@@ -111,6 +111,10 @@ cmd_start() {
     fi
     echo ""
 
+    echo -e "${BLUE}[INFO] Aplicando migraciones de base de datos...${NC}"
+    docker exec backend-medical npx ts-node --transpile-only scripts/migrate.ts up
+    echo ""
+
     echo -e "${BLUE}[INFO] Esperando a que Backend esté listo...${NC}"
     sleep 5
     echo ""
@@ -123,13 +127,13 @@ cmd_start() {
     echo ""
 
     echo -e "${GREEN}================================================================${NC}"
-    echo -e "${GREEN}  ¡Medical-Vital está en línea!${NC}"
+    echo -e "${GREEN}  ¡Medical-System está en línea!${NC}"
     echo -e "${GREEN}================================================================${NC}"
     echo ""
     echo -e "${CYAN}Acceso a la aplicación:${NC}"
     echo -e "  📱  Frontend (aplicación):  ${CYAN}http://localhost${NC}"
     echo -e "  🔌  API Backend:            ${CYAN}http://localhost:3000${NC}"
-    echo -e "  🗄️   Base de datos:          ${CYAN}localhost:5432${NC}"
+    echo -e "  🗄️   Base de datos:          ${CYAN}localhost:5433${NC}"
     echo ""
     echo -e "${CYAN}Cuentas de acceso:${NC}"
     echo -e "  Usuario:  admin@medical-vital.ve"
@@ -156,7 +160,7 @@ cmd_restart() {
 
 cmd_status() {
     echo -e "${BLUE}================================================================${NC}"
-    echo -e "${BLUE}  Estado de Medical-Vital${NC}"
+    echo -e "${BLUE}  Estado de Medical-System${NC}"
     echo -e "${BLUE}================================================================${NC}"
     echo ""
 
@@ -175,7 +179,7 @@ cmd_status() {
     echo -e "${CYAN}Acceso:${NC}"
     echo -e "  📱  Frontend:  http://localhost"
     echo -e "  🔌  API:       http://localhost:3000"
-    echo -e "  🗄️   DB:        localhost:5432"
+    echo -e "  🗄️   DB:        localhost:5433"
 }
 
 cmd_logs() {

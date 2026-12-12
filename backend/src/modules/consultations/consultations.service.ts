@@ -1,6 +1,6 @@
 /**
  * Servicio de consultas clínicas — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja reglas de negocio de consultas.
  * Principio DIP: Depende de IConsultationRepository (abstracción).

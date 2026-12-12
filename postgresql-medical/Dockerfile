@@ -1,5 +1,5 @@
 # ============================================================================
-# Dockerfile — PostgreSQL para Medical-Vital
+# Dockerfile — PostgreSQL para Medical-System
 # Ejecuta como el usuario postgres (UID 70 en Alpine), nunca como root
 # ============================================================================
 

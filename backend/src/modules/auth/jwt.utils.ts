@@ -1,6 +1,6 @@
 /**
  * Utilidades JWT — jsonwebtoken
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  */
 
 import jwt, { SignOptions, VerifyOptions, JwtPayload } from 'jsonwebtoken';
@@ -22,7 +22,7 @@ export function generateAccessToken(
   config: JwtConfig
 ): { token: string; expiresIn: number } {
   const accessOptions: SignOptions = {
-    expiresIn: config.accessExpiresIn,
+    expiresIn: config.accessExpiresIn as SignOptions['expiresIn'],
     issuer: 'medical-vital',
     audience: 'medical-vital-api',
   };
@@ -46,7 +46,7 @@ export function generateRefreshToken(
   config: JwtConfig
 ): { token: string; expiresIn: number } {
   const refreshOptions: SignOptions = {
-    expiresIn: config.refreshExpiresIn,
+    expiresIn: config.refreshExpiresIn as SignOptions['expiresIn'],
     issuer: 'medical-vital',
     audience: 'medical-vital-api',
   };

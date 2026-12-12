@@ -1,6 +1,6 @@
 /**
  * Controlador de facturación
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja entrada/salida HTTP. Delega la lógica al servicio.
  */

@@ -1,6 +1,7 @@
-# Ledger de Progreso — Medical-Vital
+# Ledger de Progreso — Medical-System
 
 > Archivo compartido de seguimiento entre **OpenCode** y **Antigravity** (según convención de `docs/superpowers/plans/2026-12-09-medical-vital-implementation-plan.md` §11 y §15).
+> **Nota de nombre:** La aplicación cambió oficialmente de **Medical-Vital** a **Medical-System** el `2026-12-12` (ver `AGENTS.md`).
 > Al completar una tarea, actualizar su línea a `complete` (con commit/fecha/verificación) y sincronizar las tablas de `README.md`.
 
 ---
@@ -8,7 +9,7 @@
 ## Fase 1 — MVP Core
 
 - Task 1.1: complete (commit `2e2a0c3` — CI básico, `backend/src/config/index.ts`, `.env.example`)
-- Task 1.2: complete (commit `d1286fb` — esquema inicial `001_initial_schema.sql` y `migrate.ts`; migraciones `002`–`004` pendientes de commit en working tree)
+- Task 1.2: complete (commit `d1286fb` — esquema inicial `001_initial_schema.sql` y `migrate.ts`; migraciones `002`–`004` versionadas y verificadas el 2026-12-12)
 - Task 1.3: complete (commit `344d0bb` — módulo `backend/src/modules/auth/`)
 - Task 1.4: complete (commit `bb89b41` — módulo `backend/src/modules/clinic/`)
 - Task 1.5: complete (commit `9f7ef2e` — módulo `backend/src/modules/patients/`)
@@ -17,8 +18,15 @@
 - Task 1.8: complete (commit `d7a6c5a` — módulo `backend/src/modules/invoices/`)
 - Task 1.9: complete (commit `251eade` — módulo `backend/src/modules/notifications/`)
 - Task 1.10: complete (commit `d2fe998` — módulo `backend/src/modules/admin/` para usuarios, config, auditoría y stats)
-- Task 1.11: pending (falta implementar CRUD de roles y permisos `/admin/roles` y `/admin/permissions` en backend y UI)
-- Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; pendiente re-ejecutar en entorno con `backend/node_modules` y PostgreSQL activo)
+- Task 1.11: complete (CRUD de roles personalizados y gestión de permisos `/admin/roles`, `/admin/permissions` con TDD y SOLID; `roles-permissions.test.ts` + `admin.test.ts`: 30/30 passed en contenedor `backend-medical`)
+- Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; verificado 2026-12-12 en `backend-medical` con PostgreSQL activo: 180/180 pruebas y 10/10 suites. La integración es opt-in con `RUN_DB_TESTS=true`)
+
+### Verificación de entorno (2026-12-12)
+- PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.
+- Arnés Jest corregido (`setupFilesAfterEnv`): las suites unitarias no requieren BD; la integración se activa con `RUN_DB_TESTS=true`.
+- `./start-all.sh start` aplica migraciones automáticamente tras iniciar el backend.
+- Login verificado contra la API real: `admin@medical-vital.ve` / `Test1234!` (rol `administrador`).
+- Puerto host de PostgreSQL alineado a `5433` en `start-all.sh`, README y `postgresql-medical/.env` (interno `postgres-medical:5432`).
 
 ### Extras ya avanzados fuera de secuencia del plan
 - Frontend base React + TypeScript + Tailwind: complete (commit `0f14b3b` + ajustes pendientes de commit en working tree; `npm run build` pasa, `npx tsc --noEmit` falla por `tsconfig.node.json` sin `composite: true`, `npm test` sin `vitest` instalado)
@@ -95,6 +103,7 @@
 
 - Entorno de ejecución (2026-12-11): Todo el proyecto corre aislado en contenedores Docker orquestados por `./start-all.sh` (que invoca `postgresql-medical/start.sh`, `backend/start.sh` y `frontend/start.sh`), sin depender de Node/PostgreSQL instalados en la PC local. Las pruebas y builds del backend se validan dentro del contenedor correspondiente.
 - Ruling: Se trasladaron los seeds de roles, usuario admin y permisos de notificaciones desde `postgresql-medical/init/01-init-default-roles.sql` hacia migraciones versionadas del backend (`002_seed_default_roles.sql`, `003_seed_admin_user.sql`, `004_notifications_permissions.sql`) para mantener un único flujo de migración — Pendiente de commit en working tree.
+- Cambio de nombre (2026-12-12): La aplicación se renombró de **Medical-Vital** a **Medical-System** en UI, API metadata, scripts y documentación (documentado en `AGENTS.md`). Se mantienen `POSTGRES_DB=medical_vital`, `admin@medical-vital.ve` y `issuer: 'medical-vital'` por compatibilidad con la infraestructura y seeds existentes.
 - Nota (2026-12-11): En `backend/src/modules/invoices/invoices.routes.ts` (working tree) se cambió `invoices:send_seniat` a `invoices:send`; verificado contra `002_seed_default_roles.sql` (`resource='invoices'`, `action='send'`) y `auth.service.ts` (`${p.resource}:${p.action}`), por lo que el cambio es consistente.
 - Nota (2026-12-11): En `frontend/package.json` (working tree) se cambió `build` de `tsc && vite build` a `vite build` porque `frontend/tsconfig.node.json` carece de `"composite": true` (provoca error TS6306/TS6310 en `tsc --noEmit`). Además `vitest` no está en `devDependencies`.
 - Nota (2026-12-11): Existe una copia duplicada del repositorio en `./medical-vital/` (sin seguimiento en git, propietario `nobody:nobody`) que conviene limpiar o mover fuera del árbol del proyecto.

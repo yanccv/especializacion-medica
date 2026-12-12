@@ -1,6 +1,6 @@
 /**
  * Servicio de notificaciones — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja reglas de negocio de notificaciones.
  * Principio DIP: Depende de INotificationRepository (abstracción).

@@ -1,5 +1,7 @@
-# Medical-Vital — Consultorio Médico Especializado (Venezuela)
+# Medical-System — Consultorio Médico Especializado (Venezuela)
 
+> **Nota de cambio de nombre:** Esta aplicación cambió su nombre de **Medical-Vital** a **Medical-System** (`2026-12-12`).
+>
 > Plataforma de gestión médica para consultorios especializados individuales en Venezuela.
 > Cubre pacientes, citas, consultas clínicas con plantillas personalizadas por especialidad,
 > recetas digitales, facturación electrónica SENIAT y recordatorios por WhatsApp Business.
@@ -22,7 +24,7 @@
 
 ## 🎯 Alcance del Proyecto
 
-Medical-Vital está diseñado para un **consultorio médico especializado individual** en Venezuela.
+Medical-System está diseñado para un **consultorio médico especializado individual** en Venezuela.
 Un solo médico especialista configura su especialidad una vez y el sistema se adapta
 automáticamente con:
 
@@ -50,7 +52,9 @@ permisos granulares (recurso + acción) a cada uno.
 ## 📁 Estructura de Directorios
 
 ```
-medical-vital/
+medical-system/
+├── AGENTS.md                         # Instrucciones y contexto compartido para agentes de IA (OpenCode, Antigravity)
+├── progress.md                       # Ledger compartido de progreso por tarea
 ├── backend/                          # API REST (Node.js + TypeScript + Express)
 │   ├── migrations/                   # Migraciones SQL versionadas
 │   │   └── 001_initial_schema.sql    # Esquema inicial completo (16 tablas)
@@ -146,7 +150,7 @@ medical-vital/
 
 ## ✅ Features Implementados
 
-### Fase 1 — MVP Core (en progreso)
+### Fase 1 — MVP Core (completada)
 
 | Feature | Estado | Descripción |
 |---------|--------|-------------|
@@ -164,7 +168,8 @@ medical-vital/
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, tax_lines, autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
-| **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría y estadísticas administrativas (CRUD `/admin/roles` y `/admin/permissions` pendiente en Tarea 1.11) |
+| **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría y estadísticas administrativas |
+| **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
 | **Pruebas unitarias y de integración** | ✅ Hecho | Jest con setup de base de datos de prueba, pruebas end-to-end del flujo completo (consultorio → usuario → paciente → cita → consulta → factura → SENIAT → notificación) |
 
 ---
@@ -185,7 +190,7 @@ medical-vital/
 | 1.8 | Factura simple | ✅ Hecho |
 | 1.9 | Envío de correo | ✅ Hecho |
 | 1.10 | Administración del sistema | ✅ Hecho |
-| 1.11 | Gestión de roles y permisos (`/admin/roles`, `/admin/permissions`) | ⏳ Pendiente |
+| 1.11 | Gestión de roles y permisos (`/admin/roles`, `/admin/permissions`) | ✅ Hecho |
 | 1.12 | Pruebas unitarias y de integración | ✅ Hecho |
 
 ### Fase 2 — Personalización por especialidad (Semanas 13–18)
@@ -301,14 +306,14 @@ cp frontend/.env.example frontend/.env
 ```
 
 Esto iniciará en orden:
-1. **PostgreSQL** (puerto 5432)
+1. **PostgreSQL** (puerto host 5433; internamente los contenedores usan 5432)
 2. **Backend API** (puerto 3000)
 3. **Frontend** (puerto 80)
 
 Una vez iniciado, accede a:
 - 📱 **Aplicación web:** `http://localhost`
 - 🔌 **API Backend:** `http://localhost:3000`
-- 🗄️ **Base de datos:** `localhost:5432`
+- 🗄️ **Base de datos:** `localhost:5433`
 
 **Credenciales de prueba:**
 - Usuario: `admin@medical-vital.ve`
@@ -357,13 +362,13 @@ Copiar `backend/.env.example` a `backend/.env` y ajustar:
 
 | Variable | Descripción | Ejemplo |
 |----------|-------------|---------|
-| `DATABASE_URL` | Cadena de conexión PostgreSQL | `postgresql://user:pass@localhost:5432/medical_vital` |
+| `DATABASE_URL` | Cadena de conexión PostgreSQL (desde el host) | `postgresql://user:pass@localhost:5433/medical_vital` |
 | `JWT_ACCESS_SECRET` | Clave secreta para access tokens (mínimo 32 caracteres) | `cambiar_por_clave_aleatoria_larga` |
 | `JWT_REFRESH_SECRET` | Clave secreta para refresh tokens | `cambiar_por_clave_aleatoria_larga` |
 | `ENCRYPTION_KEY` | Clave de cifrado AES-256 (32 bytes hex) | `0123456789abcdef0123456789abcdef` |
 | `SMTP_HOST` | Servidor de correo saliente | `smtp.sendgrid.net` |
 | `WHATSAPP_ACCESS_TOKEN` | Token de WhatsApp Business API | `tu_token_de_meta` |
-| `SENIAT_CERT_PATH` | Ruta al certificado digital para SENIAT | `/etc/certs/medical-vital.pem` |
+| `SENIAT_CERT_PATH` | Ruta al certificado digital para SENIAT | `/etc/certs/medical-system.pem` |
 
 > **⚠️ Seguridad:** Nunca commitear el archivo `.env` con valores reales. Está excluido por `.gitignore`.
 
@@ -448,6 +453,7 @@ Dependencias fluyen de arriba a abajo (Controlador → Servicio → Repositorio 
 
 | Documento | Ruta | Descripción |
 |-----------|------|-------------|
+| Guía para Agentes IA | `AGENTS.md` | Cambio de nombre (`Medical-Vital` → `Medical-System`), convenciones Docker y reglas para asistentes |
 | Plan de Implementación | `docs/superpowers/plans/2026-12-09-medical-vital-implementation-plan.md` | Hoja de ruta por fases, tareas, entregables y criterios de aceptación |
 | Diseño Técnico | `docs/superpowers/specs/2026-12-09-medical-vital-design.md` | Arquitectura, modelo de datos, API REST, integraciones SENIAT y WhatsApp, seguridad |
 | Ledger de Progreso | `progress.md` | Registro compartido de avance entre asistentes (`Task X.Y: complete/pending`) y rulings |
@@ -475,4 +481,4 @@ Privado — Consultorio Médico Especializado (Venezuela)
 
 ---
 
-*Última actualización: 11 de diciembre de 2026*
+*Última actualización: 12 de diciembre de 2026*

@@ -1,5 +1,5 @@
 # ============================================================================
-# .gitignore — Proyecto Medical-Vital (Consultorio Especializado)
+# .gitignore — Proyecto Medical-System (Consultorio Especializado)
 // ============================================================================
 
 # Datos persistentes de PostgreSQL (excluido por solicitud del usuario)

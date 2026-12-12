@@ -1,5 +1,5 @@
 # ============================================================================
-# CI — Medical-Vital Backend
+# CI — Medical-System Backend
 // Ejecuta pruebas, lint y build en cada push y pull request
 // ============================================================================
 name: CI

@@ -1,6 +1,6 @@
 /**
  * Implementación del repositorio de administración del sistema
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja acceso a datos de administración.
  * Principio DIP: Implementa IAdminRepository (abstracción).
@@ -8,20 +8,24 @@
  */
 
 import { Pool } from 'pg';
+import { IAdminRepository } from './admin.repository.interface';
 import {
-  IAdminRepository,
   User,
   CreateUserInput,
   UpdateUserInput,
   UserFilters,
   UserListResult,
-  UserResult,
   SystemConfig,
   SystemConfigInput,
   AuditLogEntry,
   AuditLogFilters,
   AuditLogListResult,
   AdminStats,
+  Role,
+  RoleWithPermissions,
+  Permission,
+  CreateRoleInput,
+  UpdateRoleInput,
 } from './admin.types';
 
 export class AdminRepository implements IAdminRepository {
@@ -466,6 +470,182 @@ export class AdminRepository implements IAdminRepository {
   }
 
   // ============================================================================
+  // Roles & Permissions (Tarea 1.11)
+  // ============================================================================
+
+  async listRoles(includeInactive = false): Promise<Role[]> {
+    const whereClause = includeInactive ? '' : 'WHERE is_active = TRUE';
+    const query = `
+      SELECT id, name, description, is_system, is_active, created_at, updated_at
+      FROM roles
+      ${whereClause}
+      ORDER BY is_system DESC, name ASC
+    `;
+    const result = await this.pool.query(query);
+    return result.rows.map((row) => this.mapRowToRole(row));
+  }
+
+  async getRoleById(id: string): Promise<RoleWithPermissions | null> {
+    const query = `
+      SELECT id, name, description, is_system, is_active, created_at, updated_at
+      FROM roles
+      WHERE id = $1
+    `;
+    const result = await this.pool.query(query, [id]);
+    if (result.rows.length === 0) return null;
+
+    const role = this.mapRowToRole(result.rows[0]);
+    const permissions = await this.getRolePermissions(id);
+    return { ...role, permissions };
+  }
+
+  async roleExists(name: string, excludeId?: string): Promise<boolean> {
+    const query = excludeId
+      ? `SELECT id FROM roles WHERE LOWER(name) = LOWER($1) AND id <> $2`
+      : `SELECT id FROM roles WHERE LOWER(name) = LOWER($1)`;
+    const values = excludeId ? [name, excludeId] : [name];
+    const result = await this.pool.query(query, values);
+    return result.rows.length > 0;
+  }
+
+  async createRole(input: CreateRoleInput): Promise<Role> {
+    const query = `
+      INSERT INTO roles (name, description, is_system, is_active)
+      VALUES ($1, $2, FALSE, TRUE)
+      RETURNING id, name, description, is_system, is_active, created_at, updated_at
+    `;
+    const result = await this.pool.query(query, [
+      input.name,
+      input.description ?? null,
+    ]);
+    return this.mapRowToRole(result.rows[0]);
+  }
+
+  async updateRole(id: string, input: UpdateRoleInput): Promise<Role | null> {
+    const fields: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (input.name !== undefined) {
+      fields.push(`name = $${paramIndex++}`);
+      values.push(input.name);
+    }
+    if (input.description !== undefined) {
+      fields.push(`description = $${paramIndex++}`);
+      values.push(input.description);
+    }
+    if (input.is_active !== undefined) {
+      fields.push(`is_active = $${paramIndex++}`);
+      values.push(input.is_active);
+    }
+
+    if (fields.length === 0) {
+      const existing = await this.getRoleById(id);
+      if (!existing) return null;
+      const { permissions: _perms, ...role } = existing;
+      return role;
+    }
+
+    fields.push(`updated_at = NOW()`);
+    values.push(id);
+
+    const query = `
+      UPDATE roles
+      SET ${fields.join(', ')}
+      WHERE id = $${paramIndex}
+      RETURNING id, name, description, is_system, is_active, created_at, updated_at
+    `;
+    const result = await this.pool.query(query, values);
+    if (result.rows.length === 0) return null;
+    return this.mapRowToRole(result.rows[0]);
+  }
+
+  async countUsersByRole(roleId: string): Promise<number> {
+    const query = `
+      SELECT COUNT(*)::int AS total
+      FROM users
+      WHERE role_id = $1 AND deleted_at IS NULL
+    `;
+    const result = await this.pool.query(query, [roleId]);
+    return result.rows[0].total;
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    const query = `
+      DELETE FROM roles
+      WHERE id = $1 AND is_system = FALSE
+      RETURNING id
+    `;
+    const result = await this.pool.query(query, [id]);
+    return result.rows.length > 0;
+  }
+
+  async listPermissions(resource?: string): Promise<Permission[]> {
+    const query = resource
+      ? `
+        SELECT id, name, resource, action, description, created_at
+        FROM permissions
+        WHERE resource = $1
+        ORDER BY resource ASC, action ASC
+      `
+      : `
+        SELECT id, name, resource, action, description, created_at
+        FROM permissions
+        ORDER BY resource ASC, action ASC
+      `;
+    const values = resource ? [resource] : [];
+    const result = await this.pool.query(query, values);
+    return result.rows.map((row) => this.mapRowToPermission(row));
+  }
+
+  async findPermissionsByIds(ids: string[]): Promise<Permission[]> {
+    if (ids.length === 0) return [];
+    const query = `
+      SELECT id, name, resource, action, description, created_at
+      FROM permissions
+      WHERE id = ANY($1::uuid[])
+      ORDER BY resource ASC, action ASC
+    `;
+    const result = await this.pool.query(query, [ids]);
+    return result.rows.map((row) => this.mapRowToPermission(row));
+  }
+
+  async getRolePermissions(roleId: string): Promise<Permission[]> {
+    const query = `
+      SELECT p.id, p.name, p.resource, p.action, p.description, p.created_at
+      FROM permissions p
+      INNER JOIN role_permissions rp ON p.id = rp.permission_id
+      WHERE rp.role_id = $1
+      ORDER BY p.resource ASC, p.action ASC
+    `;
+    const result = await this.pool.query(query, [roleId]);
+    return result.rows.map((row) => this.mapRowToPermission(row));
+  }
+
+  async assignPermissionsToRole(roleId: string, permissionIds: string[]): Promise<Permission[]> {
+    if (permissionIds.length > 0) {
+      const query = `
+        INSERT INTO role_permissions (role_id, permission_id)
+        SELECT $1::uuid, perm_id
+        FROM UNNEST($2::uuid[]) AS perm_id
+        ON CONFLICT (role_id, permission_id) DO NOTHING
+      `;
+      await this.pool.query(query, [roleId, permissionIds]);
+    }
+    return this.getRolePermissions(roleId);
+  }
+
+  async revokePermissionFromRole(roleId: string, permissionId: string): Promise<boolean> {
+    const query = `
+      DELETE FROM role_permissions
+      WHERE role_id = $1 AND permission_id = $2
+      RETURNING id
+    `;
+    const result = await this.pool.query(query, [roleId, permissionId]);
+    return result.rows.length > 0;
+  }
+
+  // ============================================================================
   // Private helpers
   // ============================================================================
 
@@ -514,6 +694,29 @@ export class AdminRepository implements IAdminRepository {
       old_values: row.old_values ? (typeof row.old_values === 'string' ? JSON.parse(row.old_values) : row.old_values) : undefined,
       new_values: row.new_values ? (typeof row.new_values === 'string' ? JSON.parse(row.new_values) : row.new_values) : undefined,
       ip_address: row.ip_address,
+      created_at: new Date(row.created_at),
+    };
+  }
+
+  private mapRowToRole(row: any): Role {
+    return {
+      id: row.id,
+      name: row.name,
+      description: row.description ?? undefined,
+      is_system: Boolean(row.is_system),
+      is_active: Boolean(row.is_active),
+      created_at: new Date(row.created_at),
+      updated_at: new Date(row.updated_at),
+    };
+  }
+
+  private mapRowToPermission(row: any): Permission {
+    return {
+      id: row.id,
+      name: row.name,
+      resource: row.resource,
+      action: row.action,
+      description: row.description ?? undefined,
       created_at: new Date(row.created_at),
     };
   }

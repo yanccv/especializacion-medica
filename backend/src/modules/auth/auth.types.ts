@@ -1,6 +1,6 @@
 /**
  * Tipos e interfaces del módulo de autenticación
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  */
 
 import { JwtPayload } from 'jsonwebtoken';

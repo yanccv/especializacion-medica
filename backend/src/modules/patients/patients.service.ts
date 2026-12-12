@@ -1,6 +1,6 @@
 /**
  * Servicio de pacientes — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja reglas de negocio de pacientes.
  * Principio DIP: Depende de IPatientRepository (abstracción).

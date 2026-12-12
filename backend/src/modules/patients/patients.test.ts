@@ -1,6 +1,6 @@
 /**
  * Pruebas del módulo Patients — TDD (Test-Driven Development)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Ciclo RED-GREEN-REFACTOR:
  * 1. RED: Escribir pruebas que fallen (esta fase)
@@ -63,21 +63,19 @@ describe('Patient Validation Rules', () => {
       { type: 'V', number: 'abc123' },
     ];
 
-    it.each(validCedulas)(
-      'debería aceptar cédula válida: %s-%s',
-      (type, number) => {
+    for (const { type, number } of validCedulas) {
+      it(`debería aceptar cédula válida: ${type}-${number}`, () => {
         const cedulaRegex = /^[VE]-\d{4,9}$/;
         expect(cedulaRegex.test(`${type}-${number}`)).toBe(true);
-      }
-    );
+      });
+    }
 
-    it.each(invalidCedulas)(
-      'debería rechazar cédula inválida: %s-%s',
-      (type, number) => {
+    for (const { type, number } of invalidCedulas) {
+      it(`debería rechazar cédula inválida: ${type}-${number || '(vacío)'}`, () => {
         const cedulaRegex = /^[VE]-\d{4,9}$/;
         expect(cedulaRegex.test(`${type}-${number}`)).toBe(false);
-      }
-    );
+      });
+    }
   });
 
   describe('Consent fields', () => {

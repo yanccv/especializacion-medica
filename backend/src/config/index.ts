@@ -1,5 +1,5 @@
 /**
- * Configuración de la aplicación Medical-Vital
+ * Configuración de la aplicación Medical-System
  * Lee variables de entorno y expone valores tipados
  */
 
@@ -62,7 +62,7 @@ export const config = {
   smtpPort: getEnvNumber('SMTP_PORT', 587),
   smtpUser: getEnv('SMTP_USER', ''),
   smtpPass: getEnv('SMTP_PASS', ''),
-  emailFrom: getEnv('EMAIL_FROM', 'noreply@medical-vital.ve'),
+  emailFrom: getEnv('EMAIL_FROM', 'noreply@medical-system.ve'),
 
   // WhatsApp Business
   whatsappApiUrl: getEnv('WHATSAPP_API_URL', 'https://graph.facebook.com/v18.0'),

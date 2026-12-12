@@ -1,5 +1,7 @@
 # Plan de Implementación — Consultorio Médico Especializado para Venezuela
 
+> **Nota (2026-12-12):** La aplicación cambió su nombre de **Medical-Vital** a **Medical-System** (ver `AGENTS.md`). Este documento conserva su ruta histórica.
+
 **Fecha:** 9 de diciembre de 2026  
 **Versión:** 1.1 (enfoque Consultorio Especializado)  
 **Estado:** Borrador para revisión  
@@ -202,7 +204,7 @@ Flujo idéntico pero con plantillas personalizadas según la especialidad del co
 ## 8. Estructura de Directorios
 
 ```
-medical-vital/
+medical-system/
 ├── docs/
 │   ├── specs/
 │   │   └── 2026-12-09-medical-vital-design.md

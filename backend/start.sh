@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# start.sh — Gestión del contenedor Backend Medical-Vital
+# start.sh — Gestión del contenedor Backend Medical-System
 # Uso: ./start.sh [comando]
 # Comandos: start, stop, restart, status, logs, build, down, clean, help
 # ============================================================================
@@ -45,7 +45,7 @@ set +a
 # Función: mostrar ayuda
 show_help() {
     echo -e "${BLUE}================================================================${NC}"
-    echo -e "${BLUE}  Backend Medical-Vital - Gestión de Contenedor${NC}"
+    echo -e "${BLUE}  Backend Medical-System - Gestión de Contenedor${NC}"
     echo -e "${BLUE}================================================================${NC}"
     echo ""
     echo -e "Uso: ./start.sh [comando]"
@@ -76,7 +76,7 @@ is_running() {
 
 # Comando: start
 cmd_start() {
-    echo -e "${BLUE}[INFO] Iniciando Backend Medical-Vital...${NC}"
+    echo -e "${BLUE}[INFO] Iniciando Backend Medical-System...${NC}"
     if is_running; then
         echo -e "${YELLOW}[WARN] El contenedor ya está en ejecución.${NC}"
     else

@@ -1,6 +1,6 @@
 /**
  * Pruebas de integración end-to-end
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Estas pruebas verifican el flujo completo del sistema:
  * 1. Configuración del consultorio
@@ -16,6 +16,8 @@
 
 import { Pool } from 'pg';
 import bcrypt from 'bcryptjs';
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -35,7 +37,7 @@ const TEST_CLINIC = {
 };
 
 const TEST_USER = {
-  email: 'admin@medical-vital.ve',
+  email: 'e2e-admin@medical-system.ve',
   password: 'Test1234!',
   full_name: 'Administrador Sistema',
   cedula: 'V-12345678',
@@ -73,10 +75,67 @@ const TEST_CONSULTATION = {
   medical_leave_days: 1,
 };
 
+// Las pruebas de integración solo se ejecutan con una BD de prueba disponible.
+const RUN_DB_TESTS = process.env.RUN_DB_TESTS === 'true';
+const describeDb = RUN_DB_TESTS ? describe : describe.skip;
+
 // Helper para obtener el pool de pruebas
 let pool: Pool;
 
+async function ensureSchema(): Promise<void> {
+  const result = await pool.query(
+    `SELECT to_regclass('public.users') AS table_name`
+  );
+
+  if (result.rows[0].table_name) {
+    return;
+  }
+
+  const migrationPath = path.resolve(
+    __dirname,
+    '../../../migrations/001_initial_schema.sql'
+  );
+  const schemaSql = fs.readFileSync(migrationPath, 'utf-8');
+  await pool.query(schemaSql);
+}
+
+async function cleanBusinessData(): Promise<void> {
+  // Orden inverso a las dependencias FK. No se tocan roles/permissions para
+  // preservar los seeds del sistema si la BD de prueba ya los tiene.
+  const tables = [
+    'audit_logs',
+    'notification_logs',
+    'prescription_items',
+    'prescriptions',
+    'payments',
+    'invoice_tax_lines',
+    'invoice_items',
+    'invoices',
+    'consultation_diagnoses',
+    'consultations',
+    'appointments',
+    'patients',
+    'users',
+    'clinic_config',
+  ];
+
+  for (const table of tables) {
+    try {
+      await pool.query(`DELETE FROM ${table}`);
+    } catch (error: any) {
+      // 42P01 = undefined_table (tabla no incluida en esta versión del esquema)
+      if (error.code !== '42P01') {
+        throw error;
+      }
+    }
+  }
+}
+
 beforeAll(async () => {
+  if (!RUN_DB_TESTS) {
+    return;
+  }
+
   pool = new Pool({
     host: process.env.POSTGRES_HOST || 'localhost',
     port: parseInt(process.env.POSTGRES_PORT || '5432', 10),
@@ -84,6 +143,9 @@ beforeAll(async () => {
     user: process.env.POSTGRES_USER || 'postgres',
     password: process.env.POSTGRES_PASSWORD || 'postgres',
   });
+
+  await ensureSchema();
+  await cleanBusinessData();
 });
 
 afterAll(async () => {
@@ -92,7 +154,7 @@ afterAll(async () => {
   }
 });
 
-describe('Integración End-to-End: Flujo completo del consultorio', () => {
+describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
   let clinicId: string;
   let roleId: string;
   let userId: string;
@@ -101,6 +163,7 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
   let appointmentId: string;
   let consultationId: string;
   let invoiceId: string;
+  let invoiceNumber: string;
 
   // ============================================================================
   // Paso 1: Configuración del consultorio
@@ -122,7 +185,7 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
         'Distrito Capital',
         '0212-5550000',
         '+582125550000',
-        'consultorio@medical-vital.ve',
+        'consultorio@medical-system.ve',
         TEST_CLINIC.consultation_fee,
         TEST_CLINIC.currency,
         TEST_CLINIC.tax_rate,
@@ -147,6 +210,9 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
     const roleResult = await pool.query(
       `INSERT INTO roles (name, description, is_system)
        VALUES ($1, $2, $3)
+       ON CONFLICT (name) DO UPDATE
+         SET description = EXCLUDED.description,
+             is_system = EXCLUDED.is_system
        RETURNING id`,
       ['administrador', 'Configuración general y gestión de usuarios', true]
     );
@@ -236,23 +302,21 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
   it('debería crear un paciente con cédula venezolana', async () => {
     const result = await pool.query(
       `INSERT INTO patients (
-        cedula_type, cedula_number, cedula, first_name, last_name, full_name,
+        cedula_type, cedula_number, first_name, last_name,
         birth_date, gender, blood_type, phone, whatsapp, email, address,
         state, city, parish, ivss_number, emergency_contact_name,
         emergency_contact_phone, allergies, chronic_conditions,
         current_medications, consent_data_processing, consent_marketing,
         consent_whatsapp, created_by
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-              $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+              $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
       RETURNING id, cedula`,
       [
         TEST_PATIENT.cedula_type,
         TEST_PATIENT.cedula_number,
-        `${TEST_PATIENT.cedula_type}-${TEST_PATIENT.cedula_number}`,
         TEST_PATIENT.first_name,
         TEST_PATIENT.last_name,
-        `${TEST_PATIENT.first_name} ${TEST_PATIENT.last_name}`,
         TEST_PATIENT.birth_date,
         'M',
         'O+',
@@ -350,20 +414,22 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
   it('debería crear una factura vinculada a la consulta', async () => {
     const result = await pool.query(
       `INSERT INTO invoices (
+        invoice_number,
         appointment_id, consultation_id, patient_id, user_id,
         rif_issuer, rif_customer, customer_name, customer_address,
         issue_date, subtotal, tax_rate, tax_amount, retention_amount,
         total, currency, payment_method, status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
       RETURNING id, invoice_number, total`,
       [
+        'A-00000001',
         appointmentId,
         consultationId,
         patientId,
         userId,
         TEST_CLINIC.rif,
-        TEST_PATIENT.cedula,
+        `${TEST_PATIENT.cedula_type}-${TEST_PATIENT.cedula_number}`,
         `${TEST_PATIENT.first_name} ${TEST_PATIENT.last_name}`,
         TEST_PATIENT.address,
         new Date('2026-12-15T11:00:00-04:00').toISOString(),
@@ -380,8 +446,9 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
 
     expect(result.rows.length).toBe(1);
     invoiceId = result.rows[0].id;
+    invoiceNumber = result.rows[0].invoice_number;
     expect(invoiceId).toBeDefined();
-    expect(result.rows[0].total).toBe(17.40);
+    expect(Number(result.rows[0].total)).toBe(17.40);
     expect(result.rows[0].invoice_number).toMatch(/^[A-Z]-\d+$/);
   });
 
@@ -430,7 +497,7 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
         TEST_PATIENT.email,
         null,
         'Su factura está lista',
-        `Hola ${TEST_PATIENT.first_name}, su factura N° ${result.rows[0].invoice_number} está disponible para descarga.`,
+        `Hola ${TEST_PATIENT.first_name}, su factura N° ${invoiceNumber} está disponible para descarga.`,
         'sent',
       ]
     );
@@ -446,9 +513,9 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
     // Verificar que todos los registros existen y están vinculados
     const consultationResult = await pool.query(
       `SELECT c.id, c.patient_id, c.doctor_id, c.appointment_id,
-              a.invoice_id
+              i.id AS invoice_id
        FROM consultations c
-       LEFT JOIN invoices a ON a.consultation_id = c.id
+       LEFT JOIN invoices i ON i.consultation_id = c.id
        WHERE c.id = $1`,
       [consultationId]
     );
@@ -457,6 +524,7 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
     expect(consultationResult.rows[0].patient_id).toBe(patientId);
     expect(consultationResult.rows[0].doctor_id).toBe(userId);
     expect(consultationResult.rows[0].appointment_id).toBe(appointmentId);
+    expect(consultationResult.rows[0].invoice_id).toBe(invoiceId);
 
     // Verificar factura
     const invoiceResult = await pool.query(
@@ -468,7 +536,7 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
 
     expect(invoiceResult.rows.length).toBe(1);
     expect(invoiceResult.rows[0].status).toBe('authorized');
-    expect(invoiceResult.rows[0].total).toBe(17.40);
+    expect(Number(invoiceResult.rows[0].total)).toBe(17.40);
     expect(invoiceResult.rows[0].currency).toBe('VES');
 
     // Verificar notificación
@@ -486,7 +554,7 @@ describe('Integración End-to-End: Flujo completo del consultorio', () => {
   });
 });
 
-describe('Integración: Validaciones de negocio', () => {
+describeDb('Integración: Validaciones de negocio', () => {
   let clinicId2: string;
   let userId2: string;
 
@@ -505,7 +573,7 @@ describe('Integración: Validaciones de negocio', () => {
       `INSERT INTO users (email, password_hash, full_name, cedula, role_id, clinic_config_id, time_zone, is_active)
        VALUES ($1, $2, $3, $4, (SELECT id FROM roles WHERE name = 'administrador' LIMIT 1), $5, $6, $7)
        RETURNING id`,
-      ['validador@medical-vital.ve', passwordHash, 'Validador Sistema', 'V-87654321', clinicId2, 'America/Caracas', true]
+      ['validador@medical-system.ve', passwordHash, 'Validador Sistema', 'V-87654321', clinicId2, 'America/Caracas', true]
     );
     userId2 = userResult.rows[0].id;
   });
@@ -513,22 +581,28 @@ describe('Integración: Validaciones de negocio', () => {
   it('debería rechazar cédula duplicada en pacientes', async () => {
     // Crear primer paciente
     await pool.query(
-      `INSERT INTO patients (cedula_type, cedula_number, cedula, first_name, last_name, full_name, birth_date, consent_data_processing, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      ['V', '11111111', 'V-11111111', 'Ana', 'Gómez', 'Ana Gómez', '1990-01-01', true, userId2]
+      `INSERT INTO patients (cedula_type, cedula_number, first_name, last_name, birth_date, consent_data_processing, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      ['V', '11111111', 'Ana', 'Gómez', '1990-01-01', true, userId2]
     );
 
     // Intentar crear segundo paciente con misma cédula
-    const result = await pool.query(
-      `INSERT INTO patients (cedula_type, cedula_number, cedula, first_name, last_name, full_name, birth_date, consent_data_processing, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id`,
-      ['V', '11111111', 'V-11111111', 'Ana', 'Gómez', 'Ana Gómez', '1990-01-01', true, userId2]
-    ).catch((err) => ({ error: err.message, rows: [] }));
+    let duplicateError: Error | undefined;
+    try {
+      await pool.query(
+        `INSERT INTO patients (cedula_type, cedula_number, first_name, last_name, birth_date, consent_data_processing, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id`,
+        ['V', '11111111', 'Ana', 'Gómez', '1990-01-01', true, userId2]
+      );
+    } catch (err) {
+      duplicateError = err as Error;
+    }
 
     // La inserción debería fallar por restricción única
-    expect(result.error).toBeDefined();
-    expect(result.error.message).toContain('unique');
+    expect(duplicateError).toBeDefined();
+    expect(duplicateError?.message).toContain('unique');
+    expect(duplicateError?.message).toContain('duplicate key');
   });
 
   it('debería validar formato de CIE-10 en diagnósticos', () => {

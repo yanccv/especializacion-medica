@@ -1,6 +1,6 @@
 /**
  * Rutas de pacientes
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo define rutas y vincula middlewares/controladores.
  */

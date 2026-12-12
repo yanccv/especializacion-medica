@@ -1,6 +1,6 @@
 /**
  * Servicio de configuración del consultorio — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja las reglas de negocio de clinic_config.
  * Principio DIP: Depende de IClinicConfigRepository (abstracción), no de la implementación concreta.

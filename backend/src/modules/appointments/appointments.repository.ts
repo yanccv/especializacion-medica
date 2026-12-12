@@ -1,6 +1,6 @@
 /**
  * Implementación del repositorio de citas
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja acceso a datos de citas.
  * Principio DIP: Implementa IAppointmentRepository (abstracción).

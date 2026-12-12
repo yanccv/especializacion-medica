@@ -1,4 +1,4 @@
-# Medical-Vital Frontend
+# Medical-System Frontend
 
 Frontend de la plataforma de gestión médica para consultorios especializados en Venezuela.
 
@@ -92,7 +92,7 @@ npm run preview
 | Variable | Descripción | Ejemplo |
 |----------|-------------|---------|
 | `VITE_API_URL` | URL del backend API | `http://localhost:3000/api/v1` |
-| `VITE_APP_NAME` | Nombre de la aplicación | `Medical-Vital` |
+| `VITE_APP_NAME` | Nombre de la aplicación | `Medical-System` |
 | `VITE_APP_VERSION` | Versión de la aplicación | `1.0.0` |
 
 ## Módulos Implementados

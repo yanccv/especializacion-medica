@@ -1,14 +1,14 @@
 /**
  * Servicio de administración del sistema — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja reglas de negocio de administración.
  * Principio DIP: Depende de IAdminRepository (abstracción).
  * Principio OCP: Se pueden agregar nuevas reglas sin modificar el servicio.
  */
 
+import { IAdminRepository } from './admin.repository.interface';
 import {
-  IAdminRepository,
   User,
   CreateUserInput,
   UpdateUserInput,
@@ -21,6 +21,12 @@ import {
   AuditLogFilters,
   AuditLogListResult,
   AdminStats,
+  Role,
+  Permission,
+  CreateRoleInput,
+  UpdateRoleInput,
+  RoleResult,
+  RoleDetailResult,
 } from './admin.types';
 
 export class AdminService {
@@ -285,6 +291,253 @@ export class AdminService {
       return { stats };
     } catch (error: any) {
       return { stats: null, error: error.message };
+    }
+  }
+
+  // ============================================================================
+  // Roles & Permissions (Tarea 1.11)
+  // ============================================================================
+
+  /**
+   * Lista los roles registrados
+   */
+  async listRoles(includeInactive = false): Promise<{ roles: Role[]; error?: string }> {
+    try {
+      const roles = await this.repository.listRoles(includeInactive);
+      return { roles };
+    } catch (error: any) {
+      return { roles: [], error: error.message };
+    }
+  }
+
+  /**
+   * Crea un nuevo rol personalizado (nunca como rol de sistema)
+   */
+  async createRole(input: CreateRoleInput): Promise<RoleResult> {
+    try {
+      const trimmedName = input.name?.trim() ?? '';
+      if (trimmedName.length < 2 || trimmedName.length > 50) {
+        return { role: null, error: 'El nombre del rol debe tener entre 2 y 50 caracteres' };
+      }
+
+      const exists = await this.repository.roleExists(trimmedName);
+      if (exists) {
+        return { role: null, error: 'Ya existe un rol con este nombre' };
+      }
+
+      const uniquePermissionIds = input.permission_ids
+        ? Array.from(new Set(input.permission_ids.map((id) => id.trim()).filter(Boolean)))
+        : [];
+
+      if (uniquePermissionIds.length > 0) {
+        const found = await this.repository.findPermissionsByIds(uniquePermissionIds);
+        if (found.length !== uniquePermissionIds.length) {
+          return { role: null, error: 'Uno o más permisos especificados no existen' };
+        }
+      }
+
+      const role = await this.repository.createRole({
+        name: trimmedName,
+        description: input.description?.trim(),
+      });
+
+      if (uniquePermissionIds.length > 0) {
+        await this.repository.assignPermissionsToRole(role.id, uniquePermissionIds);
+      }
+
+      return { role };
+    } catch (error: any) {
+      return { role: null, error: error.message };
+    }
+  }
+
+  /**
+   * Obtiene el detalle de un rol junto con sus permisos
+   */
+  async getRoleById(id: string): Promise<RoleDetailResult> {
+    try {
+      if (!id) {
+        return { role: null, error: 'ID de rol es requerido' };
+      }
+
+      const role = await this.repository.getRoleById(id);
+      if (!role) {
+        return { role: null, error: 'Rol no encontrado' };
+      }
+
+      return { role };
+    } catch (error: any) {
+      return { role: null, error: error.message };
+    }
+  }
+
+  /**
+   * Actualiza nombre y descripción de un rol
+   */
+  async updateRole(id: string, input: UpdateRoleInput): Promise<RoleResult> {
+    try {
+      const existing = await this.repository.getRoleById(id);
+      if (!existing) {
+        return { role: null, error: 'Rol no encontrado' };
+      }
+
+      if (existing.is_system) {
+        if (input.name !== undefined && input.name.trim() !== existing.name) {
+          return { role: null, error: 'No se puede renombrar un rol del sistema' };
+        }
+        if (input.is_active === false) {
+          return { role: null, error: 'No se puede desactivar un rol del sistema' };
+        }
+      }
+
+      const payload: UpdateRoleInput = { ...input };
+
+      if (input.name !== undefined) {
+        const trimmedName = input.name.trim();
+        if (trimmedName.length < 2 || trimmedName.length > 50) {
+          return { role: null, error: 'El nombre del rol debe tener entre 2 y 50 caracteres' };
+        }
+        if (trimmedName.toLowerCase() !== existing.name.toLowerCase()) {
+          const exists = await this.repository.roleExists(trimmedName, id);
+          if (exists) {
+            return { role: null, error: 'Ya existe un rol con este nombre' };
+          }
+        }
+        payload.name = trimmedName;
+      }
+
+      if (input.description !== undefined) {
+        payload.description = input.description.trim();
+      }
+
+      const role = await this.repository.updateRole(id, payload);
+      if (!role) {
+        return { role: null, error: 'No se pudo actualizar el rol' };
+      }
+
+      return { role };
+    } catch (error: any) {
+      return { role: null, error: error.message };
+    }
+  }
+
+  /**
+   * Elimina un rol personalizado (protege roles de sistema y roles con usuarios)
+   */
+  async deleteRole(id: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const existing = await this.repository.getRoleById(id);
+      if (!existing) {
+        return { success: false, error: 'Rol no encontrado' };
+      }
+
+      if (existing.is_system) {
+        return { success: false, error: 'No se pueden eliminar roles del sistema' };
+      }
+
+      const usersCount = await this.repository.countUsersByRole(id);
+      if (usersCount > 0) {
+        return { success: false, error: 'No se puede eliminar un rol con usuarios asignados' };
+      }
+
+      const deleted = await this.repository.deleteRole(id);
+      if (!deleted) {
+        return { success: false, error: 'No se pudo eliminar el rol' };
+      }
+
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Lista todos los permisos disponibles (opcionalmente filtrados por recurso)
+   */
+  async listPermissions(resource?: string): Promise<{ permissions: Permission[]; error?: string }> {
+    try {
+      const permissions = await this.repository.listPermissions(resource);
+      return { permissions };
+    } catch (error: any) {
+      return { permissions: [], error: error.message };
+    }
+  }
+
+  /**
+   * Lista los permisos asignados a un rol
+   */
+  async getRolePermissions(roleId: string): Promise<{ permissions: Permission[]; error?: string }> {
+    try {
+      const existing = await this.repository.getRoleById(roleId);
+      if (!existing) {
+        return { permissions: [], error: 'Rol no encontrado' };
+      }
+
+      const permissions = await this.repository.getRolePermissions(roleId);
+      return { permissions };
+    } catch (error: any) {
+      return { permissions: [], error: error.message };
+    }
+  }
+
+  /**
+   * Asigna uno o más permisos a un rol
+   */
+  async assignPermissionsToRole(
+    roleId: string,
+    permissionIds: string[]
+  ): Promise<{ permissions: Permission[]; error?: string }> {
+    try {
+      const existing = await this.repository.getRoleById(roleId);
+      if (!existing) {
+        return { permissions: [], error: 'Rol no encontrado' };
+      }
+
+      const uniqueIds = Array.from(
+        new Set((permissionIds || []).map((id) => id?.trim()).filter(Boolean))
+      );
+
+      if (uniqueIds.length === 0) {
+        return { permissions: [], error: 'Debe proporcionar al menos un permiso' };
+      }
+
+      const found = await this.repository.findPermissionsByIds(uniqueIds);
+      if (found.length !== uniqueIds.length) {
+        return { permissions: [], error: 'Uno o más permisos especificados no existen' };
+      }
+
+      const permissions = await this.repository.assignPermissionsToRole(roleId, uniqueIds);
+      return { permissions };
+    } catch (error: any) {
+      return { permissions: [], error: error.message };
+    }
+  }
+
+  /**
+   * Revoca un permiso de un rol
+   */
+  async revokePermissionFromRole(
+    roleId: string,
+    permissionId: string
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const existing = await this.repository.getRoleById(roleId);
+      if (!existing) {
+        return { success: false, error: 'Rol no encontrado' };
+      }
+
+      if (!permissionId) {
+        return { success: false, error: 'ID de permiso es requerido' };
+      }
+
+      const revoked = await this.repository.revokePermissionFromRole(roleId, permissionId);
+      if (!revoked) {
+        return { success: false, error: 'Permiso no asignado a este rol' };
+      }
+
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
     }
   }
 }

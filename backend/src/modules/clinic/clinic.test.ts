@@ -1,6 +1,6 @@
 /**
  * Pruebas del módulo Clinic — TDD (Test-Driven Development)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Ciclo RED-GREEN-REFACTOR:
  * 1. RED: Escribir pruebas que fallen (esta fase)
@@ -66,13 +66,14 @@ describe('ClinicConfig Validation Rules', () => {
     const validRifs = ['J-00000000-0', 'V-12345678', 'E-12345678', 'G-00000000-0'];
     const invalidRifs = ['', '12345678', 'J-00000000', 'XYZ-12345678-0'];
 
+    // V/E (persona natural) no exigen dígito verificador; J/G/P (jurídico) sí.
+    const rifRegex = /^(?:[VE]-\d{4,9}|[JPG]-\d{8}-\d)$/;
+
     it.each(validRifs)('debería aceptar RIF válido: %s', (rif) => {
-      const rifRegex = /^[VEGJPT]-\d{4,9}-?\d?$/;
       expect(rifRegex.test(rif)).toBe(true);
     });
 
     it.each(invalidRifs)('debería rechazar RIF inválido: %s', (rif) => {
-      const rifRegex = /^[VEGJPT]-\d{4,9}-?\d?$/;
       expect(rifRegex.test(rif)).toBe(false);
     });
   });
@@ -176,7 +177,7 @@ describe('Auth Integration - Regression Tests', () => {
       const { token } = generateAccessToken(
         {
           sub: 'user-1',
-          email: 'test@medical-vital.ve',
+          email: 'test@medical-system.ve',
           role_id: 'role-1',
           role_name: 'medico_titular',
           permissions: ['patients:read'],
@@ -203,7 +204,7 @@ describe('Auth Integration - Regression Tests', () => {
       const user = buildAuthUser(
         {
           id: 'user-1',
-          email: 'doctor@medical-vital.ve',
+          email: 'doctor@medical-system.ve',
           full_name: 'Dr. Juan Pérez',
           cedula: 'V-12345678',
           role_id: 'role-medico',

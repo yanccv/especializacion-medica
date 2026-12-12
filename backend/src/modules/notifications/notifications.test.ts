@@ -1,12 +1,18 @@
 /**
  * Pruebas del módulo Notifications — TDD (Test-Driven Development)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Ciclo RED-GREEN-REFACTOR:
  * 1. RED: Escribir pruebas que fallen (esta fase)
  * 2. GREEN: Implementar código mínimo para que pasen
  * 3. REFACTOR: Limpiar manteniendo pruebas verdes
  */
+
+import type {
+  EmailSendInput,
+  NotificationChannel,
+  NotificationStatus,
+} from './notifications.types';
 
 // ============================================================================
 // RED - Pruebas para tipos y validaciones de notificaciones

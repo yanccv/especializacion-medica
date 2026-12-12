@@ -1,6 +1,6 @@
 /**
  * Servicio de citas — Lógica de negocio
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio SRP: Solo maneja reglas de negocio de citas.
  * Principio DIP: Depende de IAppointmentRepository (abstracción).

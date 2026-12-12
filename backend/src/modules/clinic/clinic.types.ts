@@ -1,6 +1,6 @@
 /**
  * Tipos e interfaces del módulo Clinic (Configuración del consultorio)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio ISP: Interfaces específicas para este dominio, no generales.
  */

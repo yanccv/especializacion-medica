@@ -1,6 +1,6 @@
 /**
  * Tipos e interfaces del módulo Consultations (Consultas clínicas)
- * Medical-Vital — Consultorio Médico Especializado (Venezuela)
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
  * 
  * Principio ISP: Interfaces específicas para el dominio de consultas clínicas.
  */
