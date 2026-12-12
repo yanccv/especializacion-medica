@@ -17,6 +17,10 @@ NC='\033[0m' # No Color
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="${SCRIPT_DIR}/docker-compose.yml"
 ENV_FILE="${SCRIPT_DIR}/.env"
+LOGS_DIR="${SCRIPT_DIR}/nginx/logs"
+# UID/GID del usuario nginx dentro de nginxinc/nginx-unprivileged
+NGINX_UID=101
+NGINX_GID=101
 
 # Verificar que docker esté disponible
 if ! command -v docker &> /dev/null; then
@@ -73,9 +77,26 @@ is_running() {
     [[ -n "$(docker compose -f "${COMPOSE_FILE}" ps -q --status running 2>/dev/null)" ]]
 }
 
+# Garantiza que el usuario local y el usuario nginx (UID 101) puedan escribir logs.
+# Uso ACLs para no cambiar el propietario ni recurrir a chmod 777.
+ensure_log_permissions() {
+    mkdir -p "${LOGS_DIR}"
+    if command -v setfacl &> /dev/null; then
+        # ACL de acceso para archivos existentes
+        setfacl -R -m "u:$(id -u):rwx" -m "u:${NGINX_UID}:rwx" "${LOGS_DIR}" 2>/dev/null || true
+        # ACL por defecto en directorios (hereda al crear archivos nuevos)
+        find "${LOGS_DIR}" -type d -exec setfacl \
+            -m "d:u:$(id -u):rwx" -m "d:u:${NGINX_UID}:rwx" {} + 2>/dev/null || true
+        echo -e "${BLUE}[INFO] ACLs de logs: uid $(id -u) y uid ${NGINX_UID} con rwx${NC}"
+    else
+        echo -e "${YELLOW}[WARN] setfacl no está instalado; ajusta permisos de ${LOGS_DIR} manualmente${NC}"
+    fi
+}
+
 # Comando: start
 cmd_start() {
     echo -e "${BLUE}[INFO] Iniciando Frontend Medical-System...${NC}"
+    ensure_log_permissions
     docker compose -f "${COMPOSE_FILE}" up -d --build
     echo -e "${GREEN}[OK] Contenedor iniciado.${NC}"
     echo -e "${BLUE}[INFO] Puerto: 80${NC}"

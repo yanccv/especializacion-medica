@@ -28,6 +28,7 @@
 - Login verificado contra la API real: `admin@medical-vital.ve` / `Test1234!` (rol `administrador`).
 - Puerto host de PostgreSQL alineado a `54322` en `start-all.sh`, README y `postgresql-medical/.env` (interno `postgres-medical:5432`).
 - CI reparado: YAML válido, `backend/package-lock.json` versionado, `npm run migrate:up` en lugar de SQL manual y `RUN_DB_TESTS=true` para la integración. `tsc` y `eslint` sin errores (0/0).
+- Frontend: el crash en bucle por `error.log: Permission denied` se resolvió con ACLs sobre `frontend/nginx/logs` (uid local + uid 101 de nginx) aplicadas por `frontend/start.sh` y documentadas en README §7.
 
 ### Extras ya avanzados fuera de secuencia del plan
 - Frontend base React + TypeScript + Tailwind: complete (commit `0f14b3b` + ajustes pendientes de commit en working tree; `npm run build` pasa, `npx tsc --noEmit` falla por `tsconfig.node.json` sin `composite: true`, `npm test` sin `vitest` instalado)

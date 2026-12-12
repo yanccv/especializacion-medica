@@ -356,6 +356,35 @@ curl http://localhost:3000/health
 
 ---
 
+### 7. Logs del frontend y permisos (ACLs)
+
+El contenedor `frontend-medical` monta `frontend/nginx/logs/` en `/var/log/nginx`
+y corre como UID `101` (`nginx`), distinto del usuario local. Para que **ambos**
+puedan escribir en ese directorio sin `sudo` ni `chmod 777` se usan ACLs:
+
+```bash
+# Aplicar ACL de acceso y ACL por defecto (hereda en archivos nuevos)
+cd frontend
+setfacl -R -m u:$(id -u):rwx -m u:101:rwx nginx/logs
+find nginx/logs -type d -exec setfacl -m d:u:$(id -u):rwx -m d:u:101:rwx {} +
+
+# Verificar
+getfacl -p nginx/logs
+```
+
+`frontend/start.sh start` ejecuta esto automáticamente antes de levantar el
+contenedor. Si el sistema no tiene `setfacl`, instala `acl` (p. ej.
+`sudo pacman -S acl` o `sudo apt install acl`); sin ACLs nginx no podrá
+escribir en el bind-mount y el contenedor reiniciará en bucle.
+
+Los logs también se pueden ver sin tocar el host:
+
+```bash
+docker logs -f frontend-medical
+```
+
+---
+
 ## 🔐 Variables de Entorno
 
 Copiar `backend/.env.example` a `backend/.env` y ajustar:
