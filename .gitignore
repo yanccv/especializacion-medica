@@ -1,6 +1,6 @@
 # ============================================================================
 # .gitignore — Proyecto Medical-System (Consultorio Especializado)
-// ============================================================================
+# ============================================================================
 
 # Datos persistentes de PostgreSQL (excluido por solicitud del usuario)
 postgresql-medical/data/

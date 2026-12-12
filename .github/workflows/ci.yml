@@ -1,7 +1,7 @@
 # ============================================================================
 # CI — Medical-System Backend
-// Ejecuta pruebas, lint y build en cada push y pull request
-// ============================================================================
+# Ejecuta pruebas, lint y build en cada push y pull request
+# ============================================================================
 name: CI
 
 on:
@@ -85,17 +85,13 @@ jobs:
 
       - name: Ejecutar migraciones de base de datos
         working-directory: ./backend
-        run: |
-          npm install -g pg
-          PGPASSWORD=postgres psql -h localhost -U postgres -d medical_vital_test -f migrations/001_initial_schema.sql
-        env:
-          PGPASSWORD: postgres
+        run: npm run migrate:up
 
       - name: Ejecutar pruebas
         working-directory: ./backend
         run: npm test
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/medical_vital_test
+          RUN_DB_TESTS: 'true'
 
   security-scan:
     name: Análisis de seguridad
