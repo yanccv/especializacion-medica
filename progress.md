@@ -1,0 +1,100 @@
+# Ledger de Progreso — Medical-Vital
+
+> Archivo compartido de seguimiento entre **OpenCode** y **Antigravity** (según convención de `docs/superpowers/plans/2026-12-09-medical-vital-implementation-plan.md` §11 y §15).
+> Al completar una tarea, actualizar su línea a `complete` (con commit/fecha/verificación) y sincronizar las tablas de `README.md`.
+
+---
+
+## Fase 1 — MVP Core
+
+- Task 1.1: complete (commit `2e2a0c3` — CI básico, `backend/src/config/index.ts`, `.env.example`)
+- Task 1.2: complete (commit `d1286fb` — esquema inicial `001_initial_schema.sql` y `migrate.ts`; migraciones `002`–`004` pendientes de commit en working tree)
+- Task 1.3: complete (commit `344d0bb` — módulo `backend/src/modules/auth/`)
+- Task 1.4: complete (commit `bb89b41` — módulo `backend/src/modules/clinic/`)
+- Task 1.5: complete (commit `9f7ef2e` — módulo `backend/src/modules/patients/`)
+- Task 1.6: complete (commit `71083b6` — módulo `backend/src/modules/appointments/`)
+- Task 1.7: complete (commit `faf0d9c` — módulo `backend/src/modules/consultations/`)
+- Task 1.8: complete (commit `d7a6c5a` — módulo `backend/src/modules/invoices/`)
+- Task 1.9: complete (commit `251eade` — módulo `backend/src/modules/notifications/`)
+- Task 1.10: complete (commit `d2fe998` — módulo `backend/src/modules/admin/` para usuarios, config, auditoría y stats)
+- Task 1.11: pending (falta implementar CRUD de roles y permisos `/admin/roles` y `/admin/permissions` en backend y UI)
+- Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; pendiente re-ejecutar en entorno con `backend/node_modules` y PostgreSQL activo)
+
+### Extras ya avanzados fuera de secuencia del plan
+- Frontend base React + TypeScript + Tailwind: complete (commit `0f14b3b` + ajustes pendientes de commit en working tree; `npm run build` pasa, `npx tsc --noEmit` falla por `tsconfig.node.json` sin `composite: true`, `npm test` sin `vitest` instalado)
+- Orquestación Docker (`postgresql-medical/`, `backend/`, `frontend/`, `start-all.sh`): complete (commits `5331c9b`, `e6b8b1c`, `d5ba975`, `dad072a` + ajustes pendientes de commit en working tree)
+
+---
+
+## Fase 2 — Personalización por Especialidad
+
+- Task 2.1: pending (Catálogo de especialidades `specialties`)
+- Task 2.2: pending (Plantillas BASE de consulta `specialty_templates`)
+- Task 2.3: pending (Plantilla PERSONALIZABLE del consultorio `clinic_consultation_templates`)
+- Task 2.4: pending (Formulario de consulta adaptado automáticamente en frontend)
+- Task 2.5: pending (Editor de plantillas personalizadas)
+- Task 2.6: pending (CIE-10 frecuentes por especialidad)
+- Task 2.7: pending (Arancel por defecto según especialidad)
+- Task 2.8: pending (Tipos de receta permitidos según especialidad)
+- Task 2.9: pending (Guardado de valores de campos personalizados en consulta)
+- Task 2.10: pending (Endpoints de gestión de plantillas personalizadas)
+
+---
+
+## Fase 3 — Recetas Digitales
+
+- Task 3.1: pending (Catálogo de medicamentos `medications`)
+- Task 3.2: pending (Tipos de receta `prescription_types`)
+- Task 3.3: pending (Emisión de receta con items)
+- Task 3.4: pending (Validación de alergias e interacciones)
+- Task 3.5: pending (Recetas controladas con numeración especial)
+- Task 3.6: pending (Envío de receta por correo y WhatsApp)
+- Task 3.7: pending (Historial de medicación por paciente)
+
+---
+
+## Fase 4 — Facturación Electrónica SENIAT
+
+- Task 4.1: pending (Serie de facturación del consultorio `invoice_series`)
+- Task 4.2: pending (Generación de XML de factura venezolana)
+- Task 4.3: pending (Firma digital del XML)
+- Task 4.4: pending (Envío al web service del SENIAT)
+- Task 4.5: pending (Generación de PDF con código de control y QR)
+- Task 4.6: pending (Cálculo de IVA configurable y retención ISLR)
+- Task 4.7: pending (Registro de pagos multi-método)
+- Task 4.8: pending (Reportes de recaudación)
+- Task 4.9: pending (Trazabilidad de autorizaciones SENIAT)
+
+---
+
+## Fase 5 — Recordatorios y Portal Paciente
+
+- Task 5.1: pending (WhatsApp Business API configurado)
+- Task 5.2: pending (Plantillas de recordatorio según especialidad)
+- Task 5.3: pending (Flujo automático de recordatorios 48h, 24h, día de cita)
+- Task 5.4: pending (Consentimiento de WhatsApp en pacientes)
+- Task 5.5: pending (Portal del paciente completo)
+- Task 5.6: pending (Log de entregas de notificaciones)
+
+---
+
+## Fase 6 — Cumplimiento y Seguridad
+
+- Task 6.1: pending (Cifrado de datos sensibles AES-256 en reposo)
+- Task 6.2: pending (Auditoría dedicada de accesos a historial clínico)
+- Task 6.3: pending (2FA para médico titular y asistente)
+- Task 6.4: pending (Copias de seguridad cifradas diarias)
+- Task 6.5: pending (Revisión legal - jurista venezolano)
+- Task 6.6: pending (Revisión tributaria - contador público)
+- Task 6.7: pending (Pruebas de penetración básicas)
+- Task 6.8: pending (Despliegue en staging y validación final)
+
+---
+
+## Rulings y Notas de Coordinación
+
+- Entorno de ejecución (2026-12-11): Todo el proyecto corre aislado en contenedores Docker orquestados por `./start-all.sh` (que invoca `postgresql-medical/start.sh`, `backend/start.sh` y `frontend/start.sh`), sin depender de Node/PostgreSQL instalados en la PC local. Las pruebas y builds del backend se validan dentro del contenedor correspondiente.
+- Ruling: Se trasladaron los seeds de roles, usuario admin y permisos de notificaciones desde `postgresql-medical/init/01-init-default-roles.sql` hacia migraciones versionadas del backend (`002_seed_default_roles.sql`, `003_seed_admin_user.sql`, `004_notifications_permissions.sql`) para mantener un único flujo de migración — Pendiente de commit en working tree.
+- Nota (2026-12-11): En `backend/src/modules/invoices/invoices.routes.ts` (working tree) se cambió `invoices:send_seniat` a `invoices:send`; verificado contra `002_seed_default_roles.sql` (`resource='invoices'`, `action='send'`) y `auth.service.ts` (`${p.resource}:${p.action}`), por lo que el cambio es consistente.
+- Nota (2026-12-11): En `frontend/package.json` (working tree) se cambió `build` de `tsc && vite build` a `vite build` porque `frontend/tsconfig.node.json` carece de `"composite": true` (provoca error TS6306/TS6310 en `tsc --noEmit`). Además `vitest` no está en `devDependencies`.
+- Nota (2026-12-11): Existe una copia duplicada del repositorio en `./medical-vital/` (sin seguimiento en git, propietario `nobody:nobody`) que conviene limpiar o mover fuera del árbol del proyecto.

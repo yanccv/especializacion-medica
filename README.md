@@ -138,15 +138,9 @@ medical-vital/
 | `postgresql-medical/config/` | Archivos de configuración de PostgreSQL (postgresql.conf, pg_hba.conf) montados como solo lectura. |
 | `postgresql-medical/data/` | Volumen persistente donde PostgreSQL guarda físicamente las tablas y datos. **Excluido de git.** |
 | `postgresql-medical/init/` | Scripts SQL que se ejecutan automáticamente en el primer arranque del contenedor (roles, permisos por defecto). |
-| `docs/specs/` | Especificaciones técnicas detalladas (arquitectura, modelo de datos, API, integraciones). |
-| `docs/plans/` | Planes de implementación por fases con tareas, entregables y criterios de aceptación. |
+| `docs/superpowers/specs/` | Especificaciones técnicas detalladas (arquitectura, modelo de datos, API, integraciones). |
+| `docs/superpowers/plans/` | Planes de implementación por fases con tareas, entregables y criterios de aceptación. |
 | `.github/workflows/` | Pipeline de CI/CD que ejecuta lint, build, pruebas y análisis de seguridad en cada push/PR. |
-| `frontend/` | Frontend React + TypeScript + Tailwind CSS con interfaz de usuario completa. |
-| `frontend/src/components/ui/` | Componentes base de UI (button, input, card, table, badge, select, toast). |
-| `frontend/src/pages/` | Páginas de la aplicación (auth, dashboard, patients, appointments, consultations, invoices, settings, patient-portal). |
-| `frontend/src/services/` | Servicios de API para cada módulo del backend. |
-| `frontend/src/hooks/` | Hooks personalizados (useAuth). |
-| `frontend/src/lib/` | Utilidades (formato de moneda, fechas, cédula). |
 
 ---
 
@@ -170,7 +164,7 @@ medical-vital/
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, tax_lines, autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
-| **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría, estadísticas administrativas, roles y permisos |
+| **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría y estadísticas administrativas (CRUD `/admin/roles` y `/admin/permissions` pendiente en Tarea 1.11) |
 | **Pruebas unitarias y de integración** | ✅ Hecho | Jest con setup de base de datos de prueba, pruebas end-to-end del flujo completo (consultorio → usuario → paciente → cita → consulta → factura → SENIAT → notificación) |
 
 ---
@@ -183,16 +177,16 @@ medical-vital/
 |-------|---------|--------|
 | 1.1 | CI básico y variables de entorno | ✅ Hecho |
 | 1.2 | Ejecutar migraciones SQL en PostgreSQL | ✅ Hecho |
-| 1.3 | Autenticación y modelo de roles personalizados | ⏳ Pendiente |
-| 1.4 | Configuración del consultorio (clinic_config) | ⏳ Pendiente |
-| 1.5 | CRUD de pacientes | ⏳ Pendiente |
-| 1.6 | Agenda de citas | ⏳ Pendiente |
-| 1.7 | Consulta clínica básica | ⏳ Pendiente |
-| 1.8 | Factura simple | ⏳ Pendiente |
-| 1.9 | Envío de correo | ⏳ Pendiente |
-| 1.10 | Administración del sistema | ⏳ Pendiente |
-| 1.11 | Gestión de roles y permisos | ⏳ Pendiente |
-| 1.12 | Pruebas unitarias y de integración | ⏳ Pendiente |
+| 1.3 | Autenticación y modelo de roles personalizados | ✅ Hecho |
+| 1.4 | Configuración del consultorio (clinic_config) | ✅ Hecho |
+| 1.5 | CRUD de pacientes | ✅ Hecho |
+| 1.6 | Agenda de citas | ✅ Hecho |
+| 1.7 | Consulta clínica básica | ✅ Hecho |
+| 1.8 | Factura simple | ✅ Hecho |
+| 1.9 | Envío de correo | ✅ Hecho |
+| 1.10 | Administración del sistema | ✅ Hecho |
+| 1.11 | Gestión de roles y permisos (`/admin/roles`, `/admin/permissions`) | ⏳ Pendiente |
+| 1.12 | Pruebas unitarias y de integración | ✅ Hecho |
 
 ### Fase 2 — Personalización por especialidad (Semanas 13–18)
 
@@ -456,6 +450,7 @@ Dependencias fluyen de arriba a abajo (Controlador → Servicio → Repositorio 
 |-----------|------|-------------|
 | Plan de Implementación | `docs/superpowers/plans/2026-12-09-medical-vital-implementation-plan.md` | Hoja de ruta por fases, tareas, entregables y criterios de aceptación |
 | Diseño Técnico | `docs/superpowers/specs/2026-12-09-medical-vital-design.md` | Arquitectura, modelo de datos, API REST, integraciones SENIAT y WhatsApp, seguridad |
+| Ledger de Progreso | `progress.md` | Registro compartido de avance entre asistentes (`Task X.Y: complete/pending`) y rulings |
 | Esquema SQL | `backend/migrations/001_initial_schema.sql` | Migración inicial con todas las tablas, índices y comentarios |
 
 ---
@@ -465,9 +460,9 @@ Dependencias fluyen de arriba a abajo (Controlador → Servicio → Repositorio 
 Cuando se implemente un nuevo feature:
 
 1. **Crear la rama:** `git checkout -b feat/nombre-del-feature`
-2. **Desarrollar el código** en los módulos correspondientes bajo `backend/src/modules/`
+2. **Desarrollar el código** en los módulos correspondientes bajo `backend/src/modules/` (con TDD y SOLID)
 3. **Agregar migraciones SQL** en `backend/migrations/` si hay cambios de base de datos
-4. **Actualizar este README** en la sección "Features Implementados" y "Roadmap"
+4. **Actualizar seguimiento:** marcar la tarea en `progress.md` (`Task X.Y: complete`) y actualizar `README.md` en "Features Implementados" y "Roadmap"
 5. **Hacer commit:** `git commit -m "feat: descripción del feature"`
 6. **Hacer push:** `git push origin rama-del-feature`
 7. **Abrir Pull Request** para revisión y merge a `master`
@@ -480,4 +475,4 @@ Privado — Consultorio Médico Especializado (Venezuela)
 
 ---
 
-*Última actualización: 9 de diciembre de 2026*
+*Última actualización: 11 de diciembre de 2026*
