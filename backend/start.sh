@@ -70,8 +70,7 @@ show_help() {
 
 # Función: verificar si el contenedor está corriendo
 is_running() {
-    docker compose -f "${COMPOSE_FILE}" ps --services 2>/dev/null | grep -q "backend-medical" \
-        && docker compose -f "${COMPOSE_FILE}" ps backend-medical 2>/dev/null | grep -q "running"
+    [[ -n "$(docker compose -f "${COMPOSE_FILE}" ps -q --status running 2>/dev/null)" ]]
 }
 
 # Comando: start

@@ -78,8 +78,8 @@ run_in_dir() {
     fi
 
     echo -e "${BLUE}[INFO] ${desc}...${NC}"
-    (cd "${dir}" && ./start.sh "${cmd}")
-    local exit_code=$?
+    local exit_code=0
+    (cd "${dir}" && ./start.sh "${cmd}") || exit_code=$?
     if [[ ${exit_code} -ne 0 ]]; then
         echo -e "${RED}[ERROR] Falló: ${desc}${NC}"
         return ${exit_code}
@@ -146,9 +146,14 @@ cmd_start() {
 
 cmd_stop() {
     echo -e "${BLUE}[INFO] Deteniendo todos los contenedores...${NC}"
-    run_in_dir "${FRONTEND_DIR}" "stop" "Deteniendo Frontend"
-    run_in_dir "${BACKEND_DIR}" "stop" "Deteniendo Backend"
-    run_in_dir "${POSTGRES_DIR}" "stop" "Deteniendo PostgreSQL"
+    local failed=0
+    run_in_dir "${FRONTEND_DIR}" "stop" "Deteniendo Frontend" || failed=1
+    run_in_dir "${BACKEND_DIR}" "stop" "Deteniendo Backend" || failed=1
+    run_in_dir "${POSTGRES_DIR}" "stop" "Deteniendo PostgreSQL" || failed=1
+    if [[ ${failed} -ne 0 ]]; then
+        echo -e "${RED}[ERROR] Algunos contenedores no se pudieron detener.${NC}"
+        return 1
+    fi
     echo -e "${GREEN}[OK] Todos los contenedores detenidos.${NC}"
 }
 

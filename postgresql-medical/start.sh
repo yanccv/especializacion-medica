@@ -69,8 +69,7 @@ show_help() {
 
 # Función: verificar si el contenedor está corriendo
 is_running() {
-    docker compose -f "${COMPOSE_FILE}" ps --services 2>/dev/null | grep -q "postgres-medical" \
-        && docker compose -f "${COMPOSE_FILE}" ps postgres-medical 2>/dev/null | grep -q "running"
+    [[ -n "$(docker compose -f "${COMPOSE_FILE}" ps -q --status running 2>/dev/null)" ]]
 }
 
 # Comando: start
@@ -81,7 +80,7 @@ cmd_start() {
     else
         docker compose -f "${COMPOSE_FILE}" up -d --build
         echo -e "${GREEN}[OK] Contenedor iniciado.${NC}"
-        echo -e "${BLUE}[INFO] Puerto: ${POSTGRES_PORT:-5432}${NC}"
+        echo -e "${BLUE}[INFO] Puerto host: 5433 (interno: 5432)${NC}"
         echo -e "${BLUE}[INFO] Base de datos: ${POSTGRES_DB}${NC}"
         echo -e "${BLUE}[INFO] Usuario: ${POSTGRES_USER}${NC}"
     fi
