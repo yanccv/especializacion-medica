@@ -31,16 +31,17 @@ export interface AuthResponse {
 export const authService = {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     const response = await api.post('/auth/login', credentials);
-    const { access_token, refresh_token, user } = response.data;
+    const payload: AuthResponse = response.data?.data ?? response.data;
+    const { access_token, refresh_token, user } = payload;
     localStorage.setItem('token', access_token);
     localStorage.setItem('refresh_token', refresh_token);
     localStorage.setItem('user', JSON.stringify(user));
-    return response.data;
+    return payload;
   },
 
   async register(data: RegisterData): Promise<AuthResponse> {
     const response = await api.post('/auth/register', data);
-    return response.data;
+    return response.data?.data ?? response.data;
   },
 
   async logout(): Promise<void> {
@@ -54,11 +55,12 @@ export const authService = {
     const refreshToken = localStorage.getItem('refresh_token');
     if (!refreshToken) throw new Error('No refresh token');
     const response = await api.post('/auth/refresh', { refresh_token: refreshToken });
-    const { access_token, refresh_token, user } = response.data;
+    const payload: AuthResponse = response.data?.data ?? response.data;
+    const { access_token, refresh_token, user } = payload;
     localStorage.setItem('token', access_token);
     localStorage.setItem('refresh_token', refresh_token);
     localStorage.setItem('user', JSON.stringify(user));
-    return response.data;
+    return payload;
   },
 
   getCurrentUser(): User | null {

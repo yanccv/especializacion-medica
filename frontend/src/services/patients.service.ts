@@ -20,27 +20,33 @@ export interface PatientListResponse {
 export const patientsService = {
   async list(filters: PatientFilters = {}): Promise<PatientListResponse> {
     const response = await api.get('/patients', { params: filters });
-    return response.data;
+    const { data, meta } = response.data;
+    return {
+      patients: data ?? [],
+      total: meta?.total ?? (data?.length ?? 0),
+      limit: meta?.limit ?? 50,
+      offset: meta?.offset ?? 0,
+    };
   },
 
   async getById(id: string): Promise<Patient> {
     const response = await api.get(`/patients/${id}`);
-    return response.data;
+    return response.data.data;
   },
 
   async getByCedula(cedulaType: string, cedulaNumber: string): Promise<Patient> {
     const response = await api.get(`/patients/cedula/${cedulaType}/${cedulaNumber}`);
-    return response.data;
+    return response.data.data;
   },
 
   async create(data: any): Promise<Patient> {
     const response = await api.post('/patients', data);
-    return response.data;
+    return response.data.data;
   },
 
   async update(id: string, data: any): Promise<Patient> {
-    const response = await api.patch(`/patients/${id}`, data);
-    return response.data;
+    const response = await api.put(`/patients/${id}`, data);
+    return response.data.data;
   },
 
   async deactivate(id: string): Promise<void> {

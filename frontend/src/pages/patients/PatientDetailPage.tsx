@@ -58,7 +58,8 @@ export function PatientDetailPage() {
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Fecha de nacimiento:</span>
-              <span className="font-medium">{new Date(patient.birth_date).toLocaleDateString('es-VE')}</div>
+              <span className="font-medium">{new Date(patient.birth_date).toLocaleDateString('es-VE')}</span>
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Género:</span>
               <span className="font-medium">{patient.gender || '-'}</span>

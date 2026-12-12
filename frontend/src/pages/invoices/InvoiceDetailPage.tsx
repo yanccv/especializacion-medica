@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { useToast } from '@/components/ui/toast';
-import { FileText, Print, CreditCard } from 'lucide-react';
+import { FileText, Printer, CreditCard } from 'lucide-react';
 
 export function InvoiceDetailPage() {
   const { id } = useParams();
@@ -59,7 +59,7 @@ export function InvoiceDetailPage() {
             </Button>
           )}
           <Button variant="outline" onClick={() => {}}>
-            <Print size={18} className="mr-2" />
+            <Printer size={18} className="mr-2" />
             Imprimir
           </Button>
         </div>
@@ -175,7 +175,7 @@ export function InvoiceDetailPage() {
       <div className="bg-white border border-input rounded-xl p-6 shadow-sm">
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:flex-1">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Conceptos</div>
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Conceptos</h3>
             <div className="space-y-3">
               {/* Items de la factura */}
               <div className="flex justify-between py-2 border-b border-gray-100">

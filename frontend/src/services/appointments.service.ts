@@ -34,27 +34,33 @@ export interface CreateAppointmentData {
 export const appointmentsService = {
   async list(filters: AppointmentFilters = {}): Promise<AppointmentListResponse> {
     const response = await api.get('/appointments', { params: filters });
-    return response.data;
+    const { data, meta } = response.data;
+    return {
+      appointments: data ?? [],
+      total: meta?.total ?? (data?.length ?? 0),
+      limit: meta?.limit ?? 50,
+      offset: meta?.offset ?? 0,
+    };
   },
 
   async getById(id: string): Promise<Appointment> {
     const response = await api.get(`/appointments/${id}`);
-    return response.data;
+    return response.data.data;
   },
 
   async create(data: CreateAppointmentData): Promise<Appointment> {
     const response = await api.post('/appointments', data);
-    return response.data;
+    return response.data.data;
   },
 
   async update(id: string, data: any): Promise<Appointment> {
-    const response = await api.patch(`/appointments/${id}`, data);
-    return response.data;
+    const response = await api.put(`/appointments/${id}`, data);
+    return response.data.data;
   },
 
   async confirm(id: string): Promise<Appointment> {
     const response = await api.post(`/appointments/${id}/confirm`);
-    return response.data;
+    return response.data.data;
   },
 
   async cancel(id: string, cancelledBy: 'patient' | 'doctor' = 'patient', reason?: string): Promise<Appointment> {
@@ -62,11 +68,11 @@ export const appointmentsService = {
       cancelled_by: cancelledBy,
       reason,
     });
-    return response.data;
+    return response.data.data;
   },
 
   async complete(id: string): Promise<Appointment> {
     const response = await api.post(`/appointments/${id}/complete`);
-    return response.data;
+    return response.data.data;
   },
 };

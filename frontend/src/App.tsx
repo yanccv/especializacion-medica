@@ -25,16 +25,8 @@ import { AuditLogsPage } from '@/pages/settings/AuditLogsPage';
 // Pages - Patient Portal
 import { PatientPortalPage } from '@/pages/patient-portal/PatientPortalPage';
 
-function requireAuth() {
-  return <Navigate to="/login" replace />;
-}
-
-function requireNoAuth() {
-  return <Navigate to="/dashboard" replace />;
-}
-
 export function App() {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { isLoading, isAuthenticated } = useAuth();
 
   if (isLoading) {
     return (
@@ -48,35 +40,60 @@ export function App() {
     <ToastProvider>
       <Routes>
         {/* Auth routes */}
-        <Route path="/login" element={<AuthLayout><LoginPage /></AuthLayout>} />
-        <Route path="/register" element={<AuthLayout><RegisterPage /></AuthLayout>} />
+        <Route
+          path="/login"
+          element={
+            isAuthenticated ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <AuthLayout>
+                <LoginPage />
+              </AuthLayout>
+            )
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            isAuthenticated ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <AuthLayout>
+                <RegisterPage />
+              </AuthLayout>
+            )
+          }
+        />
 
         {/* Public portal */}
         <Route path="/portal" element={<PatientPortalPage />} />
 
         {/* Protected routes */}
         <Route
-          path="/"
-          element={
-            <DashboardLayout>
-              <Routes>
-                <Route index element={isAuthenticated ? <DashboardPage /> : requireAuth()} />
-                <Route path="patients" element={<PatientsPage />} />
-                <Route path="patients/:id" element={<PatientDetailPage />} />
-                <Route path="appointments" element={<AppointmentsPage />} />
-                <Route path="consultations" element={<ConsultationsPage />} />
-                <Route path="consultations/:id" element={<ConsultationDetailPage />} />
-                <Route path="invoices" element={<InvoicesPage />} />
-                <Route path="invoices/:id" element={<InvoiceDetailPage />} />
-                <Route path="settings" element={<SettingsPage />} />
-                <Route path="settings/audit" element={<AuditLogsPage />} />
-              </Routes>
-            </DashboardLayout>
-          }
-        />
+          path="/dashboard"
+          element={isAuthenticated ? <DashboardLayout /> : <Navigate to="/login" replace />}
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="patients" element={<PatientsPage />} />
+          <Route path="patients/:id" element={<PatientDetailPage />} />
+          <Route path="appointments" element={<AppointmentsPage />} />
+          <Route path="consultations" element={<ConsultationsPage />} />
+          <Route path="consultations/:id" element={<ConsultationDetailPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/:id" element={<InvoiceDetailPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/audit" element={<AuditLogsPage />} />
+        </Route>
 
-        {/* Redirect root to dashboard or login */}
-        <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />} />
+        {/* Redirects */}
+        <Route
+          path="/"
+          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
+        />
+        <Route
+          path="*"
+          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
+        />
       </Routes>
     </ToastProvider>
   );

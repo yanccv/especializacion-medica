@@ -48,34 +48,40 @@ export interface CreateDiagnosisData {
 export const consultationsService = {
   async list(filters: ConsultationFilters = {}): Promise<ConsultationListResponse> {
     const response = await api.get('/consultations', { params: filters });
-    return response.data;
+    const { data, meta } = response.data;
+    return {
+      consultations: data ?? [],
+      total: meta?.total ?? (data?.length ?? 0),
+      limit: meta?.limit ?? 50,
+      offset: meta?.offset ?? 0,
+    };
   },
 
   async getById(id: string): Promise<Consultation> {
     const response = await api.get(`/consultations/${id}`);
-    return response.data;
+    return response.data.data;
   },
 
   async getByAppointmentId(appointmentId: string): Promise<Consultation> {
     const response = await api.get(`/consultations/appointment/${appointmentId}`);
-    return response.data;
+    return response.data.data;
   },
 
   async create(data: CreateConsultationData): Promise<Consultation> {
     const response = await api.post('/consultations', data);
-    return response.data;
+    return response.data.data;
   },
 
   async update(id: string, data: any): Promise<Consultation> {
-    const response = await api.patch(`/consultations/${id}`, data);
-    return response.data;
+    const response = await api.put(`/consultations/${id}`, data);
+    return response.data.data;
   },
 
   async sign(id: string, digitalSignatureHash: string): Promise<Consultation> {
     const response = await api.post(`/consultations/${id}/sign`, {
       digital_signature_hash: digitalSignatureHash,
     });
-    return response.data;
+    return response.data.data;
   },
 
   async addDiagnosis(data: CreateDiagnosisData): Promise<any> {
@@ -84,11 +90,11 @@ export const consultationsService = {
       is_primary: data.is_primary,
       notes: data.notes,
     });
-    return response.data;
+    return response.data.data;
   },
 
   async getDiagnoses(consultationId: string): Promise<any[]> {
     const response = await api.get(`/consultations/${consultationId}/diagnoses`);
-    return response.data;
+    return response.data.data ?? [];
   },
 };

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
@@ -18,9 +17,9 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export function LoginPage() {
-  const navigate = useNavigate();
   const { login, isLoading } = useAuth();
   const { toast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
   const {
     register,
     handleSubmit,
@@ -31,10 +30,13 @@ export function LoginPage() {
 
   const onSubmit = async (data: FormData) => {
     try {
+      setSubmitting(true);
       await login(data.email, data.password);
-      navigate('/dashboard');
+      // Recarga completa para que App relea la sesión desde localStorage
+      window.location.assign('/dashboard');
     } catch (error: any) {
       toast('Error', error.response?.data?.error || 'Credenciales inválidas', 'destructive');
+      setSubmitting(false);
     }
   };
 
@@ -69,15 +71,15 @@ export function LoginPage() {
               <p className="text-sm text-destructive">{errors.password.message}</p>
             )}
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? 'Iniciando...' : 'Iniciar sesión'}
+          <Button type="submit" className="w-full" disabled={submitting || isLoading}>
+            {submitting ? 'Iniciando...' : 'Iniciar sesión'}
           </Button>
         </form>
       </CardContent>
       <CardFooter className="flex justify-center">
         <p className="text-sm text-gray-600">
           ¿Nuevo aquí?{' '}
-          <button onClick={() => navigate('/register')} className="text-medical-600 font-medium underline">
+          <button onClick={() => window.location.assign('/register')} className="text-medical-600 font-medium underline">
             Crear cuenta
           </button>
         </p>

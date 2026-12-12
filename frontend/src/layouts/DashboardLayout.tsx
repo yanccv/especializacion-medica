@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Outlet, NavLink } from 'react-router-dom';
 import { Menu, X, User, Bell, Calendar, FileText, CreditCard, Settings, LogOut, Home, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function DashboardLayout({ children }: { children: React.ReactNode }) {
+export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const location = useLocation();
 
   const navItems = [
     { name: 'Dashboard', href: '/dashboard', icon: <Home size={20} /> },
@@ -88,7 +87,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="p-6 lg:p-8">
-          {children}
+          <Outlet />
         </main>
       </div>
 
@@ -99,20 +98,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           onClick={() => setSidebarOpen(false)}
         />
       )}
-    </div>
-  );
-}
-
-export function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-lg border border-gray-200">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-medical-600">Medical-Vital</h1>
-          <p className="text-sm text-gray-600">Consultorio Médico Especializado</p>
-        </div>
-        {children}
-      </div>
     </div>
   );
 }

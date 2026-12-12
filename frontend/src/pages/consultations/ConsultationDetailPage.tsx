@@ -78,28 +78,36 @@ export function ConsultationDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Paciente</label>
-                <p className="font-medium">{consultation.patient_id}</div>
+                <p className="font-medium">{consultation.patient_id}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Médico</label>
-                <p className="font-medium">{consultation.doctor_id}</div>
+                <p className="font-medium">{consultation.doctor_id}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Fecha</label>
-                <p className="font-medium">{formatDateTime(consultation.consultation_date)}</div>
+                <p className="font-medium">{formatDateTime(consultation.consultation_date)}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Motivo de consulta</label>
-                <p className="text-gray-700">{consultation.chief_complaint || 'No especificado'}</div>
+                <p className="text-gray-700">{consultation.chief_complaint || 'No especificado'}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Antecedentes personales</label>
-                <p className="text-gray-700">{consultation.past_medical_history || 'No especificado'}</div>
+                <p className="text-gray-700">{consultation.past_medical_history || 'No especificado'}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Examen físico</label>
-                <p className="text-gray-700">{consultation.physical_exam || 'No especificado'}</div>
+                <p className="text-gray-700">{consultation.physical_exam || 'No especificado'}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Plan de tratamiento</label>
-                <p className="text-gray-700">{consultation.treatment_plan || 'No especificado'}</div>
+                <p className="text-gray-700">{consultation.treatment_plan || 'No especificado'}</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Instrucciones de seguimiento</label>
-                <p className="text-gray-700">{consultation.follow_up_instructions || 'No especificado'}</div>
+                <p className="text-gray-700">{consultation.follow_up_instructions || 'No especificado'}</p>
+              </div>
             </div>
 
             <div className="space-y-2">

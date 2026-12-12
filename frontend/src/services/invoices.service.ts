@@ -39,27 +39,33 @@ export interface CreateInvoiceData {
 export const invoicesService = {
   async list(filters: InvoiceFilters = {}): Promise<InvoiceListResponse> {
     const response = await api.get('/invoices', { params: filters });
-    return response.data;
+    const { data, meta } = response.data;
+    return {
+      invoices: data ?? [],
+      total: meta?.total ?? (data?.length ?? 0),
+      limit: meta?.limit ?? 50,
+      offset: meta?.offset ?? 0,
+    };
   },
 
   async getById(id: string): Promise<Invoice> {
     const response = await api.get(`/invoices/${id}`);
-    return response.data;
+    return response.data.data;
   },
 
   async getByNumber(invoiceNumber: string): Promise<Invoice> {
     const response = await api.get(`/invoices/number/${invoiceNumber}`);
-    return response.data;
+    return response.data.data;
   },
 
   async create(data: CreateInvoiceData): Promise<Invoice> {
     const response = await api.post('/invoices', data);
-    return response.data;
+    return response.data.data;
   },
 
   async update(id: string, data: any): Promise<Invoice> {
-    const response = await api.patch(`/invoices/${id}`, data);
-    return response.data;
+    const response = await api.put(`/invoices/${id}`, data);
+    return response.data.data;
   },
 
   async annul(id: string, reason: string): Promise<void> {
@@ -72,7 +78,7 @@ export const invoicesService = {
       control_code: controlCode,
       authorized_at: authorizedAt,
     });
-    return response.data;
+    return response.data.data;
   },
 
   async recordPayment(id: string, amount: number, method: string, reference?: string): Promise<Invoice> {
@@ -81,6 +87,6 @@ export const invoicesService = {
       method,
       reference,
     });
-    return response.data;
+    return response.data.data;
   },
 };

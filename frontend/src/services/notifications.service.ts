@@ -30,41 +30,41 @@ export interface SendEmailData {
 export const notificationsService = {
   async createTemplate(data: CreateTemplateData): Promise<any> {
     const response = await api.post('/notifications/templates', data);
-    return response.data;
+    return response.data.data;
   },
 
   async listTemplates(channel?: string): Promise<any> {
     const response = await api.get('/notifications/templates', { params: channel ? { channel } : {} });
-    return response.data;
+    return response.data.data ?? [];
   },
 
   async getTemplate(id: string): Promise<any> {
     const response = await api.get(`/notifications/templates/${id}`);
-    return response.data;
+    return response.data.data;
   },
 
   async sendEmail(data: SendEmailData): Promise<any> {
     const response = await api.post('/notifications/email', data);
-    return response.data;
+    return response.data.data;
   },
 
   async sendEmailTemplate(data: SendEmailTemplateData): Promise<any> {
     const response = await api.post('/notifications/send-email-template', data);
-    return response.data;
+    return response.data.data;
   },
 
   async listLogs(filters: any = {}): Promise<any> {
     const response = await api.get('/notifications/logs', { params: filters });
-    return response.data;
+    return response.data.data ?? [];
   },
 
   async getLog(id: string): Promise<any> {
     const response = await api.get(`/notifications/logs/${id}`);
-    return response.data;
+    return response.data.data;
   },
 
   async renderTemplate(template: string, values: Record<string, string>): Promise<any> {
     const response = await api.post('/notifications/render-template', { template, values });
-    return response.data;
+    return response.data.data;
   },
 };
