@@ -7,6 +7,7 @@
 
 import { Request, Response } from 'express';
 import { PatientService } from './patients.service';
+import { recordAudit } from '../admin/audit.helper';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -135,6 +136,15 @@ export async function createPatientController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'CREATE',
+      tableName: 'patients',
+      recordId: result.patient?.id,
+      newValues: {
+        cedula: result.patient?.cedula,
+        full_name: result.patient?.full_name,
+      },
+    });
     res.status(201).json({ success: true, data: result.patient });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -164,6 +174,12 @@ export async function updatePatientController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'UPDATE',
+      tableName: 'patients',
+      recordId: id,
+      newValues: input,
+    });
     res.json({ success: true, data: result.patient });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -192,6 +208,11 @@ export async function deactivatePatientController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'DEACTIVATE',
+      tableName: 'patients',
+      recordId: id,
+    });
     res.json({
       success: true,
       message: 'Paciente desactivado correctamente',

@@ -8,6 +8,7 @@
 import { Request, Response } from 'express';
 import { InvoiceService } from './invoices.service';
 import { generateInvoicePdf, InvoiceIssuerInfo } from './invoices.pdf';
+import { recordAudit } from '../admin/audit.helper';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -202,6 +203,16 @@ export async function createInvoiceController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'CREATE',
+      tableName: 'invoices',
+      recordId: result.invoice?.id,
+      newValues: {
+        invoice_number: result.invoice?.invoice_number,
+        total: result.invoice?.total,
+        currency: result.invoice?.currency,
+      },
+    });
     res.status(201).json({ success: true, data: result.invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -231,6 +242,12 @@ export async function updateInvoiceController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'UPDATE',
+      tableName: 'invoices',
+      recordId: id,
+      newValues: input,
+    });
     res.json({ success: true, data: result.invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -265,6 +282,12 @@ export async function annulInvoiceController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'ANNUL',
+      tableName: 'invoices',
+      recordId: id,
+      newValues: { reason },
+    });
     res.json({ success: true, message: 'Factura anulada correctamente' });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -311,6 +334,16 @@ export async function authorizeSeniatController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'AUTHORIZE_SENIAT',
+      tableName: 'invoices',
+      recordId: id,
+      newValues: {
+        authorization_number,
+        control_code,
+        authorized_at,
+      },
+    });
     res.json({ success: true, data: result.invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -349,6 +382,12 @@ export async function recordPaymentController(
       res.status(400).json({ error: result.error });
       return;
     }
+    await recordAudit(req, {
+      action: 'RECORD_PAYMENT',
+      tableName: 'invoice_payments',
+      recordId: id,
+      newValues: { amount, method, reference },
+    });
     res.json({ success: true, data: result.invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

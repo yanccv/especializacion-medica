@@ -4,6 +4,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import { recordAudit } from '../admin/audit.helper';
 import {
   login,
   register,
@@ -50,6 +51,12 @@ export async function loginController(
 
   try {
     const result = await login(client, { email, password }, jwtConfig);
+    await recordAudit(req, {
+      action: 'LOGIN',
+      tableName: 'users',
+      recordId: result.user.id,
+      newValues: { email: result.user.email },
+    });
 
     res.json({
       success: true,
@@ -69,6 +76,11 @@ export async function loginController(
       },
     });
   } catch (error: any) {
+    await recordAudit(req, {
+      action: 'LOGIN_FAILED',
+      tableName: 'users',
+      newValues: { email },
+    });
     res.status(401).json({
       error: error.message || 'Credenciales inválidas',
     });
@@ -99,6 +111,12 @@ export async function registerController(
       { email, password, full_name, cedula, phone, whatsapp },
       jwtConfig
     );
+    await recordAudit(req, {
+      action: 'REGISTER',
+      tableName: 'users',
+      recordId: result.user.id,
+      newValues: { email: result.user.email, role_name: result.user.role_name },
+    });
 
     res.status(201).json({
       success: true,
@@ -173,6 +191,11 @@ export async function logoutController(
 ): Promise<void> {
   // En una implementación con Redis/blacklist, aquí se invalidaría el token
   // Por ahora, el cliente simplemente debe descartar los tokens
+  await recordAudit(req, {
+    action: 'LOGOUT',
+    tableName: 'users',
+    recordId: req.user?.id,
+  });
   res.json({
     success: true,
     message: 'Sesión cerrada correctamente',
@@ -215,6 +238,11 @@ export async function changePasswordController(
       user_id: userId,
       current_password,
       new_password,
+    });
+    await recordAudit(req, {
+      action: 'CHANGE_PASSWORD',
+      tableName: 'users',
+      recordId: userId,
     });
 
     res.json({

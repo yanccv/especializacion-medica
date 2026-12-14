@@ -10,16 +10,23 @@
 
 - Task 1.1: complete (commit `2e2a0c3` — CI básico, `backend/src/config/index.ts`, `.env.example`)
 - Task 1.2: complete (commit `d1286fb` — esquema inicial `001_initial_schema.sql` y `migrate.ts`; migraciones `002`–`004` versionadas y verificadas el 2026-12-12)
-- Task 1.3: complete (commit `344d0bb` — módulo `backend/src/modules/auth/`)
+- Task 1.3: complete (commits `344d0bb` y `a7d6496` — módulo `backend/src/modules/auth/`; `POST /api/v1/auth/register` crea usuarios `patient` con hash bcrypt, valida email/cédula únicos y devuelve tokens igual que login)
 - Task 1.4: complete (commit `bb89b41` — módulo `backend/src/modules/clinic/`)
 - Task 1.5: complete (commit `9f7ef2e` — módulo `backend/src/modules/patients/`)
 - Task 1.6: complete (commit `71083b6` — módulo `backend/src/modules/appointments/`)
 - Task 1.7: complete (commit `faf0d9c` — módulo `backend/src/modules/consultations/`)
-- Task 1.8: complete (commit `d7a6c5a` — módulo `backend/src/modules/invoices/`)
+- Task 1.8: complete (commits `d7a6c5a` y `c7be85e` — módulo `backend/src/modules/invoices/`; correlativo automático `A-00000001` (migración `005`) y PDF básico `GET /invoices/:id/pdf` con `pdfkit@0.17.2`)
 - Task 1.9: complete (commit `251eade` — módulo `backend/src/modules/notifications/`)
-- Task 1.10: complete (commit `d2fe998` — módulo `backend/src/modules/admin/` para usuarios, config, auditoría y stats)
+- Task 1.10: complete (commits `d2fe998` y auditoría integrada el 2026-12-14 — módulo `backend/src/modules/admin/` para usuarios, config, auditoría y stats; helper `audit.helper.ts` registra LOGIN/LOGIN_FAILED/REGISTER/LOGOUT/CHANGE_PASSWORD y CREATE/UPDATE/ANNUL/AUTHORIZE_SENIAT/RECORD_PAYMENT/DEACTIVATE en `audit_logs` sin romper la operación si falla)
 - Task 1.11: complete (CRUD de roles personalizados y gestión de permisos `/admin/roles`, `/admin/permissions` con TDD y SOLID; `roles-permissions.test.ts` + `admin.test.ts`: 30/30 passed en contenedor `backend-medical`)
 - Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; verificado 2026-12-12 en `backend-medical` con PostgreSQL activo: 180/180 pruebas y 10/10 suites. La integración es opt-in con `RUN_DB_TESTS=true`)
+
+### Verificación de entorno (2026-12-14)
+- Suite completa en `backend-medical`: **194/194 pruebas, 13 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
+- PDF de factura verificado E2E: `GET /api/v1/invoices/:id/pdf` → `200 application/pdf`, cuerpo `%PDF-1.3 … %%EOF`.
+- Registro verificado E2E: `POST /auth/register` → `201` con tokens y `role_name=patient`; duplicado `409`, contraseña débil `400`.
+- Auditoría verificada E2E: login, login fallido, crear paciente, crear factura y anular generan filas en `audit_logs` con `action`, `table_name`, `record_id` e `ip_address`.
+- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`005` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
 
 ### Verificación de entorno (2026-12-12)
 - PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.
