@@ -7,6 +7,7 @@ import { Client } from 'pg';
 import {
   LoginInput,
   LoginResult,
+  RegisterInput,
   ChangePasswordInput,
   JwtConfig,
 } from './auth.types';
@@ -310,4 +311,95 @@ export function hasAnyPermission(
   requiredPermissions: string[]
 ): boolean {
   return requiredPermissions.some((p) => permissions.includes(p));
+}
+
+/**
+ * Registra un usuario público con rol "patient".
+ * Nunca confía en role_id del cliente: el rol se resuelve por nombre.
+ */
+export async function register(
+  client: Client,
+  input: RegisterInput,
+  config: JwtConfig
+): Promise<LoginResult> {
+  const email = (input.email || '').trim().toLowerCase();
+  const fullName = (input.full_name || '').trim();
+  const cedula = (input.cedula || '').trim();
+
+  if (!email || !fullName || !cedula || !input.password) {
+    throw new Error('Email, contraseña, nombre y cédula son requeridos');
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    throw new Error('Formato de correo electrónico inválido');
+  }
+
+  const passwordValidation = validatePassword(input.password);
+  if (!passwordValidation.valid) {
+    throw new Error(passwordValidation.error || 'Contraseña inválida');
+  }
+
+  const roleResult = await client.query(
+    "SELECT id, name FROM roles WHERE name = $1 AND is_active = TRUE LIMIT 1",
+    ['patient']
+  );
+  if (roleResult.rows.length === 0) {
+    throw new Error('Rol de registro no disponible');
+  }
+  const role = roleResult.rows[0];
+
+  const emailExists = await client.query(
+    'SELECT id FROM users WHERE email = $1 AND deleted_at IS NULL LIMIT 1',
+    [email]
+  );
+  if (emailExists.rows.length > 0) {
+    throw new Error('Ya existe un usuario con este correo electrónico');
+  }
+
+  const cedulaExists = await client.query(
+    'SELECT id FROM users WHERE cedula = $1 AND deleted_at IS NULL LIMIT 1',
+    [cedula]
+  );
+  if (cedulaExists.rows.length > 0) {
+    throw new Error('Ya existe un usuario con esta cédula');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+
+  const insert = await client.query(
+    `INSERT INTO users (email, password_hash, full_name, cedula, role_id, phone, whatsapp, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
+     RETURNING id`,
+    [email, passwordHash, fullName, cedula, role.id, input.phone ?? null, input.whatsapp ?? null]
+  );
+
+  const userId = insert.rows[0].id as string;
+  const created = await getUserByEmailWithPermissions(client, email);
+  if (!created) {
+    throw new Error('No se pudo cargar el usuario registrado');
+  }
+
+  const authUser = buildAuthUser(created, created.permissions);
+  const { token: accessToken, expiresIn } = generateAccessToken(
+    {
+      sub: userId,
+      email: authUser.email,
+      role_id: authUser.role_id,
+      role_name: authUser.role_name,
+      permissions: authUser.permissions,
+    },
+    config
+  );
+  const { token: refreshToken } = generateRefreshToken(
+    { sub: userId, token_type: 'refresh' },
+    config
+  );
+
+  return {
+    user: authUser,
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expires_in: expiresIn,
+  };
 }

@@ -47,6 +47,18 @@ export interface LoginInput {
 }
 
 /**
+ * Datos para registro público (siempre crea usuario con rol "patient")
+ */
+export interface RegisterInput {
+  email: string;
+  password: string;
+  full_name: string;
+  cedula: string;
+  phone?: string;
+  whatsapp?: string;
+}
+
+/**
  * Resultado de login exitoso
  */
 export interface LoginResult {

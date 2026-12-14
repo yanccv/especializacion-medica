@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import {
   loginController,
+  registerController,
   refreshController,
   logoutController,
   changePasswordController,
@@ -25,6 +26,13 @@ const router = Router();
  * @access  Público
  */
 router.post('/login', loginController);
+
+/**
+ * @route   POST /api/v1/auth/register
+ * @desc    Registrar usuario paciente y obtener tokens
+ * @access  Público
+ */
+router.post('/register', registerController);
 
 /**
  * @route   POST /api/v1/auth/refresh

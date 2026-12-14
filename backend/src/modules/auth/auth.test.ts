@@ -167,3 +167,122 @@ describe('Auth Service — login', () => {
     expect(true).toBe(true); // Placeholder para integración real
   });
 });
+
+describe('Auth Service — register', () => {
+  const jwtConfig = {
+    accessSecret: 'test_access_secret_min_32_chars_long',
+    refreshSecret: 'test_refresh_secret_min_32_chars_long',
+    accessExpiresIn: '15m',
+    refreshExpiresIn: '7d',
+  };
+
+  function buildClient(options?: { emailExists?: boolean; cedulaExists?: boolean; roleMissing?: boolean }) {
+    const queries: Array<{ sql: string; values: any[] }> = [];
+    const client = {
+      query: jest.fn(async (sql: string, values: any[] = []) => {
+        queries.push({ sql, values });
+        if (sql.includes('FROM roles') && sql.includes("name = $1")) {
+          if (options?.roleMissing) return { rows: [] };
+          return { rows: [{ id: 'role-patient', name: 'patient' }] };
+        }
+        if (sql.includes('FROM users') && sql.includes('email = $1') && sql.includes('LIMIT 1')) {
+          return { rows: options?.emailExists ? [{ id: 'u1' }] : [] };
+        }
+        if (sql.includes('FROM users') && sql.includes('cedula = $1') && sql.includes('LIMIT 1')) {
+          return { rows: options?.cedulaExists ? [{ id: 'u1' }] : [] };
+        }
+        if (sql.includes('INSERT INTO users')) {
+          return { rows: [{ id: 'user-new' }] };
+        }
+        // getUserByEmailWithPermissions (usa email como $1 y hace JOIN)
+        if (sql.includes('FROM users u') && sql.includes('INNER JOIN roles r')) {
+          return {
+            rows: [
+              {
+                id: 'user-new',
+                email: values[0],
+                full_name: 'Paciente Nuevo',
+                cedula: 'V-99887766',
+                role_id: 'role-patient',
+                role_name: 'patient',
+                clinic_config_id: null,
+                password_hash: '$2a$10$hash',
+                is_active: true,
+                permissions_raw: [{ resource: 'appointments', action: 'read' }],
+              },
+            ],
+          };
+        }
+        return { rows: [] };
+      }),
+    };
+    return { client, queries };
+  }
+
+  it('debería registrar un paciente, hashear la contraseña y devolver tokens', async () => {
+    const { register } = await import('./auth.service');
+    const { client, queries } = buildClient();
+
+    const result = await register(
+      client as any,
+      {
+        email: 'nuevo@medical-system.ve',
+        password: 'Test1234!',
+        full_name: 'Paciente Nuevo',
+        cedula: 'V-99887766',
+        phone: '+584121234567',
+      },
+      jwtConfig
+    );
+
+    expect(result.user.email).toBe('nuevo@medical-system.ve');
+    expect(result.user.role_name).toBe('patient');
+    expect(result.access_token).toBeDefined();
+    expect(result.refresh_token).toBeDefined();
+
+    const insert = queries.find((q) => q.sql.includes('INSERT INTO users'));
+    expect(insert).toBeDefined();
+    expect(insert!.values[0]).toBe('nuevo@medical-system.ve');
+    // password hasheada (no texto plano)
+    expect(insert!.values[1]).not.toBe('Test1234!');
+    expect(String(insert!.values[1])).toMatch(/^\$2[aby]\$/);
+    // role resuelto al rol "patient" (no confiamos en role_id del cliente)
+    expect(insert!.values[4]).toBe('role-patient');
+  });
+
+  it('debería rechazar registro con email duplicado', async () => {
+    const { register } = await import('./auth.service');
+    const { client } = buildClient({ emailExists: true });
+
+    await expect(
+      register(
+        client as any,
+        {
+          email: 'duplicado@medical-system.ve',
+          password: 'Test1234!',
+          full_name: 'Paciente',
+          cedula: 'V-11111111',
+        },
+        jwtConfig
+      )
+    ).rejects.toThrow(/correo/i);
+  });
+
+  it('debería rechazar contraseña débil', async () => {
+    const { register } = await import('./auth.service');
+    const { client } = buildClient();
+
+    await expect(
+      register(
+        client as any,
+        {
+          email: 'nuevo@medical-system.ve',
+          password: '123',
+          full_name: 'Paciente',
+          cedula: 'V-11111111',
+        },
+        jwtConfig
+      )
+    ).rejects.toThrow(/contrase/i);
+  });
+});

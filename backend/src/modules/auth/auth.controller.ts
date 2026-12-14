@@ -6,6 +6,7 @@
 import { Request, Response, NextFunction } from 'express';
 import {
   login,
+  register,
   refreshAccessToken,
   changePassword,
   hasPermission,
@@ -71,6 +72,56 @@ export async function loginController(
     res.status(401).json({
       error: error.message || 'Credenciales inválidas',
     });
+  }
+}
+
+/**
+ * POST /auth/register
+ * Registro público: crea un usuario con rol "patient" y devuelve tokens.
+ */
+export async function registerController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const client: Client = req.app.locals.dbClient;
+  const jwtConfig: any = req.app.locals.jwtConfig;
+
+  const { email, password, full_name, cedula, phone, whatsapp } = req.body || {};
+
+  if (!email || !password || !full_name || !cedula) {
+    res.status(400).json({ error: 'Email, contraseña, nombre y cédula son requeridos' });
+    return;
+  }
+
+  try {
+    const result = await register(
+      client,
+      { email, password, full_name, cedula, phone, whatsapp },
+      jwtConfig
+    );
+
+    res.status(201).json({
+      success: true,
+      data: {
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          full_name: result.user.full_name,
+          cedula: result.user.cedula,
+          role_id: result.user.role_id,
+          role_name: result.user.role_name,
+          clinic_config_id: result.user.clinic_config_id,
+        },
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+        expires_in: result.expires_in,
+      },
+    });
+  } catch (error: any) {
+    const message = error.message || 'No se pudo registrar el usuario';
+    const conflict = /ya existe/i.test(message);
+    const badRequest = /requerid|inválid|contrase|formato/i.test(message);
+    res.status(conflict ? 409 : badRequest ? 400 : 500).json({ error: message });
   }
 }
 
