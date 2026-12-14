@@ -22,12 +22,12 @@
 - Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; verificado 2026-12-12 en `backend-medical` con PostgreSQL activo: 180/180 pruebas y 10/10 suites. La integración es opt-in con `RUN_DB_TESTS=true`)
 
 ### Verificación de entorno (2026-12-14)
-- Suite completa en `backend-medical`: **203/203 pruebas, 14 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
+- Suite completa en `backend-medical`: **208/208 pruebas, 15 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
 - Catálogo de especialidades verificado E2E: `GET /api/v1/specialties` → 8 especialidades activas, filtro `search`, búsqueda por código (`code/psy`), alias `/clinic/specialties`, `400` ID inválido, `404` no encontrada y `401` sin token.
 - PDF de factura verificado E2E: `GET /api/v1/invoices/:id/pdf` → `200 application/pdf`, cuerpo `%PDF-1.3 … %%EOF`.
 - Registro verificado E2E: `POST /auth/register` → `201` con tokens y `role_name=patient`; duplicado `409`, contraseña débil `400`.
 - Auditoría verificada E2E: login, login fallido, crear paciente, crear factura y anular generan filas en `audit_logs` con `action`, `table_name`, `record_id` e `ip_address`.
-- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`006` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
+- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`007` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
 
 ### Verificación de entorno (2026-12-12)
 - PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.
@@ -48,7 +48,7 @@
 ## Fase 2 — Personalización por Especialidad
 
 - Task 2.1: complete (2026-12-14 — catálogo de 8 especialidades con configuración JSONB; migración `006_seed_specialties.sql`; módulo `backend/src/modules/specialties/` con capas repository/service/controller/routes y endpoints `GET /specialties`, `/specialties/code/:code`, `/specialties/:id` + alias `/clinic/specialties`; 9 pruebas TDD nuevas, suite 203/203)
-- Task 2.2: pending (Plantillas BASE de consulta `specialty_templates`)
+- Task 2.2: complete (2026-12-14 — 9 plantillas base sembradas para 8 especialidades con campos JSONB normalizados; migración `007_seed_specialty_templates.sql`; módulo `specialty-templates/` por capas y endpoint `GET /specialties/:id/base-templates` + alias `/clinic/specialties/:id/base-templates`; suite 208/208)
 - Task 2.3: pending (Plantilla PERSONALIZABLE del consultorio `clinic_consultation_templates`)
 - Task 2.4: pending (Formulario de consulta adaptado automáticamente en frontend)
 - Task 2.5: pending (Editor de plantillas personalizadas)

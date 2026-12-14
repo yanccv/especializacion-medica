@@ -18,6 +18,12 @@ import {
 } from './modules/specialties/specialties.routes';
 import { SpecialtyRepository } from './modules/specialties/specialties.repository';
 import { SpecialtyService } from './modules/specialties/specialties.service';
+import {
+  baseTemplateRoutes,
+  clinicBaseTemplateRoutes,
+} from './modules/specialty-templates/specialty-templates.routes';
+import { SpecialtyTemplateRepository } from './modules/specialty-templates/specialty-templates.repository';
+import { SpecialtyTemplateService } from './modules/specialty-templates/specialty-templates.service';
 import patientRoutes from './modules/patients/patients.routes';
 import { PatientRepository } from './modules/patients/patients.repository';
 import { PatientService } from './modules/patients/patients.service';
@@ -115,6 +121,11 @@ const specialtyRepository = new SpecialtyRepository(pool);
 const specialtyService = new SpecialtyService(specialtyRepository);
 app.locals.specialtyService = specialtyService;
 
+// --- Inyección de dependencias: Plantillas base (Task 2.2) ---
+const specialtyTemplateRepository = new SpecialtyTemplateRepository(pool);
+const specialtyTemplateService = new SpecialtyTemplateService(specialtyTemplateRepository);
+app.locals.specialtyTemplateService = specialtyTemplateService;
+
 // --- Inyección de dependencias: Módulo Notifications ---
 // Principio DIP: El servicio depende de la interfaz INotificationRepository,
 // no de la implementación concreta NotificationRepository.
@@ -178,6 +189,10 @@ app.use('/api/v1/clinic', clinicRoutes);
 // Montar catálogo de especialidades (también disponible como /api/v1/clinic/specialties)
 app.use('/api/v1/specialties', specialtyRoutes);
 app.use('/api/v1/clinic', clinicSpecialtyRoutes);
+
+// Plantillas BASE del sistema por especialidad (solo lectura)
+app.use('/api/v1/specialties', baseTemplateRoutes);
+app.use('/api/v1/clinic/specialties', clinicBaseTemplateRoutes);
 
 // Montar rutas de pacientes
 app.use('/api/v1/patients', patientRoutes);
