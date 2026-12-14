@@ -12,6 +12,12 @@ import authRoutes from './modules/auth/auth.routes';
 import clinicRoutes from './modules/clinic/clinic.routes';
 import { ClinicConfigRepository } from './modules/clinic/clinic.repository';
 import { ClinicConfigService } from './modules/clinic/clinic.service';
+import {
+  specialtyRoutes,
+  clinicSpecialtyRoutes,
+} from './modules/specialties/specialties.routes';
+import { SpecialtyRepository } from './modules/specialties/specialties.repository';
+import { SpecialtyService } from './modules/specialties/specialties.service';
 import patientRoutes from './modules/patients/patients.routes';
 import { PatientRepository } from './modules/patients/patients.repository';
 import { PatientService } from './modules/patients/patients.service';
@@ -103,6 +109,12 @@ const invoiceRepository = new InvoiceRepository(pool);
 const invoiceService = new InvoiceService(invoiceRepository);
 app.locals.invoiceService = invoiceService;
 
+// --- Inyección de dependencias: Módulo Specialties (Task 2.1) ---
+// Principio DIP: el servicio depende de ISpecialtyRepository, no de la implementación concreta.
+const specialtyRepository = new SpecialtyRepository(pool);
+const specialtyService = new SpecialtyService(specialtyRepository);
+app.locals.specialtyService = specialtyService;
+
 // --- Inyección de dependencias: Módulo Notifications ---
 // Principio DIP: El servicio depende de la interfaz INotificationRepository,
 // no de la implementación concreta NotificationRepository.
@@ -163,6 +175,10 @@ app.use('/api/v1/auth', authRoutes);
 // Montar rutas de configuración del consultorio
 app.use('/api/v1/clinic', clinicRoutes);
 
+// Montar catálogo de especialidades (también disponible como /api/v1/clinic/specialties)
+app.use('/api/v1/specialties', specialtyRoutes);
+app.use('/api/v1/clinic', clinicSpecialtyRoutes);
+
 // Montar rutas de pacientes
 app.use('/api/v1/patients', patientRoutes);
 
@@ -198,6 +214,7 @@ app.get('/api/v1', (_req, res) => {
       notifications: '/api/v1/notifications',
       admin: '/api/v1/admin',
       clinic: '/api/v1/clinic',
+      specialties: '/api/v1/specialties',
     },
   });
 });

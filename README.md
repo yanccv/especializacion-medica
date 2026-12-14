@@ -172,6 +172,12 @@ medical-system/
 | **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
 | **Pruebas unitarias y de integración** | ✅ Hecho | Jest con setup de base de datos de prueba, pruebas end-to-end del flujo completo (consultorio → usuario → paciente → cita → consulta → factura → SENIAT → notificación) |
 
+### Fase 2 — Personalización por especialidad (en progreso)
+
+| Feature | Estado | Descripción |
+|---------|--------|-------------|
+| **Catálogo de especialidades** | ✅ Hecho | 8 especialidades sembradas (Medicina General, Pediatría, Ginecología, Cardiología, Nutrición, Psiquiatría, Dermatología, Oftalmología) con configuración JSONB: campos, signos vitales, CIE-10 frecuentes, arancel, recetas controladas y mensajes. Endpoints `GET /specialties`, `/specialties/code/:code` y `/specialties/:id` (alias `/clinic/specialties`) |
+
 ---
 
 ## 🗺️ Roadmap y Features Pendientes
@@ -197,7 +203,7 @@ medical-system/
 
 | Tarea | Feature | Estado |
 |-------|---------|--------|
-| 2.1 | Catálogo de especialidades | ⏳ Pendiente |
+| 2.1 | Catálogo de especialidades | ✅ Hecho |
 | 2.2 | Plantillas BASE de consulta | ⏳ Pendiente |
 | 2.3 | Plantilla PERSONALIZABLE del consultorio | ⏳ Pendiente |
 | 2.4 | Editor de plantillas (agregar, quitar, reordenar campos) | ⏳ Pendiente |

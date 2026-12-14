@@ -1,0 +1,72 @@
+/**
+ * Rutas del catálogo de especialidades
+ * Medical-System — Consultorio Médico Especializado (Venezuela)
+ *
+ * Principio SRP: solo define rutas y vincula middlewares/controladores.
+ * El mismo conjunto de handlers se expone en dos prefijos (spec §6.2):
+ *   - /api/v1/specialties[/*]       (catálogo standalone)
+ *   - /api/v1/clinic/specialties[/*] (alias dentro del consultorio)
+ */
+
+import { Router } from 'express';
+import {
+  listSpecialtiesController,
+  getSpecialtyByIdController,
+  getSpecialtyByCodeController,
+} from './specialties.controller';
+import {
+  authenticateMiddleware,
+  authorizeAnyMiddleware,
+} from '../auth/auth.controller';
+
+const READ_PERMISSIONS = ['clinic_config:read', 'users:read'];
+
+function createSpecialtyRouter(base: '' | '/specialties'): Router {
+  const router = Router();
+  const root = base || '/';
+  const codePath = `${base}/code/:code`;
+  const idPath = `${base}/:id`;
+
+  /**
+   * @route   GET /api/v1/specialties
+   * @desc    Listar especialidades activas del catálogo base
+   * @access  Privado (clinic_config:read o users:read)
+   */
+  router.get(
+    root,
+    authenticateMiddleware,
+    authorizeAnyMiddleware(READ_PERMISSIONS),
+    listSpecialtiesController
+  );
+
+  /**
+   * @route   GET /api/v1/specialties/code/:code
+   * @desc    Obtener especialidad por código (MG, CAR, PED...)
+   * @access  Privado (clinic_config:read o users:read)
+   */
+  router.get(
+    codePath,
+    authenticateMiddleware,
+    authorizeAnyMiddleware(READ_PERMISSIONS),
+    getSpecialtyByCodeController
+  );
+
+  /**
+   * @route   GET /api/v1/specialties/:id
+   * @desc    Obtener especialidad por ID
+   * @access  Privado (clinic_config:read o users:read)
+   */
+  router.get(
+    idPath,
+    authenticateMiddleware,
+    authorizeAnyMiddleware(READ_PERMISSIONS),
+    getSpecialtyByIdController
+  );
+
+  return router;
+}
+
+export const specialtyRoutes = createSpecialtyRouter('');
+export const clinicSpecialtyRoutes = createSpecialtyRouter('/specialties');
+
+export default specialtyRoutes;
