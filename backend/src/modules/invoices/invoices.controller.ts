@@ -7,6 +7,7 @@
 
 import { Request, Response } from 'express';
 import { InvoiceService } from './invoices.service';
+import { generateInvoicePdf, InvoiceIssuerInfo } from './invoices.pdf';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -78,6 +79,67 @@ export async function getInvoiceByIdController(
       return;
     }
     res.json({ success: true, data: result.invoice });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * GET /api/v1/invoices/:id/pdf
+ * Generar y descargar el PDF de una factura
+ */
+export async function getInvoicePdfController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const invoiceService: InvoiceService = req.app.locals.invoiceService;
+  const { id } = req.params;
+
+  if (!id) {
+    res.status(400).json({ error: 'ID de factura es requerido' });
+    return;
+  }
+
+  try {
+    const result = await invoiceService.getInvoiceById(id);
+    if (result.error || !result.invoice) {
+      res.status(404).json({ error: result.error || 'Factura no encontrada' });
+      return;
+    }
+
+    // El emisor es opcional: si el servicio de consultorio está disponible se
+    // usa su configuración; si no, el PDF usa los datos propios de la factura.
+    let issuer: InvoiceIssuerInfo | undefined;
+    const clinicService = req.app.locals.clinicService;
+    if (clinicService?.getActiveConfig) {
+      try {
+        const clinic = await clinicService.getActiveConfig();
+        if (clinic?.config) {
+          issuer = {
+            name: clinic.config.name,
+            rif: clinic.config.rif,
+            address: [clinic.config.address, clinic.config.city, clinic.config.state]
+              .filter(Boolean)
+              .join(', '),
+            phone: clinic.config.phone,
+            email: clinic.config.email,
+          };
+        }
+      } catch {
+        issuer = undefined;
+      }
+    }
+
+    const pdf = await generateInvoicePdf(result.invoice, issuer);
+    const filename = `factura-${result.invoice.invoice_number.replace(
+      /[^A-Za-z0-9_-]/g,
+      '-'
+    )}.pdf`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+    res.setHeader('Content-Length', pdf.length);
+    res.status(200).send(pdf);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

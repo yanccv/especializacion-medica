@@ -10,6 +10,7 @@ import {
   listInvoicesController,
   getInvoiceByIdController,
   getInvoiceByNumberController,
+  getInvoicePdfController,
   createInvoiceController,
   updateInvoiceController,
   annulInvoiceController,
@@ -46,6 +47,18 @@ router.get(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:read', 'users:read']),
   getInvoiceByIdController
+);
+
+/**
+ * @route   GET /api/v1/invoices/:id/pdf
+ * @desc    Descargar el PDF de una factura
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/:id/pdf',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoicePdfController
 );
 
 /**

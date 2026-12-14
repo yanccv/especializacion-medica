@@ -59,15 +59,15 @@ export class PatientRepository implements IPatientRepository {
   async create(input: CreatePatientInput): Promise<Patient> {
     const query = `
       INSERT INTO patients (
-        cedula_type, cedula_number, cedula, first_name, last_name, full_name,
+        cedula_type, cedula_number, first_name, last_name,
         birth_date, gender, blood_type, phone, whatsapp, email, address,
         state, city, parish, ivss_number, emergency_contact_name,
         emergency_contact_phone, allergies, chronic_conditions,
         current_medications, consent_data_processing, consent_marketing,
         consent_whatsapp, created_by
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-              $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+              $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
       RETURNING id, cedula_type, cedula_number, cedula, first_name, last_name, full_name,
                 birth_date, gender, blood_type, phone, whatsapp, email, address,
                 state, city, parish, ivss_number, emergency_contact_name,
@@ -75,7 +75,6 @@ export class PatientRepository implements IPatientRepository {
                 current_medications, consent_data_processing, consent_marketing,
                 consent_whatsapp, created_by, created_at, updated_at, deleted_at
     `;
-    const fullName = `${input.first_name} ${input.last_name}`;
     const birthDate =
       input.birth_date instanceof Date
         ? input.birth_date.toISOString()
@@ -84,10 +83,8 @@ export class PatientRepository implements IPatientRepository {
     const values = [
       input.cedula_type,
       input.cedula_number,
-      `${input.cedula_type}-${input.cedula_number}`,
       input.first_name,
       input.last_name,
-      fullName,
       birthDate,
       input.gender ?? null,
       input.blood_type ?? null,
@@ -129,8 +126,6 @@ export class PatientRepository implements IPatientRepository {
       values.push(firstName);
       fields.push(`last_name = $${paramIndex++}`);
       values.push(lastName);
-      fields.push(`full_name = $${paramIndex++}`);
-      values.push(`${firstName} ${lastName}`.trim());
     }
     if (input.birth_date !== undefined) {
       fields.push(`birth_date = $${paramIndex++}`);
