@@ -7,6 +7,7 @@
 
 import { Request, Response } from 'express';
 import { SpecialtyService } from './specialties.service';
+import { Icd10Service } from '../icd10/icd10.service';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -94,6 +95,41 @@ export async function getSpecialtyByCodeController(
       return;
     }
     res.json({ success: true, data: result.specialty });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * GET /api/v1/specialties/:id/icd10-frequent
+ * Resuelve los códigos CIE-10 frecuentes configurados para la especialidad.
+ */
+export async function getSpecialtyFrequentIcd10Controller(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const specialtyService: SpecialtyService = req.app.locals.specialtyService;
+  const icd10Service: Icd10Service = req.app.locals.icd10Service;
+  const { id } = req.params;
+
+  try {
+    const result = await specialtyService.getSpecialtyById(id);
+    if (result.error || !result.specialty) {
+      const status = /inválido/i.test(result.error || '') ? 400 : 404;
+      res.status(status).json({ error: result.error || 'Especialidad no encontrada' });
+      return;
+    }
+
+    const codes = result.specialty.config?.icd10_frequent ?? [];
+    const resolved = await icd10Service.getFrequent(codes);
+    res.json({
+      success: true,
+      data: {
+        specialty_id: result.specialty.id,
+        codes: resolved.codes,
+        configured_codes: codes,
+      },
+    });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

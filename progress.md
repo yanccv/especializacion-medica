@@ -22,15 +22,16 @@
 - Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; verificado 2026-12-12 en `backend-medical` con PostgreSQL activo: 180/180 pruebas y 10/10 suites. La integración es opt-in con `RUN_DB_TESTS=true`)
 
 ### Verificación de entorno (2026-12-15)
-- Suite completa en `backend-medical`: **224/224 pruebas, 16 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
+- Suite completa en `backend-medical`: **230/230 pruebas, 17 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
 - Catálogo de especialidades verificado E2E: `GET /api/v1/specialties` → 8 especialidades activas, filtro `search`, búsqueda por código (`code/psy`), alias `/clinic/specialties`, `400` ID inválido, `404` no encontrada y `401` sin token.
 - Plantillas base verificadas E2E: `GET /api/v1/specialties/:id/base-templates` (y alias clinic) → plantillas del sistema con campos normalizados; `400` ID inválido, `401` sin token.
 - Plantillas personalizables verificadas E2E: CRUD `/api/v1/clinic/consultation-templates` (crear desde base, actualizar campos, activar única, listar, eliminar, `400` id inválido, `401` sin token, `403` paciente sin permiso).
+- CIE-10 verificado E2E: `GET /api/v1/icd10?search=hiper` devuelve coincidencias; `GET /api/v1/specialties/:id/icd10-frequent` resuelve códigos frecuentes configurados (p. ej. Cardiología → I10/I25.10/I11.0/I50.9).
 - Auth: el access token/JWT incluye `clinic_config_id` para resolver el consultorio autenticado.
 - PDF de factura verificado E2E: `GET /api/v1/invoices/:id/pdf` → `200 application/pdf`, cuerpo `%PDF-1.3 … %%EOF`.
 - Registro verificado E2E: `POST /auth/register` → `201` con tokens y `role_name=patient`; duplicado `409`, contraseña débil `400`.
 - Auditoría verificada E2E: login, login fallido, crear paciente, crear factura y anular generan filas en `audit_logs` con `action`, `table_name`, `record_id` e `ip_address`.
-- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`008` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
+- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`009` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
 
 ### Verificación de entorno (2026-12-12)
 - PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.
@@ -55,7 +56,7 @@
 - Task 2.3: complete (2026-12-15 — CRUD de plantillas personalizadas del consultorio; migración `008_clinic_template_unique_active.sql` (índice único de plantilla activa); módulo `backend/src/modules/clinic-templates/` con endpoints `/clinic/consultation-templates` (GET/POST/GET:id/PUT:id/POST:id/activate/DELETE:id), validación UUID, ownership por `clinic_config_id` del JWT y regla “una sola activa”; suite 224/224)
 - Task 2.4: complete (2026-12-15 — formulario de consulta dinámico en frontend: servicio `clinic-templates.service.ts`, página `ConsultationCreatePage` con selector de plantilla (activa por defecto), renderizado dinámico de campos por tipo/orden/visibilidad/required y guardado de `clinic_consultation_template_id` + `custom_fields_values`; detalle muestra campos personalizados; ruta `/dashboard/consultations/new`; `npm run build` frontend OK)
 - Task 2.5: complete (2026-12-15 — editor de plantillas personalizadas en frontend: `TemplateEditor` en Configuración, carga plantillas del consultorio y plantillas base por especialidad, permite crear/editar nombre-especialidad, agregar/quitar/reordenar/ocultar/marcar-obligatorio campos (text/textarea/number/select/date/checkbox), activar y eliminar; usa endpoints `/clinic/consultation-templates` y `/specialties/:id/base-templates`; `npm run build` frontend OK)
-- Task 2.6: pending (CIE-10 frecuentes por especialidad)
+- Task 2.6: complete (2026-12-15 — catálogo CIE-10 sembrado (migración `009_seed_icd10_codes.sql`, 46 códigos) + módulo backend `icd10/` (`GET /icd10`, `/icd10/:code`, `/icd10/frequent`) y `GET /specialties/:id/icd10-frequent`; frontend: búsqueda/selección de diagnósticos CIE-10 en nueva consulta, frecuentes por especialidad de la plantilla, guardado vía `/consultations/:id/diagnoses` y visualización en detalle; tests 230/230)
 - Task 2.7: pending (Arancel por defecto según especialidad)
 - Task 2.8: pending (Tipos de receta permitidos según especialidad)
 - Task 2.9: complete (2026-12-15 — `consultations.custom_fields_values` se persiste desde backend y se envía desde el formulario dinámico de consulta; visible en detalle de consulta)

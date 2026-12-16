@@ -13,6 +13,7 @@ import {
   listSpecialtiesController,
   getSpecialtyByIdController,
   getSpecialtyByCodeController,
+  getSpecialtyFrequentIcd10Controller,
 } from './specialties.controller';
 import {
   authenticateMiddleware,
@@ -26,6 +27,7 @@ function createSpecialtyRouter(base: '' | '/specialties'): Router {
   const root = base || '/';
   const codePath = `${base}/code/:code`;
   const idPath = `${base}/:id`;
+  const frequentPath = `${base}/:id/icd10-frequent`;
 
   /**
    * @route   GET /api/v1/specialties
@@ -49,6 +51,18 @@ function createSpecialtyRouter(base: '' | '/specialties'): Router {
     authenticateMiddleware,
     authorizeAnyMiddleware(READ_PERMISSIONS),
     getSpecialtyByCodeController
+  );
+
+  /**
+   * @route   GET /api/v1/specialties/:id/icd10-frequent
+   * @desc    CIE-10 frecuentes configurados para la especialidad
+   * @access  Privado (clinic_config:read o users:read)
+   */
+  router.get(
+    frequentPath,
+    authenticateMiddleware,
+    authorizeAnyMiddleware(READ_PERMISSIONS),
+    getSpecialtyFrequentIcd10Controller
   );
 
   /**

@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/toast';
 import { patientsService } from '@/services/patients.service';
 import { consultationsService } from '@/services/consultations.service';
+import { icd10Service, Icd10Code } from '@/services/icd10.service';
 import {
   clinicTemplatesService,
   ClinicConsultationTemplate,
@@ -60,6 +61,13 @@ export function ConsultationCreatePage() {
   });
   const [customValues, setCustomValues] = useState<Record<string, FieldValue>>({});
 
+  // CIE-10 (Task 2.6)
+  const [icd10Query, setIcd10Query] = useState('');
+  const [icd10Results, setIcd10Results] = useState<Icd10Code[]>([]);
+  const [icd10Frequent, setIcd10Frequent] = useState<Icd10Code[]>([]);
+  const [selectedDiagnoses, setSelectedDiagnoses] = useState<Icd10Code[]>([]);
+  const [primaryDiagnosisCode, setPrimaryDiagnosisCode] = useState<string>('');
+
   useEffect(() => {
     async function load() {
       try {
@@ -85,6 +93,61 @@ export function ConsultationCreatePage() {
     () => templates.find((t) => t.id === templateId) ?? null,
     [templates, templateId]
   );
+
+  useEffect(() => {
+    async function loadFrequent() {
+      const specialtyId = selectedTemplate?.specialty_id;
+      if (!specialtyId) {
+        setIcd10Frequent([]);
+        return;
+      }
+      try {
+        const codes = await icd10Service.getFrequentBySpecialty(specialtyId);
+        setIcd10Frequent(codes);
+      } catch {
+        setIcd10Frequent([]);
+      }
+    }
+    loadFrequent();
+  }, [selectedTemplate?.specialty_id]);
+
+  useEffect(() => {
+    const q = icd10Query.trim();
+    if (q.length < 2) {
+      setIcd10Results([]);
+      return;
+    }
+    const handle = window.setTimeout(async () => {
+      try {
+        const res = await icd10Service.list(q, 10);
+        setIcd10Results(res.codes ?? []);
+      } catch {
+        setIcd10Results([]);
+      }
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [icd10Query]);
+
+  function addDiagnosis(code: Icd10Code) {
+    setSelectedDiagnoses((prev) => {
+      if (prev.some((c) => c.code === code.code)) return prev;
+      const next = [...prev, code];
+      if (!primaryDiagnosisCode) setPrimaryDiagnosisCode(code.code);
+      return next;
+    });
+    setIcd10Query('');
+    setIcd10Results([]);
+  }
+
+  function removeDiagnosis(code: string) {
+    setSelectedDiagnoses((prev) => {
+      const next = prev.filter((c) => c.code !== code);
+      if (primaryDiagnosisCode === code) {
+        setPrimaryDiagnosisCode(next[0]?.code ?? '');
+      }
+      return next;
+    });
+  }
 
   const visibleFields = useMemo(
     () =>
@@ -166,6 +229,24 @@ export function ConsultationCreatePage() {
         vital_signs,
         custom_fields_values: customValues,
       });
+
+      // Guardar diagnósticos CIE-10 (primario primero; no bloquea la consulta si falla uno)
+      const ordered = [
+        ...selectedDiagnoses.filter((d) => d.code === primaryDiagnosisCode),
+        ...selectedDiagnoses.filter((d) => d.code !== primaryDiagnosisCode),
+      ];
+      for (const dx of ordered) {
+        try {
+          await consultationsService.addDiagnosis({
+            consultation_id: consultation.id,
+            icd10_code: dx.code,
+            is_primary: dx.code === primaryDiagnosisCode,
+          });
+        } catch {
+          // se continúa; el diagnóstico puede agregarse luego
+        }
+      }
+
       toast('Éxito', 'Consulta registrada correctamente', 'success');
       navigate(`/dashboard/consultations/${consultation.id}`);
     } catch (error: any) {
@@ -327,6 +408,73 @@ export function ConsultationCreatePage() {
             <CardTitle>Diagnóstico y plan</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="icd10-search" className="text-sm font-medium">Diagnóstico CIE-10</label>
+              <Input
+                id="icd10-search"
+                value={icd10Query}
+                onChange={(e) => setIcd10Query(e.target.value)}
+                placeholder="Buscar por código o descripción (ej. hipertensión, I10)"
+              />
+              {icd10Results.length > 0 && (
+                <div className="border rounded-md bg-white max-h-48 overflow-auto">
+                  {icd10Results.map((code) => (
+                    <button
+                      type="button"
+                      key={code.code}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b last:border-b-0"
+                      onClick={() => addDiagnosis(code)}
+                    >
+                      <span className="font-medium">{code.code}</span>{' '}
+                      <span className="text-muted-foreground">{code.description}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {icd10Frequent.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Frecuentes de la especialidad:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {icd10Frequent.map((code) => (
+                      <button
+                        type="button"
+                        key={code.code}
+                        className="px-2 py-1 text-xs rounded-md border hover:bg-gray-50"
+                        onClick={() => addDiagnosis(code)}
+                        title={code.description}
+                      >
+                        {code.code}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedDiagnoses.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">Seleccionados (marca el principal):</p>
+                  <div className="space-y-2">
+                    {selectedDiagnoses.map((dx) => (
+                      <label key={dx.code} className="flex items-center gap-2 text-sm border rounded-md px-3 py-2">
+                        <input
+                          type="radio"
+                          name="primary-diagnosis"
+                          checked={primaryDiagnosisCode === dx.code}
+                          onChange={() => setPrimaryDiagnosisCode(dx.code)}
+                        />
+                        <span className="font-medium">{dx.code}</span>
+                        <span className="flex-1 text-muted-foreground">{dx.description}</span>
+                        <button type="button" className="text-red-600 text-xs" onClick={() => removeDiagnosis(dx.code)}>
+                          Quitar
+                        </button>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="physical-exam" className="text-sm font-medium">Hallazgos / examen físico</label>
               <textarea

@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { consultationsService } from '@/services/consultations.service';
 import { Consultation } from '@/types';
+
+interface Diagnosis {
+  id: string;
+  icd10_code: string;
+  is_primary: boolean;
+  notes?: string | null;
+}
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +18,7 @@ import { useToast } from '@/components/ui/toast';
 export function ConsultationDetailPage() {
   const { id } = useParams();
   const [consultation, setConsultation] = useState<Consultation | null>(null);
+  const [diagnoses, setDiagnoses] = useState<Diagnosis[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -21,8 +29,12 @@ export function ConsultationDetailPage() {
   async function loadConsultation(id: string) {
     try {
       setLoading(true);
-      const response = await consultationsService.getById(id);
+      const [response, dx] = await Promise.all([
+        consultationsService.getById(id),
+        consultationsService.getDiagnoses(id).catch(() => []),
+      ]);
       setConsultation(response);
+      setDiagnoses(Array.isArray(dx) ? dx : []);
     } catch (error: any) {
       toast('Error', error.response?.data?.error || 'Error cargando consulta', 'destructive');
     } finally {
@@ -99,6 +111,22 @@ export function ConsultationDetailPage() {
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Examen físico</label>
                 <p className="text-gray-700">{consultation.physical_exam || 'No especificado'}</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground uppercase">Diagnósticos CIE-10</label>
+                {diagnoses.length === 0 ? (
+                  <p className="text-gray-700">No registrados</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {diagnoses.map((dx) => (
+                      <li key={dx.id || dx.icd10_code} className="text-gray-700">
+                        <span className="font-medium">{dx.icd10_code}</span>
+                        {dx.is_primary && <span className="ml-2 text-xs text-medical-600">(principal)</span>}
+                        {dx.notes ? <span className="text-muted-foreground"> — {dx.notes}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground uppercase">Plan de tratamiento</label>
