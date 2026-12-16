@@ -269,3 +269,93 @@ describe('ClinicConfigService', () => {
   });
 });
 */
+import { ClinicConfigService } from './clinic.service';
+import { IClinicConfigRepository } from './clinic.repository.interface';
+import { ClinicConfig, CreateClinicConfigInput, UpdateClinicConfigInput } from './clinic.types';
+
+describe('ClinicConfigService (arancel por especialidad - Task 2.7)', () => {
+  let service: ClinicConfigService;
+  let repo: jest.Mocked<IClinicConfigRepository>;
+
+  const base: ClinicConfig = {
+    id: '11111111-1111-1111-8111-111111111111',
+    name: 'Consultorio',
+    rif: 'J-12345678-9',
+    address: 'Caracas',
+    specialty_id: undefined,
+    consultation_fee: 15,
+    currency: 'VES',
+    tax_rate: 16,
+    is_active: true,
+    created_at: new Date(),
+    updated_at: new Date(),
+  };
+
+  beforeEach(() => {
+    repo = {
+      findById: jest.fn(),
+      findActive: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deactivate: jest.fn(),
+      rifExists: jest.fn(),
+    };
+    service = new ClinicConfigService(repo);
+  });
+
+  it('actualiza specialty_id y consultation_fee (arancel por defecto editable)', async () => {
+    repo.findById.mockResolvedValue(base);
+    repo.update.mockImplementation(async (_id, input) => ({
+      ...base,
+      ...input,
+      specialty_id: input.specialty_id,
+      consultation_fee: input.consultation_fee ?? base.consultation_fee,
+    } as ClinicConfig));
+
+    const result = await service.updateConfig(base.id, {
+      specialty_id: '22222222-2222-2222-8222-222222222222',
+      consultation_fee: 25,
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(repo.update).toHaveBeenCalledWith(base.id, expect.objectContaining({
+      specialty_id: '22222222-2222-2222-8222-222222222222',
+      consultation_fee: 25,
+    }));
+    expect(result.config?.consultation_fee).toBe(25);
+    expect(result.config?.specialty_id).toBe('22222222-2222-2222-8222-222222222222');
+  });
+
+  it('rechaza arancel negativo al actualizar', async () => {
+    repo.findById.mockResolvedValue(base);
+
+    const result = await service.updateConfig(base.id, { consultation_fee: -5 });
+
+    expect(result.error).toMatch(/negativo/i);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('acepta crear configuración con specialty_id y arancel por defecto', async () => {
+    repo.rifExists.mockResolvedValue(false);
+    repo.create.mockImplementation(async (input) => ({
+      ...base,
+      ...input,
+      id: 'new-id',
+    } as ClinicConfig));
+
+    const result = await service.createConfig({
+      name: 'Consultorio',
+      rif: 'J-12345678-9',
+      address: 'Caracas',
+      specialty_id: '22222222-2222-2222-8222-222222222222',
+      consultation_fee: 30,
+      currency: 'USD',
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
+      specialty_id: '22222222-2222-2222-8222-222222222222',
+      consultation_fee: 30,
+    }));
+  });
+});
