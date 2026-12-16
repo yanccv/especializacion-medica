@@ -78,6 +78,31 @@ class InMemorySpecialtyRepository implements ISpecialtyRepository {
   async findByCode(code: string): Promise<Specialty | null> {
     return this.items.find((s) => s.code === code) ?? null;
   }
+
+  async create(data: any): Promise<Specialty> {
+    const now = new Date('2026-12-15T00:00:00Z');
+    const specialty: Specialty = {
+      id: data.id || `sp-${this.items.length + 1}`,
+      code: data.code,
+      name: data.name,
+      description: data.description ?? null,
+      handles_controlled_substances: !!data.handles_controlled_substances,
+      default_duration_min: data.default_duration_min ?? 30,
+      is_active: data.is_active ?? true,
+      config: (data as any).config || buildSpecialty().config,
+      created_at: now,
+      updated_at: now,
+    };
+    this.items.push(specialty);
+    return specialty;
+  }
+
+  async update(id: string, data: any): Promise<Specialty | null> {
+    const idx = this.items.findIndex((s) => s.id === id);
+    if (idx === -1) return null;
+    this.items[idx] = { ...this.items[idx], ...data, updated_at: new Date('2026-12-15T00:00:00Z') } as Specialty;
+    return this.items[idx];
+  }
 }
 
 function mockRes() {
@@ -228,5 +253,51 @@ describe('Specialties controllers', () => {
     const badRes = mockRes();
     await getSpecialtyByCodeController(mockReq({}, service), badRes);
     expect(badRes.statusCode).toBe(400);
+  });
+});
+
+
+describe('SpecialtyService create/update', () => {
+  it('crea una especialidad normalizando código y defaults', async () => {
+    const repo = new InMemorySpecialtyRepository([]);
+    const service = new SpecialtyService(repo);
+
+    const result = await service.createSpecialty({
+      code: 'tra',
+      name: 'Traumatología',
+      description: 'Huesos y articulaciones',
+      default_duration_min: 30,
+      config: { default_fee: 25, icd10_frequent: ['S93.4'], vital_signs: ['bp_sys'] },
+    } as any);
+
+    expect(result.error).toBeUndefined();
+    expect(result.specialty?.code).toBe('TRA');
+    expect(result.specialty?.name).toBe('Traumatología');
+    expect(result.specialty?.config.default_fee).toBe(25);
+    expect(result.specialty?.config.icd10_frequent).toEqual(['S93.4']);
+  });
+
+  it('rechaza creación sin nombre o código', async () => {
+    const service = new SpecialtyService(new InMemorySpecialtyRepository([]));
+    const r1 = await service.createSpecialty({ code: '', name: 'X' } as any);
+    const r2 = await service.createSpecialty({ code: 'XX', name: '' } as any);
+    expect(r1.error).toMatch(/código/i);
+    expect(r2.error).toMatch(/nombre/i);
+  });
+
+  it('rechaza código duplicado', async () => {
+    const repo = new InMemorySpecialtyRepository([buildSpecialty({ code: 'TRA', name: 'Traumatología' })]);
+    const service = new SpecialtyService(repo);
+    const result = await service.createSpecialty({ code: 'tra', name: 'Otra' } as any);
+    expect(result.error).toMatch(/ya existe/i);
+  });
+
+  it('actualiza una especialidad existente', async () => {
+    const repo = new InMemorySpecialtyRepository([buildSpecialty()]);
+    const service = new SpecialtyService(repo);
+    const result = await service.updateSpecialty(MG_ID, { name: 'Medicina General y Familiar', default_duration_min: 20 } as any);
+    expect(result.error).toBeUndefined();
+    expect(result.specialty?.name).toBe('Medicina General y Familiar');
+    expect(result.specialty?.default_duration_min).toBe(20);
   });
 });

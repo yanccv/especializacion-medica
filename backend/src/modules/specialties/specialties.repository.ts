@@ -12,6 +12,8 @@ import {
   Specialty,
   SpecialtyFilters,
   SpecialtyListResult,
+  CreateSpecialtyInput,
+  UpdateSpecialtyInput,
 } from './specialties.types';
 import { normalizeSpecialtyConfig } from './specialties.config';
 
@@ -71,6 +73,60 @@ export class SpecialtyRepository implements ISpecialtyRepository {
     const result = await this.pool.query(
       `SELECT ${COLUMNS} FROM specialties WHERE UPPER(code) = UPPER($1) LIMIT 1`,
       [code]
+    );
+    return result.rows[0] ? this.mapRow(result.rows[0]) : null;
+  }
+
+  async create(input: CreateSpecialtyInput): Promise<Specialty> {
+    const config = normalizeSpecialtyConfig(input.config ?? {});
+    const result = await this.pool.query(
+      `INSERT INTO specialties (
+         code, name, description, handles_controlled_substances,
+         default_duration_min, is_active, config
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7)
+       RETURNING ${COLUMNS}`,
+      [
+        input.code,
+        input.name,
+        input.description ?? null,
+        input.handles_controlled_substances ?? false,
+        input.default_duration_min ?? 30,
+        input.is_active ?? true,
+        JSON.stringify(config),
+      ]
+    );
+    return this.mapRow(result.rows[0]);
+  }
+
+  async update(id: string, input: UpdateSpecialtyInput): Promise<Specialty | null> {
+    const current = await this.findById(id);
+    if (!current) return null;
+    const mergedConfig = input.config
+      ? normalizeSpecialtyConfig({ ...current.config, ...input.config })
+      : current.config;
+
+    const result = await this.pool.query(
+      `UPDATE specialties SET
+         code = $2,
+         name = $3,
+         description = $4,
+         handles_controlled_substances = $5,
+         default_duration_min = $6,
+         is_active = $7,
+         config = $8,
+         updated_at = NOW()
+       WHERE id = $1
+       RETURNING ${COLUMNS}`,
+      [
+        id,
+        input.code ?? current.code,
+        input.name ?? current.name,
+        input.description === undefined ? current.description : input.description,
+        input.handles_controlled_substances ?? current.handles_controlled_substances,
+        input.default_duration_min ?? current.default_duration_min,
+        input.is_active ?? current.is_active,
+        JSON.stringify(mergedConfig),
+      ]
     );
     return result.rows[0] ? this.mapRow(result.rows[0]) : null;
   }

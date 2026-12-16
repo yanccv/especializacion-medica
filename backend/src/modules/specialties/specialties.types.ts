@@ -46,3 +46,23 @@ export interface SpecialtyListResult {
   specialties: Specialty[];
   total: number;
 }
+
+export interface CreateSpecialtyInput {
+  code: string;
+  name: string;
+  description?: string | null;
+  handles_controlled_substances?: boolean;
+  default_duration_min?: number;
+  is_active?: boolean;
+  config?: Partial<SpecialtyConfig>;
+}
+
+export interface UpdateSpecialtyInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  handles_controlled_substances?: boolean;
+  default_duration_min?: number;
+  is_active?: boolean;
+  config?: Partial<SpecialtyConfig>;
+}

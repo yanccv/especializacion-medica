@@ -14,13 +14,17 @@ import {
   getSpecialtyByIdController,
   getSpecialtyByCodeController,
   getSpecialtyFrequentIcd10Controller,
+  createSpecialtyController,
+  updateSpecialtyController,
 } from './specialties.controller';
 import {
   authenticateMiddleware,
   authorizeAnyMiddleware,
+  authorizeMiddleware,
 } from '../auth/auth.controller';
 
 const READ_PERMISSIONS = ['clinic_config:read', 'users:read'];
+const WRITE_PERMISSIONS = ['clinic_config:write'];
 
 function createSpecialtyRouter(base: '' | '/specialties'): Router {
   const router = Router();
@@ -70,6 +74,20 @@ function createSpecialtyRouter(base: '' | '/specialties'): Router {
    * @desc    Obtener especialidad por ID
    * @access  Privado (clinic_config:read o users:read)
    */
+  router.post(
+    root,
+    authenticateMiddleware,
+    authorizeAnyMiddleware(WRITE_PERMISSIONS),
+    createSpecialtyController
+  );
+
+  router.put(
+    idPath,
+    authenticateMiddleware,
+    authorizeAnyMiddleware(WRITE_PERMISSIONS),
+    updateSpecialtyController
+  );
+
   router.get(
     idPath,
     authenticateMiddleware,

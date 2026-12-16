@@ -134,3 +134,53 @@ export async function getSpecialtyFrequentIcd10Controller(
     res.status(500).json({ error: error.message });
   }
 }
+
+
+/**
+ * POST /api/v1/specialties
+ * Crear especialidad (admin)
+ */
+export async function createSpecialtyController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const specialtyService: SpecialtyService = req.app.locals.specialtyService;
+  try {
+    const result = await specialtyService.createSpecialty(req.body || {});
+    if (result.error || !result.specialty) {
+      const status = /ya existe/i.test(result.error || '') ? 409 : 400;
+      res.status(status).json({ error: result.error || 'No se pudo crear la especialidad' });
+      return;
+    }
+    res.status(201).json({ success: true, data: result.specialty });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * PUT /api/v1/specialties/:id
+ * Actualizar especialidad (admin)
+ */
+export async function updateSpecialtyController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const specialtyService: SpecialtyService = req.app.locals.specialtyService;
+  const { id } = req.params;
+  try {
+    const result = await specialtyService.updateSpecialty(id, req.body || {});
+    if (result.error || !result.specialty) {
+      const status = /no encontrada/i.test(result.error || '')
+        ? 404
+        : /ya existe/i.test(result.error || '')
+        ? 409
+        : 400;
+      res.status(status).json({ error: result.error || 'No se pudo actualizar la especialidad' });
+      return;
+    }
+    res.json({ success: true, data: result.specialty });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}

@@ -15,6 +15,8 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<ClinicConfig>>({});
+  const [newSpec, setNewSpec] = useState({ code: '', name: '', default_fee: '', handles_controlled: false });
+  const [savingSpec, setSavingSpec] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export function SettingsPage() {
       setLoading(true);
       const [cfg, specs] = await Promise.all([
         clinicService.getActive().catch(() => null),
-        specialtiesService.list().catch(() => [] as Specialty[]),
+        specialtiesService.list(true).catch(() => [] as Specialty[]),
       ]);
       setSpecialties(specs);
       if (cfg) {
@@ -40,6 +42,29 @@ export function SettingsPage() {
       toast('Error', error.response?.data?.error || 'Error cargando configuración', 'destructive');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function createSpecialty() {
+    if (!newSpec.code.trim() || !newSpec.name.trim()) {
+      toast('Error', 'Código y nombre son requeridos', 'destructive');
+      return;
+    }
+    try {
+      setSavingSpec(true);
+      const created = await specialtiesService.create({
+        code: newSpec.code.trim().toUpperCase(),
+        name: newSpec.name.trim(),
+        handles_controlled_substances: newSpec.handles_controlled,
+        config: { default_fee: parseFloat(newSpec.default_fee) || 0, handles_controlled: newSpec.handles_controlled },
+      });
+      setSpecialties((prev) => [...prev.filter((s) => s.id !== created.id), created].sort((a,b)=>a.name.localeCompare(b.name)));
+      setNewSpec({ code: '', name: '', default_fee: '', handles_controlled: false });
+      toast('Éxito', 'Especialidad creada', 'success');
+    } catch (error: any) {
+      toast('Error', error.response?.data?.error || 'No se pudo crear la especialidad', 'destructive');
+    } finally {
+      setSavingSpec(false);
     }
   }
 
@@ -212,6 +237,41 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Catálogo de especialidades</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">Crea nuevas especialidades para usarlas en la configuración del consultorio y en plantillas.</p>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-gray-600">Código</label>
+              <Input value={newSpec.code} onChange={(e) => setNewSpec({ ...newSpec, code: e.target.value.toUpperCase() })} placeholder="TRA" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-gray-600">Nombre</label>
+              <Input value={newSpec.name} onChange={(e) => setNewSpec({ ...newSpec, name: e.target.value })} placeholder="Traumatología" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-gray-600">Arancel por defecto</label>
+              <Input type="number" value={newSpec.default_fee} onChange={(e) => setNewSpec({ ...newSpec, default_fee: e.target.value })} placeholder="25" />
+            </div>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={newSpec.handles_controlled} onChange={(e) => setNewSpec({ ...newSpec, handles_controlled: e.target.checked })} />
+                Maneja controlados
+              </label>
+              <Button type="button" onClick={createSpecialty} disabled={savingSpec}>{savingSpec ? 'Guardando...' : 'Agregar especialidad'}</Button>
+            </div>
+          </div>
+          {specialties.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              Registradas: {specialties.map((s) => `${s.code} - ${s.name}`).join(' · ')}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <TemplateEditor />
     </div>
