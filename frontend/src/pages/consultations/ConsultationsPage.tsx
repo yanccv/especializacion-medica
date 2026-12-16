@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { consultationsService } from '@/services/consultations.service';
 import { Consultation } from '@/types';
-import { formatCurrency, formatDateTime } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDateTime } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,12 +18,12 @@ export function ConsultationsPage() {
 
   useEffect(() => {
     loadConsultations();
-  }, [search]);
+  }, []);
 
   async function loadConsultations() {
     try {
       setLoading(true);
-      const response = await consultationsService.list({ search, limit: 20 });
+      const response = await consultationsService.list({ limit: 50 });
       setConsultations(response.consultations);
     } catch (error: any) {
       toast('Error', error.response?.data?.error || 'Error cargando consultas', 'destructive');
@@ -31,6 +31,14 @@ export function ConsultationsPage() {
       setLoading(false);
     }
   }
+
+  const filtered = consultations.filter((c) => {
+    const term = search.trim().toLowerCase();
+    if (!term) return true;
+    return [c.patient_id, c.doctor_id, c.chief_complaint, c.treatment_plan]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(term));
+  });
 
   if (loading) {
     return (
@@ -47,10 +55,12 @@ export function ConsultationsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Consultas Clínicas</h1>
           <p className="text-sm text-muted-foreground">Historia clínica de pacientes</p>
         </div>
-        <Button onClick={() => {}} className="hidden md:block">
-          <Plus size={18} className="mr-2" />
-          Nueva consulta
-        </Button>
+        <Link to="/dashboard/consultations/new">
+          <Button className="hidden md:flex">
+            <Plus size={18} className="mr-2" />
+            Nueva consulta
+          </Button>
+        </Link>
       </div>
 
       <div className="relative flex-1 md:w-96">
@@ -76,14 +86,14 @@ export function ConsultationsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {consultations.length === 0 ? (
+            {filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                   No se encontraron consultas
                 </TableCell>
               </TableRow>
             ) : (
-              consultations.map((consultation) => (
+              filtered.map((consultation) => (
                 <TableRow key={consultation.id}>
                   <TableCell className="font-medium">{consultation.patient_id}</TableCell>
                   <TableCell>{consultation.doctor_id}</TableCell>
@@ -106,9 +116,11 @@ export function ConsultationsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="outline">
-                      Ver detalle
-                    </Button>
+                    <Link to={`/dashboard/consultations/${consultation.id}`}>
+                      <Button size="sm" variant="outline">
+                        Ver detalle
+                      </Button>
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))

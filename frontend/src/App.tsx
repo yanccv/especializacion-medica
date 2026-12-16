@@ -17,6 +17,7 @@ import { PatientDetailPage } from '@/pages/patients/PatientDetailPage';
 import { AppointmentsPage } from '@/pages/appointments/AppointmentsPage';
 import { ConsultationsPage } from '@/pages/consultations/ConsultationsPage';
 import { ConsultationDetailPage } from '@/pages/consultations/ConsultationDetailPage';
+import { ConsultationCreatePage } from '@/pages/consultations/ConsultationCreatePage';
 import { InvoicesPage } from '@/pages/invoices/InvoicesPage';
 import { InvoiceDetailPage } from '@/pages/invoices/InvoiceDetailPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
@@ -78,6 +79,7 @@ export function App() {
           <Route path="patients/:id" element={<PatientDetailPage />} />
           <Route path="appointments" element={<AppointmentsPage />} />
           <Route path="consultations" element={<ConsultationsPage />} />
+          <Route path="consultations/new" element={<ConsultationCreatePage />} />
           <Route path="consultations/:id" element={<ConsultationDetailPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />

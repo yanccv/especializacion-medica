@@ -146,6 +146,20 @@ export function ConsultationDetailPage() {
               </div>
             </div>
 
+            {consultation.custom_fields_values && Object.keys(consultation.custom_fields_values).length > 0 && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground uppercase">Campos de plantilla</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {Object.entries(consultation.custom_fields_values).map(([key, value]) => (
+                    <div key={key} className="p-3 bg-gray-50 rounded-lg">
+                      <div className="text-xs text-muted-foreground">{key}</div>
+                      <div className="font-medium break-words">{String(value === '' || value == null ? '—' : value)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {consultation.medical_leave_days > 0 && (
               <div className="bg-amber-50 border border-amber-100 rounded-lg p-4">
                 <div className="flex items-center gap-2">

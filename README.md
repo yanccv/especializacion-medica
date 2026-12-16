@@ -179,6 +179,7 @@ medical-system/
 | **Catálogo de especialidades** | ✅ Hecho | 8 especialidades sembradas (Medicina General, Pediatría, Ginecología, Cardiología, Nutrición, Psiquiatría, Dermatología, Oftalmología) con configuración JSONB: campos, signos vitales, CIE-10 frecuentes, arancel, recetas controladas y mensajes. Endpoints `GET /specialties`, `/specialties/code/:code` y `/specialties/:id` (alias `/clinic/specialties`) |
 | **Plantillas BASE de consulta** | ✅ Hecho | 9 plantillas del sistema (2 para Medicina General, 1 por especialidad restante) con campos JSONB normalizados; solo lectura vía `GET /specialties/:id/base-templates` (alias `/clinic/specialties/:id/base-templates`) |
 | **Plantillas personalizables del consultorio** | ✅ Hecho | CRUD `/clinic/consultation-templates` para derivar de una base, editar/ordenar/ocultar campos, activar una sola plantilla por consultorio y eliminar solo si no está en uso. El consultorio se resuelve por `clinic_config_id` del JWT. |
+| **Formulario de consulta dinámico (frontend)** | ✅ Hecho | `/dashboard/consultations/new` carga plantillas del consultorio (activa por defecto), renderiza campos dinámicos (text/textarea/number/select/date/checkbox) según orden/visibilidad/obligatoriedad y guarda `clinic_consultation_template_id` + `custom_fields_values` junto a signos vitales y datos clínicos. |
 
 ---
 
@@ -208,12 +209,12 @@ medical-system/
 | 2.1 | Catálogo de especialidades | ✅ Hecho |
 | 2.2 | Plantillas BASE de consulta | ✅ Hecho |
 | 2.3 | Plantilla PERSONALIZABLE del consultorio | ✅ Hecho |
-| 2.4 | Editor de plantillas (agregar, quitar, reordenar campos) | ⏳ Pendiente |
-| 2.5 | CIE-10 frecuentes por especialidad | ⏳ Pendiente |
-| 2.6 | Arancel por defecto según especialidad | ⏳ Pendiente |
-| 2.7 | Tipos de receta permitidos según especialidad | ⏳ Pendiente |
-| 2.8 | Guardado de valores de campos personalizados | ⏳ Pendiente |
-| 2.9 | Endpoints de gestión de plantillas | ⏳ Pendiente |
+| 2.4 | Formulario de consulta dinámico (frontend) | ✅ Hecho |
+| 2.5 | Editor de plantillas (agregar, quitar, reordenar campos) | ⏳ Pendiente |
+| 2.6 | CIE-10 frecuentes por especialidad | ⏳ Pendiente |
+| 2.7 | Arancel por defecto según especialidad | ⏳ Pendiente |
+| 2.8 | Tipos de receta permitidos según especialidad | ⏳ Pendiente |
+| 2.9 | Guardado de valores de campos personalizados en flujo real | ✅ Hecho |
 
 ### Fase 3 — Recetas digitales (Semanas 19–22)
 
