@@ -15,18 +15,25 @@ export function DashboardLayout() {
     { name: 'Configuración', href: '/dashboard/settings', icon: <Settings size={20} /> },
   ];
 
+  const closeSidebar = () => setSidebarOpen(false);
+
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 lg:pl-64">
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 z-50 transform transition-transform duration-300',
+          'fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 lg:translate-x-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         <div className="flex h-16 items-center justify-between px-6 border-b border-gray-200">
           <span className="text-lg font-bold text-medical-600">Medical-System</span>
-          <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-md">
+          <button
+            type="button"
+            onClick={closeSidebar}
+            className="p-2 hover:bg-gray-100 rounded-md lg:hidden"
+            aria-label="Cerrar menú"
+          >
             <X size={20} />
           </button>
         </div>
@@ -35,6 +42,8 @@ export function DashboardLayout() {
             <NavLink
               key={item.name}
               to={item.href}
+              end={item.href === '/dashboard'}
+              onClick={closeSidebar}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium transition-colors',
@@ -50,6 +59,7 @@ export function DashboardLayout() {
           ))}
           <NavLink
             to="/dashboard/settings/audit"
+            onClick={closeSidebar}
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium transition-colors',
@@ -63,8 +73,14 @@ export function DashboardLayout() {
             Auditoría
           </NavLink>
           <button
-            onClick={() => localStorage.removeItem('token') || window.location.reload()}
-            className="flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium text-red-600 hover:bg-red-50"
+            type="button"
+            onClick={() => {
+              localStorage.removeItem('token');
+              localStorage.removeItem('refresh_token');
+              localStorage.removeItem('user');
+              window.location.assign('/login');
+            }}
+            className="flex w-full items-center gap-3 px-4 py-3 rounded-md text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <LogOut size={20} />
             Cerrar sesión
@@ -73,20 +89,25 @@ export function DashboardLayout() {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 pl-64 lg:pl-0">
+      <div className="min-w-0 flex-1">
         {/* Mobile header */}
-        <header className="flex h-16 items-center justify-between px-4 py-2 border-b border-gray-200 bg-white lg:hidden">
-          <button onClick={() => setSidebarOpen(true)} className="p-2 hover:bg-gray-100 rounded-md">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between px-4 py-2 border-b border-gray-200 bg-white lg:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 hover:bg-gray-100 rounded-md"
+            aria-label="Abrir menú"
+          >
             <Menu size={20} />
           </button>
           <span className="text-lg font-bold text-medical-600">Medical-System</span>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-gray-100 rounded-md"><Bell size={20} /></button>
-            <button className="p-2 hover:bg-gray-100 rounded-md"><User size={20} /></button>
+            <span className="p-2 text-gray-500" aria-hidden="true"><Bell size={20} /></span>
+            <span className="p-2 text-gray-500" aria-hidden="true"><User size={20} /></span>
           </div>
         </header>
 
-        <main className="p-6 lg:p-8">
+        <main className="p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
@@ -95,7 +116,8 @@ export function DashboardLayout() {
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          onClick={closeSidebar}
+          aria-hidden="true"
         />
       )}
     </div>
