@@ -54,12 +54,12 @@
 - Task 2.2: complete (2026-12-14 — 9 plantillas base sembradas para 8 especialidades con campos JSONB normalizados; migración `007_seed_specialty_templates.sql`; módulo `specialty-templates/` por capas y endpoint `GET /specialties/:id/base-templates` + alias `/clinic/specialties/:id/base-templates`; suite 208/208)
 - Task 2.3: complete (2026-12-15 — CRUD de plantillas personalizadas del consultorio; migración `008_clinic_template_unique_active.sql` (índice único de plantilla activa); módulo `backend/src/modules/clinic-templates/` con endpoints `/clinic/consultation-templates` (GET/POST/GET:id/PUT:id/POST:id/activate/DELETE:id), validación UUID, ownership por `clinic_config_id` del JWT y regla “una sola activa”; suite 224/224)
 - Task 2.4: complete (2026-12-15 — formulario de consulta dinámico en frontend: servicio `clinic-templates.service.ts`, página `ConsultationCreatePage` con selector de plantilla (activa por defecto), renderizado dinámico de campos por tipo/orden/visibilidad/required y guardado de `clinic_consultation_template_id` + `custom_fields_values`; detalle muestra campos personalizados; ruta `/dashboard/consultations/new`; `npm run build` frontend OK)
-- Task 2.5: pending (Editor de plantillas personalizadas)
+- Task 2.5: complete (2026-12-15 — editor de plantillas personalizadas en frontend: `TemplateEditor` en Configuración, carga plantillas del consultorio y plantillas base por especialidad, permite crear/editar nombre-especialidad, agregar/quitar/reordenar/ocultar/marcar-obligatorio campos (text/textarea/number/select/date/checkbox), activar y eliminar; usa endpoints `/clinic/consultation-templates` y `/specialties/:id/base-templates`; `npm run build` frontend OK)
 - Task 2.6: pending (CIE-10 frecuentes por especialidad)
 - Task 2.7: pending (Arancel por defecto según especialidad)
 - Task 2.8: pending (Tipos de receta permitidos según especialidad)
-- Task 2.9: pending (Guardado de valores de campos personalizados en consulta)
-- Task 2.10: pending (Endpoints de gestión de plantillas personalizadas)
+- Task 2.9: complete (2026-12-15 — `consultations.custom_fields_values` se persiste desde backend y se envía desde el formulario dinámico de consulta; visible en detalle de consulta)
+- Task 2.10: complete (2026-12-15 — cubierto por Task 2.3: CRUD/activate de `/clinic/consultation-templates`)
 
 ---
 

@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { ClinicConfig } from '@/types';
+import { TemplateEditor } from './TemplateEditor';
 
 export function SettingsPage() {
   const [config, setConfig] = useState<ClinicConfig | null>(null);
@@ -195,6 +195,8 @@ export function SettingsPage() {
           </Card>
         </div>
       )}
+
+      <TemplateEditor />
     </div>
   );
 

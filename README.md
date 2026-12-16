@@ -210,11 +210,12 @@ medical-system/
 | 2.2 | Plantillas BASE de consulta | ✅ Hecho |
 | 2.3 | Plantilla PERSONALIZABLE del consultorio | ✅ Hecho |
 | 2.4 | Formulario de consulta dinámico (frontend) | ✅ Hecho |
-| 2.5 | Editor de plantillas (agregar, quitar, reordenar campos) | ⏳ Pendiente |
+| 2.5 | Editor de plantillas (agregar, quitar, reordenar campos) | ✅ Hecho |
 | 2.6 | CIE-10 frecuentes por especialidad | ⏳ Pendiente |
 | 2.7 | Arancel por defecto según especialidad | ⏳ Pendiente |
 | 2.8 | Tipos de receta permitidos según especialidad | ⏳ Pendiente |
 | 2.9 | Guardado de valores de campos personalizados en flujo real | ✅ Hecho |
+| 2.10 | Endpoints de gestión de plantillas personalizadas | ✅ Hecho |
 
 ### Fase 3 — Recetas digitales (Semanas 19–22)
 
