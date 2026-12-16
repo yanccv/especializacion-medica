@@ -111,11 +111,12 @@ export class SpecialtyService {
       data.name = name;
     }
     if (input.description !== undefined) data.description = input.description?.trim() || null;
-    if (input.config !== undefined) {
-      data.config = normalizeSpecialtyConfig({ ...current.specialty.config, ...input.config });
-    }
-    if (input.handles_controlled_substances !== undefined && data.config) {
-      data.config.handles_controlled = input.handles_controlled_substances;
+    if (input.config !== undefined || input.handles_controlled_substances !== undefined) {
+      const base = input.config ? { ...current.specialty.config, ...input.config } : { ...current.specialty.config };
+      if (input.handles_controlled_substances !== undefined) {
+        base.handles_controlled = input.handles_controlled_substances;
+      }
+      data.config = normalizeSpecialtyConfig(base);
     }
 
     const specialty = await this.repository.update(id, data);

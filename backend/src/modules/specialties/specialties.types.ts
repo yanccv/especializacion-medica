@@ -5,6 +5,8 @@
  * Principio ISP: tipos específicos para el dominio del catálogo base.
  */
 
+export type PrescriptionTypeCode = 'COMMON' | 'NARCOTIC' | 'PSYCHOTROPIC';
+
 /**
  * Configuración clínica asociada a una especialidad (spec §9.1).
  * Viaja en la columna JSONB `specialties.config`.
@@ -20,6 +22,8 @@ export interface SpecialtyConfig {
     reminder_48h: string;
     reminder_24h: string;
   };
+  /** Tipos de receta permitidos (Task 2.8). Derivado de handles_controlled. */
+  allowed_prescription_types: PrescriptionTypeCode[];
 }
 
 export interface Specialty {

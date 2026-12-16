@@ -188,6 +188,11 @@ export function SettingsPage() {
                 Al elegir una especialidad se sugiere su arancel por defecto (puedes ajustarlo).
                 {selectedSpecialty?.config?.default_fee ? ` Sugerido: ${selectedSpecialty.config.default_fee}` : ''}
               </p>
+              {selectedSpecialty && (
+                <p className="text-xs text-muted-foreground">
+                  Recetas permitidas: {(selectedSpecialty.config?.allowed_prescription_types || (selectedSpecialty.handles_controlled_substances ? ['COMMON','NARCOTIC','PSYCHOTROPIC'] : ['COMMON'])).map((t: string) => ({COMMON:'Común',NARCOTIC:'Estupefacientes',PSYCHOTROPIC:'Psicotrópicos'} as any)[t] || t).join(', ')}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-600">Arancel de consulta</label>

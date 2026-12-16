@@ -41,6 +41,7 @@ function buildSpecialty(overrides: Partial<Specialty> = {}): Specialty {
         reminder_48h: 'Su cita en 48 horas',
         reminder_24h: 'Su cita mañana',
       },
+      allowed_prescription_types: ['COMMON'],
     },
     created_at: new Date('2026-12-14T00:00:00Z'),
     updated_at: new Date('2026-12-14T00:00:00Z'),
@@ -209,6 +210,16 @@ describe('SpecialtyService', () => {
       reminder_48h: '',
       reminder_24h: '',
     });
+    expect(config.allowed_prescription_types).toEqual(['COMMON']);
+  });
+
+  it('debería permitir controlados solo cuando la especialidad los maneja (Task 2.8)', () => {
+    const psy = normalizeSpecialtyConfig({ handles_controlled: true });
+    expect(psy.allowed_prescription_types).toEqual(['COMMON', 'NARCOTIC', 'PSYCHOTROPIC']);
+
+    const mg = normalizeSpecialtyConfig({ handles_controlled: false, allowed_prescription_types: ['COMMON', 'NARCOTIC'] });
+    // no debe permitir controlados si handles_controlled es false
+    expect(mg.allowed_prescription_types).toEqual(['COMMON']);
   });
 });
 

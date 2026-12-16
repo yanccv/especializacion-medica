@@ -213,7 +213,7 @@ medical-system/
 | 2.5 | Editor de plantillas (agregar, quitar, reordenar campos) | ✅ Hecho |
 | 2.6 | CIE-10 frecuentes por especialidad | ✅ Hecho |
 | 2.7 | Arancel por defecto según especialidad | ✅ Hecho |
-| 2.8 | Tipos de receta permitidos según especialidad | ⏳ Pendiente |
+| 2.8 | Tipos de receta permitidos según especialidad | ✅ Hecho |
 | 2.9 | Guardado de valores de campos personalizados en flujo real | ✅ Hecho |
 | 2.10 | Endpoints de gestión de plantillas personalizadas | ✅ Hecho |
 
