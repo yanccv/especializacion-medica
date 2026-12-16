@@ -26,6 +26,7 @@ export interface AuthenticatedRequest extends Request {
     role_id: string;
     role_name: string;
     permissions: string[];
+    clinic_config_id?: string;
   };
 }
 
@@ -290,6 +291,7 @@ export function authenticateMiddleware(
       role_id: decoded.role_id,
       role_name: decoded.role_name,
       permissions: decoded.permissions || [],
+      clinic_config_id: decoded.clinic_config_id,
     };
 
     next();

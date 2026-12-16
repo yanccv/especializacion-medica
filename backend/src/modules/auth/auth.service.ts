@@ -147,6 +147,7 @@ export async function login(
       role_id: authUser.role_id,
       role_name: authUser.role_name,
       permissions: authUser.permissions,
+      clinic_config_id: authUser.clinic_config_id,
     },
     config
   );
@@ -208,6 +209,7 @@ export async function refreshAccessToken(
       role_id: authUser.role_id,
       role_name: authUser.role_name,
       permissions: authUser.permissions,
+      clinic_config_id: authUser.clinic_config_id,
     },
     config
   );
@@ -388,6 +390,7 @@ export async function register(
       role_id: authUser.role_id,
       role_name: authUser.role_name,
       permissions: authUser.permissions,
+      clinic_config_id: authUser.clinic_config_id,
     },
     config
   );

@@ -21,13 +21,16 @@
 - Task 1.11: complete (CRUD de roles personalizados y gestión de permisos `/admin/roles`, `/admin/permissions` con TDD y SOLID; `roles-permissions.test.ts` + `admin.test.ts`: 30/30 passed en contenedor `backend-medical`)
 - Task 1.12: complete (commit `56a1a95` — suite de pruebas unitarias y `integration.test.ts`; verificado 2026-12-12 en `backend-medical` con PostgreSQL activo: 180/180 pruebas y 10/10 suites. La integración es opt-in con `RUN_DB_TESTS=true`)
 
-### Verificación de entorno (2026-12-14)
-- Suite completa en `backend-medical`: **208/208 pruebas, 15 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
+### Verificación de entorno (2026-12-15)
+- Suite completa en `backend-medical`: **224/224 pruebas, 16 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `eslint src --ext .ts --quiet` en cero.
 - Catálogo de especialidades verificado E2E: `GET /api/v1/specialties` → 8 especialidades activas, filtro `search`, búsqueda por código (`code/psy`), alias `/clinic/specialties`, `400` ID inválido, `404` no encontrada y `401` sin token.
+- Plantillas base verificadas E2E: `GET /api/v1/specialties/:id/base-templates` (y alias clinic) → plantillas del sistema con campos normalizados; `400` ID inválido, `401` sin token.
+- Plantillas personalizables verificadas E2E: CRUD `/api/v1/clinic/consultation-templates` (crear desde base, actualizar campos, activar única, listar, eliminar, `400` id inválido, `401` sin token, `403` paciente sin permiso).
+- Auth: el access token/JWT incluye `clinic_config_id` para resolver el consultorio autenticado.
 - PDF de factura verificado E2E: `GET /api/v1/invoices/:id/pdf` → `200 application/pdf`, cuerpo `%PDF-1.3 … %%EOF`.
 - Registro verificado E2E: `POST /auth/register` → `201` con tokens y `role_name=patient`; duplicado `409`, contraseña débil `400`.
 - Auditoría verificada E2E: login, login fallido, crear paciente, crear factura y anular generan filas en `audit_logs` con `action`, `table_name`, `record_id` e `ip_address`.
-- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`007` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
+- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`008` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
 
 ### Verificación de entorno (2026-12-12)
 - PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.
@@ -49,7 +52,7 @@
 
 - Task 2.1: complete (2026-12-14 — catálogo de 8 especialidades con configuración JSONB; migración `006_seed_specialties.sql`; módulo `backend/src/modules/specialties/` con capas repository/service/controller/routes y endpoints `GET /specialties`, `/specialties/code/:code`, `/specialties/:id` + alias `/clinic/specialties`; 9 pruebas TDD nuevas, suite 203/203)
 - Task 2.2: complete (2026-12-14 — 9 plantillas base sembradas para 8 especialidades con campos JSONB normalizados; migración `007_seed_specialty_templates.sql`; módulo `specialty-templates/` por capas y endpoint `GET /specialties/:id/base-templates` + alias `/clinic/specialties/:id/base-templates`; suite 208/208)
-- Task 2.3: pending (Plantilla PERSONALIZABLE del consultorio `clinic_consultation_templates`)
+- Task 2.3: complete (2026-12-15 — CRUD de plantillas personalizadas del consultorio; migración `008_clinic_template_unique_active.sql` (índice único de plantilla activa); módulo `backend/src/modules/clinic-templates/` con endpoints `/clinic/consultation-templates` (GET/POST/GET:id/PUT:id/POST:id/activate/DELETE:id), validación UUID, ownership por `clinic_config_id` del JWT y regla “una sola activa”; suite 224/224)
 - Task 2.4: pending (Formulario de consulta adaptado automáticamente en frontend)
 - Task 2.5: pending (Editor de plantillas personalizadas)
 - Task 2.6: pending (CIE-10 frecuentes por especialidad)

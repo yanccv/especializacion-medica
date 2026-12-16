@@ -160,6 +160,31 @@ describe('JWT Utilities', () => {
   });
 });
 
+describe('JWT — clinic_config_id', () => {
+  it('debería incluir el consultorio del usuario en el access token', () => {
+    const config = {
+      accessSecret: 'test_access_secret_min_32_chars_long',
+      refreshSecret: 'test_refresh_secret_min_32_chars_long',
+      accessExpiresIn: '15m',
+      refreshExpiresIn: '7d',
+    };
+    const { token } = generateAccessToken(
+      {
+        sub: 'u1',
+        email: 'doctor@medical-system.ve',
+        role_id: 'r1',
+        role_name: 'medico_titular',
+        permissions: ['clinic_config:write'],
+        clinic_config_id: 'clinic-1',
+      },
+      config
+    );
+
+    const payload = verifyAccessToken(token, config);
+    expect(payload.clinic_config_id).toBe('clinic-1');
+  });
+});
+
 describe('Auth Service — login', () => {
   it('debería fallar si el usuario no existe', async () => {
     // Se usaría un cliente de prueba mock o real

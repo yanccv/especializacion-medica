@@ -28,6 +28,7 @@ export interface AccessTokenPayload extends JwtPayload {
   role_id: string;
   role_name: string;
   permissions: string[];
+  clinic_config_id?: string; // consultorio activo del usuario
 }
 
 /**

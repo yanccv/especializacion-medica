@@ -113,6 +113,7 @@ async function cleanBusinessData(): Promise<void> {
     'invoices',
     'consultation_diagnoses',
     'consultations',
+    'clinic_consultation_templates',
     'appointments',
     'patients',
     'users',
