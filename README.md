@@ -172,7 +172,7 @@ medical-system/
 | **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
 | **Pruebas unitarias y de integración** | ✅ Hecho | Jest con setup de base de datos de prueba, pruebas end-to-end del flujo completo (consultorio → usuario → paciente → cita → consulta → factura → SENIAT → notificación) |
 
-### Fase 2 — Personalización por especialidad (en progreso)
+### Fase 2 — Personalización por especialidad (completada)
 
 | Feature | Estado | Descripción |
 |---------|--------|-------------|
@@ -180,6 +180,14 @@ medical-system/
 | **Plantillas BASE de consulta** | ✅ Hecho | 9 plantillas del sistema (2 para Medicina General, 1 por especialidad restante) con campos JSONB normalizados; solo lectura vía `GET /specialties/:id/base-templates` (alias `/clinic/specialties/:id/base-templates`) |
 | **Plantillas personalizables del consultorio** | ✅ Hecho | CRUD `/clinic/consultation-templates` para derivar de una base, editar/ordenar/ocultar campos, activar una sola plantilla por consultorio y eliminar solo si no está en uso. El consultorio se resuelve por `clinic_config_id` del JWT. |
 | **Formulario de consulta dinámico (frontend)** | ✅ Hecho | `/dashboard/consultations/new` carga plantillas del consultorio (activa por defecto), renderiza campos dinámicos (text/textarea/number/select/date/checkbox) según orden/visibilidad/obligatoriedad y guarda `clinic_consultation_template_id` + `custom_fields_values` junto a signos vitales y datos clínicos. |
+| **Editor de plantillas y alta de especialidades** | ✅ Hecho | Configuración permite crear/editar especialidades, derivar plantillas base, reordenar/ocultar campos y definir recetas permitidas por especialidad. |
+| **CIE-10 frecuentes y arancel por especialidad** | ✅ Hecho | Búsqueda CIE-10 en consulta, códigos frecuentes por especialidad y arancel sugerido (`default_fee`) aplicable al configurar el consultorio. |
+
+### Fase 3 — Recetas digitales (en progreso)
+
+| Feature | Estado | Descripción |
+|---------|--------|-------------|
+| **Catálogo de medicamentos** | ✅ Hecho | Tabla `medications` con DCN, marca, concentración, forma farmacéutica, registro sanitario MPPS y flag de controlado/esquema. 14 medicamentos sembrados (migración `012`) y API `/api/v1/medications` con búsqueda, filtro de controlados, paginación, alta y edición. |
 
 ---
 
@@ -221,7 +229,7 @@ medical-system/
 
 | Tarea | Feature | Estado |
 |-------|---------|--------|
-| 3.1 | Catálogo de medicamentos (DCN, registro MPPS) | ⏳ Pendiente |
+| 3.1 | Catálogo de medicamentos (DCN, registro MPPS) | ✅ Hecho |
 | 3.2 | Tipos de receta (común, estupefaciente, psicotrópico) | ⏳ Pendiente |
 | 3.3 | Emisión de receta con items | ⏳ Pendiente |
 | 3.4 | Validación de alergias e interacciones | ⏳ Pendiente |

@@ -33,6 +33,11 @@
 - Auditoría verificada E2E: login, login fallido, crear paciente, crear factura y anular generan filas en `audit_logs` con `action`, `table_name`, `record_id` e `ip_address`.
 - PostgreSQL restaurado tras la suite de integración; migraciones `001`–`009` aplicadas; `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
 
+### Verificación de entorno (2026-12-18)
+- Suite completa en `backend-medical`: **245/245 pruebas, 18 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `npm run lint -- --quiet` en cero.
+- Catálogo de medicamentos verificado E2E: `GET /api/v1/medications?limit=3` → 14 medicamentos activos, búsqueda por DCN/marca/registro MPPS, filtro `controlled`, paginación, `GET /:id`, `POST` y `PUT` con validación de DCN/esquema de control, `400` UUID inválido, `404` no encontrado y `401` sin token.
+- PostgreSQL restaurado tras la suite de integración; migraciones `001`–`012` aplicadas (semillas de especialidades, Traumatología, CIE-10, tipos de receta y medicamentos); `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
+
 ### Verificación de entorno (2026-12-12)
 - PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.
 - Arnés Jest corregido (`setupFilesAfterEnv`): las suites unitarias no requieren BD; la integración se activa con `RUN_DB_TESTS=true`.
@@ -66,7 +71,7 @@
 
 ## Fase 3 — Recetas Digitales
 
-- Task 3.1: pending (Catálogo de medicamentos `medications`)
+- Task 3.1: complete (2026-12-18 — catálogo de medicamentos `medications` (DCN, marca, concentración, forma farmacéutica, registro MPPS, controlado/esquema) con módulo backend por capas `backend/src/modules/medications/` y endpoints `GET /medications`, `GET /medications/:id`, `POST /medications`, `PUT /medications/:id` (permisos `prescriptions:read|write` o `clinic_config:write`); migración `012_seed_medications.sql` con 14 medicamentos base (12 comunes + 2 psicotrópicos). 7 pruebas TDD nuevas; suite 245/245, 18 suites)
 - Task 3.2: pending (Tipos de receta `prescription_types`)
 - Task 3.3: pending (Emisión de receta con items)
 - Task 3.4: pending (Validación de alergias e interacciones)

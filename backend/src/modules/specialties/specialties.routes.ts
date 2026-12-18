@@ -20,7 +20,6 @@ import {
 import {
   authenticateMiddleware,
   authorizeAnyMiddleware,
-  authorizeMiddleware,
 } from '../auth/auth.controller';
 
 const READ_PERMISSIONS = ['clinic_config:read', 'users:read'];

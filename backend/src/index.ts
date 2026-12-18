@@ -30,6 +30,9 @@ import { ClinicTemplateService } from './modules/clinic-templates/clinic-templat
 import icd10Routes from './modules/icd10/icd10.routes';
 import { Icd10Repository } from './modules/icd10/icd10.repository';
 import { Icd10Service } from './modules/icd10/icd10.service';
+import medicationsRoutes from './modules/medications/medications.routes';
+import { MedicationRepository } from './modules/medications/medications.repository';
+import { MedicationService } from './modules/medications/medications.service';
 import patientRoutes from './modules/patients/patients.routes';
 import { PatientRepository } from './modules/patients/patients.repository';
 import { PatientService } from './modules/patients/patients.service';
@@ -142,6 +145,11 @@ const icd10Repository = new Icd10Repository(pool);
 const icd10Service = new Icd10Service(icd10Repository);
 app.locals.icd10Service = icd10Service;
 
+// --- Inyección de dependencias: Módulo Medications ---
+const medicationRepository = new MedicationRepository(pool);
+const medicationService = new MedicationService(medicationRepository);
+app.locals.medicationService = medicationService;
+
 // --- Inyección de dependencias: Módulo Notifications ---
 // Principio DIP: El servicio depende de la interfaz INotificationRepository,
 // no de la implementación concreta NotificationRepository.
@@ -215,6 +223,9 @@ app.use('/api/v1/clinic', clinicTemplateRoutes);
 
 // Rutas de CIE-10
 app.use('/api/v1/icd10', icd10Routes);
+
+// Rutas de medicamentos
+app.use('/api/v1/medications', medicationsRoutes);
 
 // Montar rutas de pacientes
 app.use('/api/v1/patients', patientRoutes);
