@@ -30,6 +30,7 @@ describe('MedicationService', () => {
       findById: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      deactivate: jest.fn(),
     };
     service = new MedicationService(repo);
   });
@@ -93,5 +94,31 @@ describe('MedicationService', () => {
     repo.findById.mockResolvedValue(null);
     const result = await service.update(sample.id, { brand_name: 'X' });
     expect(result.error).toMatch(/no encontrado/i);
+  });
+
+  it('da de baja un medicamento (borrado lógico)', async () => {
+    repo.findById.mockResolvedValue(sample);
+    repo.deactivate.mockResolvedValue({ ...sample, is_active: false });
+
+    const result = await service.delete(sample.id);
+
+    expect(result.error).toBeUndefined();
+    expect(result.medication?.is_active).toBe(false);
+    expect(repo.deactivate).toHaveBeenCalledWith(sample.id);
+  });
+
+  it('retorna error al dar de baja un medicamento inexistente', async () => {
+    repo.findById.mockResolvedValue(null);
+    const result = await service.delete(sample.id);
+
+    expect(result.error).toMatch(/no encontrado/i);
+    expect(repo.deactivate).not.toHaveBeenCalled();
+  });
+
+  it('rechaza borrado lógico con id inválido', async () => {
+    const result = await service.delete('no-es-uuid');
+    expect(result.error).toMatch(/inválido/i);
+    expect(repo.findById).not.toHaveBeenCalled();
+    expect(repo.deactivate).not.toHaveBeenCalled();
   });
 });

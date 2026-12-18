@@ -9,6 +9,7 @@ import {
   getMedicationByIdController,
   createMedicationController,
   updateMedicationController,
+  deleteMedicationController,
 } from './medications.controller';
 import { authenticateMiddleware, authorizeAnyMiddleware } from '../auth/auth.controller';
 
@@ -20,5 +21,6 @@ router.get('/', authenticateMiddleware, authorizeAnyMiddleware(READ_PERMS), list
 router.get('/:id', authenticateMiddleware, authorizeAnyMiddleware(READ_PERMS), getMedicationByIdController);
 router.post('/', authenticateMiddleware, authorizeAnyMiddleware(WRITE_PERMS), createMedicationController);
 router.put('/:id', authenticateMiddleware, authorizeAnyMiddleware(WRITE_PERMS), updateMedicationController);
+router.delete('/:id', authenticateMiddleware, authorizeAnyMiddleware(WRITE_PERMS), deleteMedicationController);
 
 export default router;

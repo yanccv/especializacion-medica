@@ -1,0 +1,151 @@
+.med-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(500px, 80vh);
+  container-type: inline-size;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+}
+
+.med-table {
+  --med-label-1: "Presentación";
+  --med-label-2: "Registro MPPS";
+  --med-label-3: "Control";
+  --med-label-4: "Estado";
+  --med-label-5: "Acciones";
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.med-table th,
+.med-table td {
+  padding: 0.625rem 0.75rem;
+  border-block-end: 1px solid hsl(var(--border));
+  text-align: start;
+  vertical-align: top;
+}
+
+.med-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: hsl(var(--background));
+}
+
+.med-table thead th {
+  font-weight: 600;
+  background: hsl(var(--background));
+}
+
+.med-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-inline-size: 12rem;
+  font-weight: 600;
+  background: hsl(var(--background));
+}
+
+@container (width < 640px) {
+  .med-table,
+  .med-table thead,
+  .med-table tbody,
+  .med-table tr,
+  .med-table th,
+  .med-table td {
+    display: block;
+  }
+
+  .med-table thead {
+    display: none;
+  }
+
+  .med-table tr {
+    margin-block-end: 1.25rem;
+    padding: 0.5rem;
+    border-block-end: 1px solid hsl(var(--border));
+  }
+
+  .med-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    min-inline-size: 0;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .med-table td {
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .med-table td:nth-of-type(1)::before {
+    content: var(--med-label-1) ": ";
+    font-weight: 600;
+  }
+
+  .med-table td:nth-of-type(2)::before {
+    content: var(--med-label-2) ": ";
+    font-weight: 600;
+  }
+
+  .med-table td:nth-of-type(3)::before {
+    content: var(--med-label-3) ": ";
+    font-weight: 600;
+  }
+
+  .med-table td:nth-of-type(4)::before {
+    content: var(--med-label-4) ": ";
+    font-weight: 600;
+  }
+
+  .med-table td:nth-of-type(5)::before {
+    content: var(--med-label-5) ": ";
+    font-weight: 600;
+  }
+}
+
+.med-dialog {
+  inline-size: 100%;
+  max-inline-size: min(28rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.2);
+}
+
+.med-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.med-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.med-dialog-button {
+  min-block-size: 48px;
+  padding-inline: 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+
+.med-dialog-button-danger {
+  border-color: #ef4444;
+  background: #ef4444;
+  color: #fff;
+}
+
+.med-dialog-button:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}

@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toasts, toast, dismiss }}>
       {children}
-      <div className="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none">
+      <div role="status" aria-live="polite" className="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none">
         {toasts.map((t) => (
           <div key={t.id} className="pointer-events-auto flex w-full max-w-xs items-center gap-4 rounded-lg border p-4 shadow-lg" style={{ backgroundColor: t.variant === 'destructive' ? '#fef2f2' : t.variant === 'success' ? '#f0fdf4' : '#ffffff', borderColor: t.variant === 'destructive' ? '#fecaca' : t.variant === 'success' ? '#bbf7d0' : '#e5e7eb' }}>
             <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${t.variant === 'destructive' ? 'bg-red-500' : t.variant === 'success' ? 'bg-green-500' : 'bg-blue-500'}`}>

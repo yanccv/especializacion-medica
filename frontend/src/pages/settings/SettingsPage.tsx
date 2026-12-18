@@ -8,6 +8,7 @@ import { ClinicConfig } from '@/types';
 import { TemplateEditor } from './TemplateEditor';
 import { clinicService } from '@/services/clinic.service';
 import { specialtiesService, Specialty } from '@/services/specialties.service';
+import { MedicationsManager } from './MedicationsManager';
 
 export function SettingsPage() {
   const [config, setConfig] = useState<ClinicConfig | null>(null);
@@ -277,6 +278,8 @@ export function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <MedicationsManager />
 
       <TemplateEditor />
     </div>

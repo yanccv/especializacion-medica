@@ -120,6 +120,16 @@ export class MedicationRepository implements IMedicationRepository {
     return result.rows[0] ? this.mapRow(result.rows[0]) : null;
   }
 
+  async deactivate(id: string): Promise<Medication | null> {
+    const result = await this.pool.query(
+      `UPDATE medications SET is_active = FALSE
+       WHERE id = $1 AND is_active = TRUE
+       RETURNING ${COLUMNS}`,
+      [id]
+    );
+    return result.rows[0] ? this.mapRow(result.rows[0]) : null;
+  }
+
   private mapRow(row: any): Medication {
     return {
       id: row.id,

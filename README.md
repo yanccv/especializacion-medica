@@ -187,7 +187,7 @@ medical-system/
 
 | Feature | Estado | Descripción |
 |---------|--------|-------------|
-| **Catálogo de medicamentos** | ✅ Hecho | Tabla `medications` con DCN, marca, concentración, forma farmacéutica, registro sanitario MPPS y flag de controlado/esquema. 14 medicamentos sembrados (migración `012`) y API `/api/v1/medications` con búsqueda, filtro de controlados, paginación, alta y edición. |
+| **Catálogo de medicamentos** | ✅ Hecho | Tabla `medications` con DCN, marca, concentración, forma farmacéutica, registro sanitario MPPS y flag de controlado/esquema. 14 medicamentos sembrados (migración `012`); API `/api/v1/medications` con búsqueda, filtro de controlados, paginación, alta, edición y baja lógica (`DELETE` con auditoría). Pantalla de administración en Configuración. |
 
 ---
 

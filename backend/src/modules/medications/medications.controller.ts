@@ -4,6 +4,7 @@
  */
 
 import { Request, Response } from 'express';
+import { recordAudit } from '../admin/audit.helper';
 import { MedicationService } from './medications.service';
 
 export interface AuthenticatedRequest extends Request {
@@ -70,6 +71,32 @@ export async function updateMedicationController(req: AuthenticatedRequest, res:
       res.status(status).json({ error: result.error || 'No se pudo actualizar el medicamento' });
       return;
     }
+    res.json({ success: true, data: result.medication });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * DELETE /api/v1/medications/:id
+ * Borrado lógico: marca el medicamento como inactivo sin eliminar la fila.
+ */
+export async function deleteMedicationController(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const service: MedicationService = req.app.locals.medicationService;
+  try {
+    const result = await service.delete(req.params.id);
+    if (result.error || !result.medication) {
+      const status = /no encontrado/i.test(result.error || '') ? 404 : 400;
+      res.status(status).json({ error: result.error || 'No se pudo dar de baja el medicamento' });
+      return;
+    }
+    await recordAudit(req, {
+      action: 'DEACTIVATE',
+      tableName: 'medications',
+      recordId: result.medication.id,
+      oldValues: { is_active: true },
+      newValues: { is_active: false },
+    });
     res.json({ success: true, data: result.medication });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

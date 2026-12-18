@@ -97,4 +97,16 @@ export class MedicationService {
     if (!medication) return { medication: null, error: 'Medicamento no encontrado' };
     return { medication };
   }
+
+  /**
+   * Borrado lógico: conserva el registro para trazabilidad de recetas.
+   */
+  async delete(id: string): Promise<Result<{ medication: Medication | null }>> {
+    const current = await this.getById(id);
+    if (current.error || !current.medication) return current;
+
+    const medication = await this.repository.deactivate(id);
+    if (!medication) return { medication: null, error: 'Medicamento no encontrado' };
+    return { medication };
+  }
 }

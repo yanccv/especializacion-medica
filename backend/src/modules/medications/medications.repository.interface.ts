@@ -11,4 +11,5 @@ export interface IMedicationRepository {
   findById(id: string): Promise<Medication | null>;
   create(input: CreateMedicationInput): Promise<Medication>;
   update(id: string, input: UpdateMedicationInput): Promise<Medication | null>;
+  deactivate(id: string): Promise<Medication | null>;
 }
