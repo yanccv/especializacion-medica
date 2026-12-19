@@ -163,14 +163,14 @@ medical-system/
 | **Roles y permisos personalizables** | ✅ Hecho | Modelo de roles dinámicos con permisos granulares (recurso + acción). 4 roles por defecto: administrador, medico_titular, asistente, patient |
 | **Configuración del consultorio** | ✅ Hecho | Tabla `clinic_config` con nombre, RIF, especialidad, arancel, moneda (VES/USD/COP), tasa de IVA configurable, datos SENIAT |
 | **Autenticación y roles personalizados** | ✅ Hecho | JWT access + refresh tokens, bcryptjs, middlewares de autenticación granular y registro público de pacientes (`POST /auth/register`) |
-| **CRUD de pacientes** | ✅ Hecho | Tabla `patients` con cédula V/E, consentimiento de datos (Ley de Protección de Datos), soft delete, listado con filtros y paginación |
+| **CRUD de pacientes** | ✅ Hecho | Backend con cédula V/E, consentimiento de datos (Ley de Protección de Datos), soft delete, filtros y paginación; UI de alta/edición con `<dialog>` nativo, validación accesible, contacto, IVSS, alergias/condiciones/medicamentos actuales y consentimientos |
 | **Agenda de citas** | ✅ Hecho | Tabla `appointments` con validación de solapamiento, confirmar/cancelar/completar, zona horaria UTC-4, moneda configurable |
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, correlativo automático (`A-00000001`), PDF básico (`GET /invoices/:id/pdf`), autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
 | **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
-| **Pruebas unitarias y de integración** | ✅ Hecho | Jest con setup de base de datos de prueba, pruebas end-to-end del flujo completo (consultorio → usuario → paciente → cita → consulta → factura → SENIAT → notificación) |
+| **Pruebas unitarias y de integración** | ✅ Hecho | Jest con setup de base de datos de prueba, pruebas end-to-end del flujo completo (consultorio → usuario → paciente → cita → consulta → factura → SENIAT → notificación); Vitest para el adaptador del formulario de pacientes |
 
 ### Fase 2 — Personalización por especialidad (completada)
 
@@ -201,7 +201,7 @@ medical-system/
 | 1.2 | Ejecutar migraciones SQL en PostgreSQL | ✅ Hecho |
 | 1.3 | Autenticación y modelo de roles personalizados | ✅ Hecho |
 | 1.4 | Configuración del consultorio (clinic_config) | ✅ Hecho |
-| 1.5 | CRUD de pacientes | ✅ Hecho |
+| 1.5 | CRUD de pacientes (backend + UI) | ✅ Hecho |
 | 1.6 | Agenda de citas | ✅ Hecho |
 | 1.7 | Consulta clínica básica | ✅ Hecho |
 | 1.8 | Factura simple | ✅ Hecho |

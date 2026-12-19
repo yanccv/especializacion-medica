@@ -12,7 +12,7 @@
 - Task 1.2: complete (commit `d1286fb` — esquema inicial `001_initial_schema.sql` y `migrate.ts`; migraciones `002`–`004` versionadas y verificadas el 2026-12-12)
 - Task 1.3: complete (commits `344d0bb` y `a7d6496` — módulo `backend/src/modules/auth/`; `POST /api/v1/auth/register` crea usuarios `patient` con hash bcrypt, valida email/cédula únicos y devuelve tokens igual que login)
 - Task 1.4: complete (commit `bb89b41` — módulo `backend/src/modules/clinic/`)
-- Task 1.5: complete (commit `9f7ef2e` — módulo `backend/src/modules/patients/`)
+- Task 1.5: complete (commit `9f7ef2e` — módulo `backend/src/modules/patients/`; ampliado 2026-12-19 con la UI de alta/edición: `PatientsPage` + `PatientFormDialog` con `<dialog>` nativo, cédula V/E, contacto, IVSS, alergias/condiciones/medicamentos y consentimientos; `patients.form.ts` con 6 pruebas Vitest, `PatientInput` tipado, columna “Estado” basada en `deleted_at` y botón “Nuevo paciente” del dashboard conectado)
 - Task 1.6: complete (commit `71083b6` — módulo `backend/src/modules/appointments/`)
 - Task 1.7: complete (commit `faf0d9c` — módulo `backend/src/modules/consultations/`)
 - Task 1.8: complete (commits `d7a6c5a` y `c7be85e` — módulo `backend/src/modules/invoices/`; correlativo automático `A-00000001` (migración `005`) y PDF básico `GET /invoices/:id/pdf` con `pdfkit@0.17.2`)
@@ -38,6 +38,11 @@
 - Catálogo de medicamentos verificado E2E: `GET /api/v1/medications?limit=3` → 14 medicamentos activos, búsqueda por DCN/marca/registro MPPS, filtro `controlled`, paginación, `GET /:id`, `POST`, `PUT` y `DELETE` (borrado lógico, auditoría `DEACTIVATE`, `?includeInactive=true`) con validación de DCN/esquema de control, `400` UUID inválido, `404` no encontrado y `401` sin token.
 - Frontend: build Vite OK, contenedor `frontend-medical` recreado y sirviendo la nueva pantalla “Catálogo de medicamentos” en Configuración (alta, edición, baja con `<dialog>` nativo, filtros y tabla responsive). `tsc` dirigido sin errores en los archivos nuevos (el repo conserva errores preexistentes por `tsconfig.node.json` sin `composite`).
 - PostgreSQL restaurado tras la suite de integración; migraciones `001`–`012` aplicadas (semillas de especialidades, Traumatología, CIE-10, tipos de receta y medicamentos); `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
+
+### Verificación de entorno (2026-12-19 — UI de pacientes)
+- Frontend: `npx vitest run` → 1 archivo / 6 pruebas en verde; `npm run build` OK; `npm ci` dentro de la imagen Docker OK; contenedor `frontend-medical` recreado, `healthy` y sirviendo `assets/index-ORhnA3K4.js` con `patient-form-title`, `Nuevo paciente`, `Editar paciente` y CSS con `:user-invalid`.
+- `tsc --noEmit` dirigido sin errores en los archivos tocados; el repo conserva errores preexistentes en archivos no relacionados (`appointments`, `invoices`, `patient-portal`, `notifications.service`, `users.service`, `api.ts`, `AuditLogsPage`).
+- API de pacientes verificada E2E con token admin: `POST /patients` → 201, `GET /patients/:id` → 200, `PUT /patients/:id` → 200, `DELETE /patients/:id` → 200 y `GET` posterior → 404. El paciente de prueba quedó desactivado (soft delete), sin afectar los listados activos.
 
 ### Verificación de entorno (2026-12-12)
 - PostgreSQL `postgres-medical` restaurado y sano; migraciones `001`–`004` aplicadas desde `backend-medical`.

@@ -1,0 +1,26 @@
+/* Modal nativo: el navegador gestiona foco, inert y cierre con Esc. */
+.patient-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.patient-dialog::backdrop {
+  background-color: rgb(15 23 42 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.patient-dialog[open] {
+  display: block;
+}
+
+/* :user-invalid sólo aparece después de que el usuario interactúa con el campo. */
+.patient-form :is(input, select, textarea):user-invalid {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+@media (pointer: coarse) {
+  .patient-form :is(input, select, textarea) {
+    min-height: 52px;
+  }
+}

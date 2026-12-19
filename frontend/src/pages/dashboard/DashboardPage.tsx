@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -131,8 +132,10 @@ export function DashboardPage() {
               <Button className="w-full justify-start" variant="outline">
                 <span className="mr-2">📅</span> Nueva cita
               </Button>
-              <Button className="w-full justify-start" variant="outline">
-                <span className="mr-2">👤</span> Nuevo paciente
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link to="/dashboard/patients?new=1">
+                  <span className="mr-2">👤</span> Nuevo paciente
+                </Link>
               </Button>
               <Button className="w-full justify-start" variant="outline">
                 <span className="mr-2">📋</span> Nueva consulta

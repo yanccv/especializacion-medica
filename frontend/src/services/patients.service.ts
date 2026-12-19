@@ -1,5 +1,5 @@
 import api from './api';
-import { Patient } from '@/types';
+import { Patient, PatientInput } from '@/types';
 
 export interface PatientFilters {
   cedula?: string;
@@ -39,12 +39,12 @@ export const patientsService = {
     return response.data.data;
   },
 
-  async create(data: any): Promise<Patient> {
+  async create(data: PatientInput): Promise<Patient> {
     const response = await api.post('/patients', data);
     return response.data.data;
   },
 
-  async update(id: string, data: any): Promise<Patient> {
+  async update(id: string, data: PatientInput): Promise<Patient> {
     const response = await api.put(`/patients/${id}`, data);
     return response.data.data;
   },

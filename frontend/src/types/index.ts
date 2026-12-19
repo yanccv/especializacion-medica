@@ -48,6 +48,34 @@ export interface Patient {
   created_by?: string;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
+}
+
+/** Datos enviados al crear/actualizar un paciente. */
+export interface PatientInput {
+  cedula_type: 'V' | 'E';
+  cedula_number: string;
+  first_name: string;
+  last_name: string;
+  birth_date: string;
+  gender?: string;
+  blood_type?: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  address?: string;
+  state?: string;
+  city?: string;
+  parish?: string;
+  ivss_number?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  allergies?: string;
+  chronic_conditions?: string;
+  current_medications?: string;
+  consent_data_processing: boolean;
+  consent_marketing?: boolean;
+  consent_whatsapp?: boolean;
 }
 
 export interface Appointment {
