@@ -6,6 +6,8 @@
 import { IPrescriptionRepository } from './prescriptions.repository.interface';
 import { IMedicationRepository } from '../medications/medications.repository.interface';
 import { IPrescriptionTypeRepository } from '../prescription-types/prescription-types.repository.interface';
+import { IPatientRepository } from '../patients/patients.repository.interface';
+import { evaluatePrescriptionAlerts, PrescriptionAlert, PrescriptionAlertMedication } from './prescriptions.alerts';
 import {
   CreatePrescriptionInput,
   PrescriptionDetail,
@@ -13,7 +15,7 @@ import {
   PrescriptionListResult,
 } from './prescriptions.types';
 
-type Result<T> = { error?: string } & T;
+type Result<T> = { error?: string; alerts?: PrescriptionAlert[] } & T;
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -22,7 +24,8 @@ export class PrescriptionService {
   constructor(
     private readonly repository: IPrescriptionRepository,
     private readonly medicationRepository: IMedicationRepository,
-    private readonly prescriptionTypeRepository: IPrescriptionTypeRepository
+    private readonly prescriptionTypeRepository: IPrescriptionTypeRepository,
+    private readonly patientRepository: Pick<IPatientRepository, 'findById'>
   ) {}
 
   async list(filters: PrescriptionFilters = {}): Promise<PrescriptionListResult> {
@@ -57,10 +60,14 @@ export class PrescriptionService {
       return { prescription: null, error: 'La receta debe tener al menos un medicamento' };
     }
 
+    const patient = await this.patientRepository.findById(patientId);
+    if (!patient) return { prescription: null, error: 'Paciente no encontrado' };
+
     const type = await this.prescriptionTypeRepository.findById(typeId);
     if (!type || !type.is_active) return { prescription: null, error: 'Tipo de receta no encontrado o inactivo' };
 
     const items = [] as any[];
+    const alertMedications: PrescriptionAlertMedication[] = [];
     for (const item of input.items) {
       const medicationId = (item.medication_id || '').trim();
       if (!UUID_REGEX.test(medicationId)) return { prescription: null, error: 'ID de medicamento inválido' };
@@ -74,6 +81,11 @@ export class PrescriptionService {
       if (!medication || !medication.is_active) {
         return { prescription: null, error: `Medicamento no encontrado o inactivo (${medicationId})` };
       }
+      alertMedications.push({
+        medication_id: medication.id,
+        dcn: medication.dcn,
+        brand_name: medication.brand_name,
+      });
       items.push({
         medication_id: medication.id,
         medication_name: medication.dcn,
@@ -88,6 +100,12 @@ export class PrescriptionService {
       });
     }
 
+    const alerts = evaluatePrescriptionAlerts(patient.allergies, alertMedications);
+    const contraindication = alerts.find((alert) => alert.severity === 'contraindicated');
+    if (contraindication) {
+      return { prescription: null, alerts, error: `No se puede emitir la receta: ${contraindication.message}` };
+    }
+
     const prescription = await this.repository.create({
       consultation_id: consultationId,
       patient_id: patientId,
@@ -99,6 +117,6 @@ export class PrescriptionService {
       max_renewals: input.max_renewals ?? type.max_renewals ?? 0,
       items,
     });
-    return { prescription };
+    return { prescription, alerts };
   }
 }

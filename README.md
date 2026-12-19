@@ -232,7 +232,7 @@ medical-system/
 | 3.1 | Catálogo de medicamentos (DCN, registro MPPS) | ✅ Hecho |
 | 3.2 | Tipos de receta (común, estupefaciente, psicotrópico) | ✅ Hecho |
 | 3.3 | Emisión de receta con items | ✅ Hecho |
-| 3.4 | Validación de alergias e interacciones | ⏳ Pendiente |
+| 3.4 | Validación de alergias e interacciones | ✅ Hecho |
 | 3.5 | Recetas controladas con numeración especial | ⏳ Pendiente |
 | 3.6 | Envío de receta por correo y WhatsApp | ⏳ Pendiente |
 | 3.7 | Historial de medicación por paciente | ⏳ Pendiente |

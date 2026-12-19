@@ -165,7 +165,12 @@ app.locals.prescriptionTypeService = prescriptionTypeService;
 
 // --- Inyección de dependencias: Módulo Prescriptions ---
 const prescriptionRepository = new PrescriptionRepository(pool);
-const prescriptionService = new PrescriptionService(prescriptionRepository, medicationRepository, prescriptionTypeRepository);
+const prescriptionService = new PrescriptionService(
+  prescriptionRepository,
+  medicationRepository,
+  prescriptionTypeRepository,
+  patientRepository
+);
 app.locals.prescriptionService = prescriptionService;
 
 // --- Inyección de dependencias: Módulo Notifications ---

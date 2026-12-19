@@ -51,7 +51,10 @@ export async function createPrescriptionController(req: AuthenticatedRequest, re
       doctor_id: (req.body?.doctor_id as string) || req.user?.id,
     });
     if (result.error || !result.prescription) {
-      res.status(400).json({ error: result.error || 'No se pudo crear la receta' });
+      res.status(400).json({
+        error: result.error || 'No se pudo crear la receta',
+        alerts: result.alerts || [],
+      });
       return;
     }
     await recordAudit(req, {
@@ -62,9 +65,10 @@ export async function createPrescriptionController(req: AuthenticatedRequest, re
         patient_id: result.prescription.patient_id,
         prescription_type_id: result.prescription.prescription_type_id,
         items: result.prescription.items.length,
+        alerts: (result.alerts || []).map((alert) => alert.type),
       },
     });
-    res.status(201).json({ success: true, data: result.prescription });
+    res.status(201).json({ success: true, data: result.prescription, alerts: result.alerts || [] });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
