@@ -188,6 +188,7 @@ medical-system/
 | Feature | Estado | Descripción |
 |---------|--------|-------------|
 | **Catálogo de medicamentos** | ✅ Hecho | Tabla `medications` con DCN, marca, concentración, forma farmacéutica, registro sanitario MPPS y flag de controlado/esquema. 14 medicamentos sembrados (migración `012`); API `/api/v1/medications` con búsqueda, filtro de controlados, paginación, alta, edición y baja lógica (`DELETE` con auditoría). Pantalla de administración en Configuración. |
+| **Recetas controladas** | ✅ Hecho | Numeración consecutiva anual por serie (`RX-E-AAAA-000001` / `RX-P-AAAA-000001`) asignada dentro de la transacción de emisión; el tipo controlado exige medicamentos controlados y la receta común los rechaza. Renovaciones hasta el máximo configurado vía `POST /api/v1/prescriptions/:id/renew`, con auditoría `RENEW`. |
 
 ---
 
@@ -233,7 +234,7 @@ medical-system/
 | 3.2 | Tipos de receta (común, estupefaciente, psicotrópico) | ✅ Hecho |
 | 3.3 | Emisión de receta con items | ✅ Hecho |
 | 3.4 | Validación de alergias e interacciones | ✅ Hecho |
-| 3.5 | Recetas controladas con numeración especial | ⏳ Pendiente |
+| 3.5 | Recetas controladas con numeración especial | ✅ Hecho |
 | 3.6 | Envío de receta por correo y WhatsApp | ⏳ Pendiente |
 | 3.7 | Historial de medicación por paciente | ⏳ Pendiente |
 

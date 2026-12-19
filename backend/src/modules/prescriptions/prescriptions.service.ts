@@ -8,6 +8,7 @@ import { IMedicationRepository } from '../medications/medications.repository.int
 import { IPrescriptionTypeRepository } from '../prescription-types/prescription-types.repository.interface';
 import { IPatientRepository } from '../patients/patients.repository.interface';
 import { evaluatePrescriptionAlerts, PrescriptionAlert, PrescriptionAlertMedication } from './prescriptions.alerts';
+import { controlledSeriesForType } from './prescriptions.numbering';
 import {
   CreatePrescriptionInput,
   PrescriptionDetail,
@@ -66,8 +67,14 @@ export class PrescriptionService {
     const type = await this.prescriptionTypeRepository.findById(typeId);
     if (!type || !type.is_active) return { prescription: null, error: 'Tipo de receta no encontrado o inactivo' };
 
+    const series = type.requires_special_form ? controlledSeriesForType(type.code) : null;
+    if (type.requires_special_form && !series) {
+      return { prescription: null, error: 'El tipo controlado no tiene serie de numeración configurada' };
+    }
+
     const items = [] as any[];
     const alertMedications: PrescriptionAlertMedication[] = [];
+    let hasControlledMedication = false;
     for (const item of input.items) {
       const medicationId = (item.medication_id || '').trim();
       if (!UUID_REGEX.test(medicationId)) return { prescription: null, error: 'ID de medicamento inválido' };
@@ -81,6 +88,7 @@ export class PrescriptionService {
       if (!medication || !medication.is_active) {
         return { prescription: null, error: `Medicamento no encontrado o inactivo (${medicationId})` };
       }
+      if (medication.is_controlled) hasControlledMedication = true;
       alertMedications.push({
         medication_id: medication.id,
         dcn: medication.dcn,
@@ -100,23 +108,63 @@ export class PrescriptionService {
       });
     }
 
+    if (type.requires_special_form && !hasControlledMedication) {
+      return { prescription: null, error: 'La receta controlada debe incluir al menos un medicamento controlado' };
+    }
+    if (!type.requires_special_form && hasControlledMedication) {
+      return { prescription: null, error: 'Los medicamentos controlados requieren un tipo de receta controlada' };
+    }
+
     const alerts = evaluatePrescriptionAlerts(patient.allergies, alertMedications);
     const contraindication = alerts.find((alert) => alert.severity === 'contraindicated');
     if (contraindication) {
       return { prescription: null, alerts, error: `No se puede emitir la receta: ${contraindication.message}` };
     }
 
+    const configuredMax = type.max_renewals ?? 0;
+    const requestedMax = input.max_renewals === undefined ? configuredMax : Number(input.max_renewals);
+    const maxRenewals = Number.isFinite(requestedMax)
+      ? Math.max(0, Math.min(Math.trunc(requestedMax), configuredMax))
+      : configuredMax;
+
     const prescription = await this.repository.create({
       consultation_id: consultationId,
       patient_id: patientId,
       doctor_id: doctorId,
       prescription_type_id: typeId,
+      prescription_number_series: series,
       diagnosis_summary: input.diagnosis_summary?.trim() || null,
       instructions: input.instructions?.trim() || null,
       valid_until: input.valid_until || null,
-      max_renewals: input.max_renewals ?? type.max_renewals ?? 0,
+      max_renewals: maxRenewals,
       items,
     });
     return { prescription, alerts };
+  }
+
+  /** Renueva una receta respetando el máximo definido para su tipo. */
+  async renew(id: string): Promise<Result<{ prescription: PrescriptionDetail | null }>> {
+    const normalized = (id || '').trim();
+    if (!UUID_REGEX.test(normalized)) return { prescription: null, error: 'ID de receta inválido' };
+
+    const current = await this.repository.findById(normalized);
+    if (!current) return { prescription: null, error: 'Receta no encontrada' };
+
+    const type = current.prescription_type_id
+      ? await this.prescriptionTypeRepository.findById(current.prescription_type_id)
+      : null;
+    if (!type || !type.is_active) {
+      return { prescription: null, error: 'Tipo de receta no encontrado o inactivo' };
+    }
+    if (current.max_renewals <= 0) {
+      return { prescription: null, error: 'Esta receta no permite renovaciones' };
+    }
+    if (current.renewal_count >= current.max_renewals) {
+      return { prescription: null, error: `Límite de renovaciones alcanzado (${current.max_renewals})` };
+    }
+
+    const prescription = await this.repository.renew(normalized);
+    if (!prescription) return { prescription: null, error: 'No se pudo renovar la receta' };
+    return { prescription };
   }
 }

@@ -73,3 +73,29 @@ export async function createPrescriptionController(req: AuthenticatedRequest, re
     res.status(500).json({ error: error.message });
   }
 }
+
+export async function renewPrescriptionController(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const service: PrescriptionService = req.app.locals.prescriptionService;
+  try {
+    const result = await service.renew(req.params.id);
+    if (result.error || !result.prescription) {
+      const error = result.error || 'No se pudo renovar la receta';
+      const status = /inválido/i.test(error) ? 400 : /límite|no permite/i.test(error) ? 409 : 404;
+      res.status(status).json({ error });
+      return;
+    }
+    await recordAudit(req, {
+      action: 'RENEW',
+      tableName: 'prescriptions',
+      recordId: result.prescription.id,
+      newValues: {
+        renewal_count: result.prescription.renewal_count,
+        max_renewals: result.prescription.max_renewals,
+        prescription_number: result.prescription.prescription_number,
+      },
+    });
+    res.json({ success: true, data: result.prescription });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}

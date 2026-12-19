@@ -1,5 +1,5 @@
 import {
-  CreatePrescriptionInput,
+  CreatePrescriptionRecordInput,
   PrescriptionDetail,
   PrescriptionFilters,
   PrescriptionListResult,
@@ -8,5 +8,7 @@ import {
 export interface IPrescriptionRepository {
   list(filters?: PrescriptionFilters): Promise<PrescriptionListResult>;
   findById(id: string): Promise<PrescriptionDetail | null>;
-  create(input: CreatePrescriptionInput & { items: Array<any> }): Promise<PrescriptionDetail>;
+  create(input: CreatePrescriptionRecordInput): Promise<PrescriptionDetail>;
+  /** Incrementa `renewal_count` sólo si aún no se alcanzó `max_renewals`. */
+  renew(id: string): Promise<PrescriptionDetail | null>;
 }

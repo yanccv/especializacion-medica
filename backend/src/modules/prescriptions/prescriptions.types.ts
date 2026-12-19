@@ -71,3 +71,18 @@ export interface CreatePrescriptionInput {
   max_renewals?: number;
   items: PrescriptionItemInput[];
 }
+
+/** Item tal como se persiste: incluye el snapshot del medicamento. */
+export type PrescriptionItemRecordInput = PrescriptionItemInput & {
+  medication_name: string;
+  dcn: string | null;
+};
+
+/**
+ * Entrada del repositorio. `prescription_number_series` es interna: la API no
+ * permite elegir la serie; la deriva el servicio desde el tipo de receta.
+ */
+export interface CreatePrescriptionRecordInput extends CreatePrescriptionInput {
+  items: PrescriptionItemRecordInput[];
+  prescription_number_series?: 'E' | 'P' | null;
+}

@@ -39,6 +39,12 @@
 - Frontend: build Vite OK, contenedor `frontend-medical` recreado y sirviendo la nueva pantalla “Catálogo de medicamentos” en Configuración (alta, edición, baja con `<dialog>` nativo, filtros y tabla responsive). `tsc` dirigido sin errores en los archivos nuevos (el repo conserva errores preexistentes por `tsconfig.node.json` sin `composite`).
 - PostgreSQL restaurado tras la suite de integración; migraciones `001`–`012` aplicadas (semillas de especialidades, Traumatología, CIE-10, tipos de receta y medicamentos); `/health` OK y login admin `admin@medical-vital.ve` / `Test1234!` funcionando.
 
+### Verificación de entorno (2026-12-19 — Task 3.5)
+- Suite completa en `backend-medical`: **282/282 pruebas, 22 suites** (`RUN_DB_TESTS=true`), `tsc --noEmit` y `npm run lint -- --quiet` en cero.
+- Migración `013_controlled_prescription_numbering.sql` aplicada; contenedor `backend-medical` recreado con la nueva API.
+- E2E con token admin: dos recetas psicotrópicas → `RX-P-2026-000001` y `RX-P-2026-000002`; medicamento controlado en receta común → `400`; medicamento común en receta controlada → `400`; renovación autorizada → `200` con `renewal_count=1`; segunda renovación → `409` “Límite de renovaciones alcanzado”. Auditoría `CREATE`×2, `RENEW`×1 y `DEACTIVATE`×1 confirmada en `audit_logs`.
+- Datos de prueba eliminados y serie reiniciada; BD consultorio limpia (0 pacientes, 0 recetas, 0 filas de serie) con `max_renewals` de los tipos restaurado a 0.
+
 ### Verificación de entorno (2026-12-19 — UI de pacientes)
 - Frontend: `npx vitest run` → 1 archivo / 6 pruebas en verde; `npm run build` OK; `npm ci` dentro de la imagen Docker OK; contenedor `frontend-medical` recreado, `healthy` y sirviendo `assets/index-ORhnA3K4.js` con `patient-form-title`, `Nuevo paciente`, `Editar paciente` y CSS con `:user-invalid`.
 - `tsc --noEmit` dirigido sin errores en los archivos tocados; el repo conserva errores preexistentes en archivos no relacionados (`appointments`, `invoices`, `patient-portal`, `notifications.service`, `users.service`, `api.ts`, `AuditLogsPage`).
@@ -81,7 +87,7 @@
 - Task 3.2: complete (2026-12-18 — módulo backend `backend/src/modules/prescription-types/` por capas (solo lectura, catálogo sembrado por migración 011): `GET /prescription-types`, `/prescription-types/code/:code`, `/prescription-types/:id` (permisos `prescriptions:read|users:read`). Expone `COMMON/NARCOTIC/PSYCHOTROPIC` con `requires_special_form` y `max_renewals` para la emisión de recetas de Fase 3. 7 pruebas TDD nuevas; suite 255/255, 19 suites)
 - Task 3.3: complete (2026-12-18 — módulo backend `backend/src/modules/prescriptions/` por capas: emisión de receta con items (medicamento, dosis, vía, frecuencia, duración, cantidad). Snapshot de `medication_name/dcn` desde catálogo; valida tipo de receta activo y medicamento activo. Endpoints `POST/GET /api/v1/prescriptions`, `GET /api/v1/prescriptions/:id` (filtros `patient_id`, `consultation_id`; permisos `prescriptions:read|write`). Auditoría `CREATE` en `prescriptions`. 8 pruebas TDD nuevas; suite 263/263, 20 suites)
 - Task 3.4: complete (2026-12-19 — `prescriptions.alerts.ts` con detección de alergias por DCN/nombre comercial (insensible a acentos y mayúsculas) y reglas básicas de interacción (AINE+ARA II, benzodiazepinas). Integrado en `PrescriptionService.create`: alergia confirmada bloquea la emisión (`400` con `alerts` `contraindicated`); interacciones se devuelven como `warning` en la respuesta `201` y se registran en auditoría. 10 pruebas TDD nuevas/actualizadas; suite 273/273, 21 suites)
-- Task 3.5: pending (Recetas controladas con numeración especial)
+- Task 3.5: complete (2026-12-19 — numeración controlada consecutiva por año y serie (`RX-E-AAAA-000001` estupefacientes, `RX-P-AAAA-000001` psicotrópicos) reservada dentro de la transacción de creación para no dejar huecos; migración `013_controlled_prescription_numbering.sql`. El servicio deriva la serie del tipo, exige medicamento controlado en recetas especiales y lo prohíbe en recetas comunes; limita `max_renewals` al configurado por tipo y agrega `POST /prescriptions/:id/renew` con bloqueo atómico y auditoría `RENEW`. 9 pruebas TDD nuevas; suite 282/282, 22 suites)
 - Task 3.6: pending (Envío de receta por correo y WhatsApp)
 - Task 3.7: pending (Historial de medicación por paciente)
 

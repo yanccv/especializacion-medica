@@ -5,8 +5,9 @@
 
 import { Pool } from 'pg';
 import { IPrescriptionRepository } from './prescriptions.repository.interface';
+import { formatControlledPrescriptionNumber } from './prescriptions.numbering';
 import {
-  CreatePrescriptionInput,
+  CreatePrescriptionRecordInput,
   Prescription,
   PrescriptionDetail,
   PrescriptionFilters,
@@ -56,21 +57,41 @@ export class PrescriptionRepository implements IPrescriptionRepository {
     return { ...this.mapRow(result.rows[0]), items: items.rows.map((r) => this.mapItem(r)) };
   }
 
-  async create(input: CreatePrescriptionInput & { items: Array<any> }): Promise<PrescriptionDetail> {
+  async create(input: CreatePrescriptionRecordInput): Promise<PrescriptionDetail> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+
+      // La serie se reserva durante la transacción: si falla el INSERT de la
+      // receta, el ROLLBACK devuelve el consecutivo y no se genera un hueco.
+      let prescriptionNumber: string | null = null;
+      const series = input.prescription_number_series;
+      if (series) {
+        const counter = await client.query(
+          `INSERT INTO prescription_number_series (series_code, year, last_number)
+           VALUES ($1, EXTRACT(YEAR FROM CURRENT_DATE)::int, 1)
+           ON CONFLICT (series_code, year) DO UPDATE
+             SET last_number = prescription_number_series.last_number + 1,
+                 updated_at = NOW()
+           RETURNING year, last_number`,
+          [series]
+        );
+        const { year, last_number } = counter.rows[0];
+        prescriptionNumber = formatControlledPrescriptionNumber(series, year, last_number);
+      }
+
       const rx = await client.query(
         `INSERT INTO prescriptions (
           consultation_id, patient_id, doctor_id, prescription_type_id,
-          diagnosis_summary, instructions, valid_until, max_renewals
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+          prescription_number, diagnosis_summary, instructions, valid_until, max_renewals
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
         RETURNING ${COLS}`,
         [
           input.consultation_id || null,
           input.patient_id,
           input.doctor_id,
           input.prescription_type_id,
+          prescriptionNumber,
           input.diagnosis_summary ?? null,
           input.instructions ?? null,
           input.valid_until ?? null,
@@ -110,6 +131,20 @@ export class PrescriptionRepository implements IPrescriptionRepository {
     } finally {
       client.release();
     }
+  }
+
+  async renew(id: string): Promise<PrescriptionDetail | null> {
+    // La condición en el UPDATE evita renovaciones concurrentes por encima
+    // del límite, incluso si dos peticiones pasaron la validación del servicio.
+    const updated = await this.pool.query(
+      `UPDATE prescriptions
+          SET renewal_count = renewal_count + 1, updated_at = NOW()
+        WHERE id = $1 AND renewal_count < max_renewals
+        RETURNING id`,
+      [id]
+    );
+    if (!updated.rows[0]) return null;
+    return this.findById(id);
   }
 
   private mapRow(row: any): Prescription {
