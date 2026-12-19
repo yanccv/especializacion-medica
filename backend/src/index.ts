@@ -33,6 +33,10 @@ import { Icd10Service } from './modules/icd10/icd10.service';
 import medicationsRoutes from './modules/medications/medications.routes';
 import { MedicationRepository } from './modules/medications/medications.repository';
 import { MedicationService } from './modules/medications/medications.service';
+
+import prescriptionTypesRoutes from './modules/prescription-types/prescription-types.routes';
+import { PrescriptionTypeRepository } from './modules/prescription-types/prescription-types.repository';
+import { PrescriptionTypeService } from './modules/prescription-types/prescription-types.service';
 import patientRoutes from './modules/patients/patients.routes';
 import { PatientRepository } from './modules/patients/patients.repository';
 import { PatientService } from './modules/patients/patients.service';
@@ -150,6 +154,11 @@ const medicationRepository = new MedicationRepository(pool);
 const medicationService = new MedicationService(medicationRepository);
 app.locals.medicationService = medicationService;
 
+// --- Inyección de dependencias: Módulo Prescription Types ---
+const prescriptionTypeRepository = new PrescriptionTypeRepository(pool);
+const prescriptionTypeService = new PrescriptionTypeService(prescriptionTypeRepository);
+app.locals.prescriptionTypeService = prescriptionTypeService;
+
 // --- Inyección de dependencias: Módulo Notifications ---
 // Principio DIP: El servicio depende de la interfaz INotificationRepository,
 // no de la implementación concreta NotificationRepository.
@@ -226,6 +235,9 @@ app.use('/api/v1/icd10', icd10Routes);
 
 // Rutas de medicamentos
 app.use('/api/v1/medications', medicationsRoutes);
+
+// Rutas de tipos de receta
+app.use('/api/v1/prescription-types', prescriptionTypesRoutes);
 
 // Montar rutas de pacientes
 app.use('/api/v1/patients', patientRoutes);

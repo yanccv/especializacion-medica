@@ -230,7 +230,7 @@ medical-system/
 | Tarea | Feature | Estado |
 |-------|---------|--------|
 | 3.1 | Catálogo de medicamentos (DCN, registro MPPS) | ✅ Hecho |
-| 3.2 | Tipos de receta (común, estupefaciente, psicotrópico) | ⏳ Pendiente |
+| 3.2 | Tipos de receta (común, estupefaciente, psicotrópico) | ✅ Hecho |
 | 3.3 | Emisión de receta con items | ⏳ Pendiente |
 | 3.4 | Validación de alergias e interacciones | ⏳ Pendiente |
 | 3.5 | Recetas controladas con numeración especial | ⏳ Pendiente |

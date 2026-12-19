@@ -73,7 +73,7 @@
 ## Fase 3 — Recetas Digitales
 
 - Task 3.1: complete (2026-12-18 — catálogo de medicamentos `medications` (DCN, marca, concentración, forma farmacéutica, registro MPPS, controlado/esquema) con módulo backend por capas `backend/src/modules/medications/` y endpoints `GET /medications`, `GET /medications/:id`, `POST /medications`, `PUT /medications/:id`, `DELETE /medications/:id` (borrado lógico con auditoría; permisos `prescriptions:read|write` o `clinic_config:write`); migración `012_seed_medications.sql` con 14 medicamentos base (12 comunes + 2 psicotrópicos). Frontend: `medications.service.ts` y `MedicationsManager` en Configuración (alta, edición, baja con confirmación nativa, filtros y tabla responsive). 10 pruebas TDD nuevas; suite 248/248, 18 suites)
-- Task 3.2: pending (Tipos de receta `prescription_types`)
+- Task 3.2: complete (2026-12-18 — módulo backend `backend/src/modules/prescription-types/` por capas (solo lectura, catálogo sembrado por migración 011): `GET /prescription-types`, `/prescription-types/code/:code`, `/prescription-types/:id` (permisos `prescriptions:read|users:read`). Expone `COMMON/NARCOTIC/PSYCHOTROPIC` con `requires_special_form` y `max_renewals` para la emisión de recetas de Fase 3. 7 pruebas TDD nuevas; suite 255/255, 19 suites)
 - Task 3.3: pending (Emisión de receta con items)
 - Task 3.4: pending (Validación de alergias e interacciones)
 - Task 3.5: pending (Recetas controladas con numeración especial)
