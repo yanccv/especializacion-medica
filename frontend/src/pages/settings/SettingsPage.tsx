@@ -191,7 +191,12 @@ export function SettingsPage() {
               </p>
               {selectedSpecialty && (
                 <p className="text-xs text-muted-foreground">
-                  Recetas permitidas: {(selectedSpecialty.config?.allowed_prescription_types || (selectedSpecialty.handles_controlled_substances ? ['COMMON','NARCOTIC','PSYCHOTROPIC'] : ['COMMON'])).map((t: string) => ({COMMON:'Común',NARCOTIC:'Estupefacientes',PSYCHOTROPIC:'Psicotrópicos'} as any)[t] || t).join(', ')}
+                  Recetas permitidas: {(
+                    ((selectedSpecialty.config?.allowed_prescription_types as string[] | undefined) ||
+                      (((selectedSpecialty.config as any)?.handles_controlled ?? (selectedSpecialty as any).handles_controlled_substances)
+                        ? ['COMMON', 'NARCOTIC', 'PSYCHOTROPIC']
+                        : ['COMMON']))
+                  ).map((t: string) => (({ COMMON: 'Común', NARCOTIC: 'Estupefacientes', PSYCHOTROPIC: 'Psicotrópicos' } as Record<string, string>)[t] || t)).join(', ')}
                 </p>
               )}
             </div>

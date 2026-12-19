@@ -314,7 +314,7 @@ export function TemplateEditor() {
                 </option>
               ))}
             </Select>
-            {selectedTemplate?.is_active && <Badge variant="success" size="sm">Activa</Badge>}
+            {selectedTemplate?.is_active && <Badge variant="success">Activa</Badge>}
           </div>
 
           <div className="space-y-2">
