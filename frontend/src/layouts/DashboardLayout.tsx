@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { Menu, X, User, Bell, Calendar, FileText, CreditCard, Settings, LogOut, Home, Users } from 'lucide-react';
+import { Menu, X, User, Bell, Calendar, FileText, CreditCard, Settings, LogOut, Home, Users, Stethoscope } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function DashboardLayout() {
@@ -9,6 +9,7 @@ export function DashboardLayout() {
   const navItems = [
     { name: 'Dashboard', href: '/dashboard', icon: <Home size={20} /> },
     { name: 'Pacientes', href: '/dashboard/patients', icon: <Users size={20} /> },
+    { name: 'Médicos', href: '/dashboard/doctors', icon: <Stethoscope size={20} /> },
     { name: 'Citas', href: '/dashboard/appointments', icon: <Calendar size={20} /> },
     { name: 'Consultas', href: '/dashboard/consultations', icon: <FileText size={20} /> },
     { name: 'Facturas', href: '/dashboard/invoices', icon: <CreditCard size={20} /> },

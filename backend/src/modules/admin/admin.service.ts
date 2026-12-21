@@ -27,6 +27,7 @@ import {
   RoleResult,
   RoleDetailResult,
 } from './admin.types';
+import { hashPassword } from '../auth/password.utils';
 
 export class AdminService {
   constructor(private readonly repository: IAdminRepository) {}
@@ -68,7 +69,8 @@ export class AdminService {
         return { user: null, error: 'Ya existe un usuario con esta cédula' };
       }
 
-      const user = await this.repository.createUser(input);
+      const password_hash = await hashPassword(input.password);
+      const user = await this.repository.createUser({ ...input, password: password_hash });
       return { user };
     } catch (error: any) {
       return { user: null, error: error.message };
