@@ -147,6 +147,19 @@ export class PrescriptionRepository implements IPrescriptionRepository {
     return this.findById(id);
   }
 
+  async markSent(id: string, channels: { email?: boolean; whatsapp?: boolean }): Promise<void> {
+    const sets: string[] = [];
+    const values: any[] = [];
+    if (channels.email) { values.push(true); sets.push(`sent_email = $${values.length}`); }
+    if (channels.whatsapp) { values.push(true); sets.push(`sent_whatsapp = $${values.length}`); }
+    if (sets.length === 0) return;
+    values.push(id);
+    await this.pool.query(
+      `UPDATE prescriptions SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${values.length}`,
+      values
+    );
+  }
+
   private mapRow(row: any): Prescription {
     return {
       id: row.id,

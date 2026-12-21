@@ -167,4 +167,10 @@ export class PrescriptionService {
     if (!prescription) return { prescription: null, error: 'No se pudo renovar la receta' };
     return { prescription };
   }
+
+  async markSent(id: string, channels: { email?: boolean; whatsapp?: boolean }): Promise<void> {
+    const normalized = (id || '').trim();
+    if (!UUID_REGEX.test(normalized)) return;
+    await this.repository.markSent(normalized, channels);
+  }
 }

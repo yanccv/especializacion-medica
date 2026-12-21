@@ -11,4 +11,6 @@ export interface IPrescriptionRepository {
   create(input: CreatePrescriptionRecordInput): Promise<PrescriptionDetail>;
   /** Incrementa `renewal_count` sólo si aún no se alcanzó `max_renewals`. */
   renew(id: string): Promise<PrescriptionDetail | null>;
+  /** Marca canales de envío realizados. */
+  markSent(id: string, channels: { email?: boolean; whatsapp?: boolean }): Promise<void>;
 }

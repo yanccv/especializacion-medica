@@ -82,7 +82,7 @@ describe('Recetas controladas (Task 3.5)', () => {
     } as any);
 
   beforeEach(() => {
-    repo = { list: jest.fn(), findById: jest.fn(), create: jest.fn(), renew: jest.fn() } as any;
+    repo = { list: jest.fn(), findById: jest.fn(), create: jest.fn(), renew: jest.fn(), markSent: jest.fn() } as any;
     medRepo = { list: jest.fn(), findById: jest.fn(), create: jest.fn(), update: jest.fn(), deactivate: jest.fn() };
     typeRepo = { list: jest.fn(), findById: jest.fn(), findByCode: jest.fn() };
     patientRepo = { findById: jest.fn().mockResolvedValue({ id: patientId, allergies: null } as any) };
