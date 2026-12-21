@@ -75,7 +75,7 @@ medical-system/
 │   │       ├── notifications/        # Notificaciones (WhatsApp Business, correo, SMS)
 │   │       └── audit/                # Auditoría de accesos a datos clínicos
 │   ├── .env.example                  # Plantilla de variables de entorno
-│   ├── Dockerfile                    # Imagen del backend (Node 20 Alpine)
+│   ├── Dockerfile                    # Imagen del backend (Node 26 Alpine, LTS)
 │   ├── .dockerignore
 │   ├── package.json
 │   └── tsconfig.json

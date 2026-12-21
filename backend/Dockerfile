@@ -1,8 +1,8 @@
 # ============================================================================
 # Dockerfile — Backend Medical-System
-# Node.js 20 Alpine con TypeScript (ts-node para desarrollo rápido)
+# Node.js 26 Alpine (LTS) con TypeScript (ts-node para desarrollo rápido)
 # ============================================================================
-FROM node:20-alpine
+FROM node:26-alpine
 
 # Metadatos
 LABEL maintainer="admin@medical-vital.ve"
