@@ -297,10 +297,10 @@ export class ConsultationRepository implements IConsultationRepository {
   ): Promise<Consultation | null> {
     const query = `
       UPDATE consultations
-      signed = TRUE,
-      signed_at = NOW(),
-      digital_signature_hash = $2,
-      updated_at = NOW()
+      SET signed = TRUE,
+          signed_at = NOW(),
+          digital_signature_hash = $2,
+          updated_at = NOW()
       WHERE id = $1
       RETURNING id, appointment_id, patient_id, doctor_id,
                 clinic_consultation_template_id, consultation_date,
