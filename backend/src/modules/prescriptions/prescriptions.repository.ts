@@ -160,6 +160,58 @@ export class PrescriptionRepository implements IPrescriptionRepository {
     );
   }
 
+  async listMedicationHistory(patientId: string, limit = 100, offset = 0): Promise<{ items: any[]; total: number }> {
+    const count = await this.pool.query(
+      `SELECT COUNT(*)::int AS total
+         FROM prescription_items i
+         INNER JOIN prescriptions p ON p.id = i.prescription_id
+        WHERE p.patient_id = $1`,
+      [patientId]
+    );
+    const result = await this.pool.query(
+      `SELECT
+          p.id AS prescription_id,
+          p.prescription_number,
+          p.issue_date,
+          p.doctor_id,
+          p.diagnosis_summary,
+          i.medication_id,
+          i.medication_name,
+          i.dcn,
+          i.dosage,
+          i.route,
+          i.frequency,
+          i.duration_days,
+          i.quantity,
+          i.instructions
+        FROM prescription_items i
+        INNER JOIN prescriptions p ON p.id = i.prescription_id
+       WHERE p.patient_id = $1
+       ORDER BY p.issue_date DESC, p.created_at DESC, i.created_at ASC
+       LIMIT $2 OFFSET $3`,
+      [patientId, limit, offset]
+    );
+    return {
+      items: result.rows.map((row) => ({
+        prescription_id: row.prescription_id,
+        prescription_number: row.prescription_number ?? null,
+        issue_date: row.issue_date,
+        doctor_id: row.doctor_id,
+        diagnosis_summary: row.diagnosis_summary ?? null,
+        medication_id: row.medication_id,
+        medication_name: row.medication_name,
+        dcn: row.dcn ?? null,
+        dosage: row.dosage,
+        route: row.route,
+        frequency: row.frequency,
+        duration_days: row.duration_days ?? null,
+        quantity: row.quantity ?? null,
+        instructions: row.instructions ?? null,
+      })),
+      total: count.rows[0]?.total ?? 0,
+    };
+  }
+
   private mapRow(row: any): Prescription {
     return {
       id: row.id,

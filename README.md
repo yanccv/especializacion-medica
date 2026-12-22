@@ -190,6 +190,7 @@ medical-system/
 | **Catálogo de medicamentos** | ✅ Hecho | Tabla `medications` con DCN, marca, concentración, forma farmacéutica, registro sanitario MPPS y flag de controlado/esquema. 14 medicamentos sembrados (migración `012`); API `/api/v1/medications` con búsqueda, filtro de controlados, paginación, alta, edición y baja lógica (`DELETE` con auditoría). Pantalla de administración en Configuración. |
 | **Recetas controladas** | ✅ Hecho | Numeración consecutiva anual por serie (`RX-E-AAAA-000001` / `RX-P-AAAA-000001`) asignada dentro de la transacción de emisión; el tipo controlado exige medicamentos controlados y la receta común los rechaza. Renovaciones hasta el máximo configurado vía `POST /api/v1/prescriptions/:id/renew`, con auditoría `RENEW`. |
 | **Envío de receta (PDF + enlace seguro)** | ✅ Hecho | PDF de receta (`GET /api/v1/prescriptions/:id/pdf`) y enlace público firmado con expiración de 7 días (`GET /api/v1/prescriptions/:id/secure-pdf?token=...`). Envío por correo con enlace seguro (`POST /:id/send-email`, MockEmailProvider + `notification_logs`) y registro de envío por WhatsApp con validación de consentimiento/destinatario (`POST /:id/send-whatsapp`, queda en cola `pending` hasta integrar proveedor). Marca `sent_email`/`sent_whatsapp`. |
+| **Historial de medicación por paciente** | ✅ Hecho | Endpoint `GET /api/v1/prescriptions/patient/:id/history` (paginado) que consolida medicamentos prescritos por paciente; visible en el detalle de paciente como “Historial de medicación”. |
 
 ---
 
@@ -237,7 +238,7 @@ medical-system/
 | 3.4 | Validación de alergias e interacciones | ✅ Hecho |
 | 3.5 | Recetas controladas con numeración especial | ✅ Hecho |
 | 3.6 | Envío de receta por correo y WhatsApp (PDF con enlace seguro) | ✅ Hecho |
-| 3.7 | Historial de medicación por paciente | ⏳ Pendiente |
+| 3.7 | Historial de medicación por paciente | ✅ Hecho |
 
 ### Fase 4 — Facturación Electrónica SENIAT (Semanas 23–26)
 

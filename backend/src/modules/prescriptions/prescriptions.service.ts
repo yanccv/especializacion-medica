@@ -173,4 +173,15 @@ export class PrescriptionService {
     if (!UUID_REGEX.test(normalized)) return;
     await this.repository.markSent(normalized, channels);
   }
+
+  async getMedicationHistory(patientId: string, opts: { limit?: number; offset?: number } = {}): Promise<Result<{ history: { patient_id: string; items: any[]; total: number } | null }>> {
+    const normalized = (patientId || '').trim();
+    if (!UUID_REGEX.test(normalized)) return { history: null, error: 'ID de paciente inválido' };
+    const limit = opts.limit ?? 100;
+    const offset = opts.offset ?? 0;
+    if (!Number.isInteger(limit) || limit < 0) return { history: null, error: 'El límite debe ser un entero positivo' };
+    if (!Number.isInteger(offset) || offset < 0) return { history: null, error: 'El offset debe ser un entero positivo' };
+    const { items, total } = await this.repository.listMedicationHistory(normalized, limit, offset);
+    return { history: { patient_id: normalized, items, total } };
+  }
 }

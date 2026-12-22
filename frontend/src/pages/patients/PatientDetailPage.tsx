@@ -1,25 +1,32 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { patientsService } from '@/services/patients.service';
+import { prescriptionsService, MedicationHistoryItem } from '@/services/prescriptions.service';
 import { Patient } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatCedula } from '@/lib/utils';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatCedula, formatDate } from '@/lib/utils';
 
 export function PatientDetailPage() {
   const { id } = useParams();
   const [patient, setPatient] = useState<Patient | null>(null);
+  const [history, setHistory] = useState<MedicationHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (id) loadPatient(id);
+    if (id) void loadPatient(id);
   }, [id]);
 
   async function loadPatient(id: string) {
     try {
       setLoading(true);
-      const response = await patientsService.getById(id);
+      const [response, medHistory] = await Promise.all([
+        patientsService.getById(id),
+        prescriptionsService.getMedicationHistory(id, { limit: 100 }).catch(() => ({ patient_id: id, items: [], total: 0 })),
+      ]);
       setPatient(response);
+      setHistory(medHistory.items || []);
     } catch (error: any) {
       console.error('Error cargando paciente:', error);
     } finally {
@@ -178,6 +185,47 @@ export function PatientDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Historial de medicación</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {history.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin medicación registrada.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Fecha</TableHead>
+                    <TableHead>Receta</TableHead>
+                    <TableHead>Medicamento</TableHead>
+                    <TableHead>Dosis / Vía / Frecuencia</TableHead>
+                    <TableHead>Duración</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {history.map((item, idx) => (
+                    <TableRow key={`${item.prescription_id}-${item.medication_id}-${idx}`}>
+                      <TableCell>{formatDate(item.issue_date)}</TableCell>
+                      <TableCell className="font-mono text-xs">{item.prescription_number || item.prescription_id.slice(0, 8)}</TableCell>
+                      <TableCell>
+                        <div className="font-medium">{item.medication_name}</div>
+                        {item.dcn && item.dcn !== item.medication_name && (
+                          <div className="text-xs text-muted-foreground">DCN: {item.dcn}</div>
+                        )}
+                      </TableCell>
+                      <TableCell>{item.dosage} · {item.route} · {item.frequency}</TableCell>
+                      <TableCell>{item.duration_days ? `${item.duration_days} día(s)` : '-'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

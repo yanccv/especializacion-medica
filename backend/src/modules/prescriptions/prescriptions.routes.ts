@@ -13,6 +13,7 @@ import {
   renewPrescriptionController,
   sendPrescriptionEmailController,
   sendPrescriptionWhatsAppController,
+  getPatientMedicationHistoryController,
 } from './prescriptions.controller';
 import { authenticateMiddleware, authorizeAnyMiddleware } from '../auth/auth.controller';
 
@@ -24,6 +25,7 @@ const WRITE_PERMS = ['prescriptions:write'];
 router.get('/:id/secure-pdf', getPrescriptionSecurePdfController);
 
 router.get('/', authenticateMiddleware, authorizeAnyMiddleware(READ_PERMS), listPrescriptionsController);
+router.get('/patient/:id/history', authenticateMiddleware, authorizeAnyMiddleware(READ_PERMS), getPatientMedicationHistoryController);
 router.get('/:id/pdf', authenticateMiddleware, authorizeAnyMiddleware(READ_PERMS), getPrescriptionPdfController);
 router.get('/:id', authenticateMiddleware, authorizeAnyMiddleware(READ_PERMS), getPrescriptionByIdController);
 router.post('/', authenticateMiddleware, authorizeAnyMiddleware(WRITE_PERMS), createPrescriptionController);

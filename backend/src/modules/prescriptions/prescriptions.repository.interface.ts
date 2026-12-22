@@ -1,5 +1,6 @@
 import {
   CreatePrescriptionRecordInput,
+  MedicationHistoryItem,
   PrescriptionDetail,
   PrescriptionFilters,
   PrescriptionListResult,
@@ -13,4 +14,6 @@ export interface IPrescriptionRepository {
   renew(id: string): Promise<PrescriptionDetail | null>;
   /** Marca canales de envío realizados. */
   markSent(id: string, channels: { email?: boolean; whatsapp?: boolean }): Promise<void>;
+  /** Historial de medicación emitida para un paciente. */
+  listMedicationHistory(patientId: string, limit?: number, offset?: number): Promise<{ items: MedicationHistoryItem[]; total: number }>;
 }

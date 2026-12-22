@@ -60,6 +60,29 @@ export interface PrescriptionListResult {
   total: number;
 }
 
+export interface MedicationHistoryItem {
+  prescription_id: string;
+  prescription_number: string | null;
+  issue_date: Date;
+  doctor_id: string;
+  diagnosis_summary: string | null;
+  medication_id: string;
+  medication_name: string;
+  dcn: string | null;
+  dosage: string;
+  route: string;
+  frequency: string;
+  duration_days: number | null;
+  quantity: number | null;
+  instructions: string | null;
+}
+
+export interface MedicationHistoryResult {
+  patient_id: string;
+  items: MedicationHistoryItem[];
+  total: number;
+}
+
 export interface CreatePrescriptionInput {
   consultation_id?: string | null;
   patient_id: string;

@@ -48,6 +48,20 @@ export async function getPrescriptionByIdController(req: AuthenticatedRequest, r
   res.json({ success: true, data: result.prescription });
 }
 
+export async function getPatientMedicationHistoryController(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const service: PrescriptionService = req.app.locals.prescriptionService;
+  const result = await service.getMedicationHistory(req.params.id, {
+    limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined,
+    offset: req.query.offset ? parseInt(req.query.offset as string, 10) : undefined,
+  });
+  if (result.error) {
+    const status = /inválido/i.test(result.error) ? 400 : 500;
+    res.status(status).json({ error: result.error });
+    return;
+  }
+  res.json({ success: true, data: result.history });
+}
+
 export async function createPrescriptionController(req: AuthenticatedRequest, res: Response): Promise<void> {
   const service: PrescriptionService = req.app.locals.prescriptionService;
   try {

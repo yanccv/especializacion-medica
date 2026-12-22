@@ -42,7 +42,7 @@ describe('PrescriptionService', () => {
   };
 
   beforeEach(() => {
-    repo = { list: jest.fn(), findById: jest.fn(), create: jest.fn(), renew: jest.fn(), markSent: jest.fn() };
+    repo = { list: jest.fn(), findById: jest.fn(), create: jest.fn(), renew: jest.fn(), markSent: jest.fn(), listMedicationHistory: jest.fn() };
     medRepo = { list: jest.fn(), findById: jest.fn(), create: jest.fn(), update: jest.fn(), deactivate: jest.fn() };
     typeRepo = { list: jest.fn(), findById: jest.fn(), findByCode: jest.fn() };
     patientRepo = { findById: jest.fn().mockResolvedValue({ id: patientId, allergies: null } as any) };
@@ -192,5 +192,39 @@ describe('PrescriptionService', () => {
 
     expect(result.error).toMatch(/paciente/i);
     expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('devuelve historial de medicación por paciente', async () => {
+    repo.listMedicationHistory.mockResolvedValue({
+      items: [{
+        prescription_id: sample.id,
+        prescription_number: 'RX-1',
+        issue_date: sample.issue_date,
+        doctor_id: doctorId,
+        diagnosis_summary: 'Cefalea',
+        medication_id: medId,
+        medication_name: 'Ibuprofeno',
+        dcn: 'Ibuprofeno',
+        dosage: '1 cápsula',
+        route: 'oral',
+        frequency: 'c/8h',
+        duration_days: 5,
+        quantity: 15,
+        instructions: null,
+      }],
+      total: 1,
+    });
+
+    const result = await service.getMedicationHistory(patientId, { limit: 20, offset: 0 });
+
+    expect(result.error).toBeUndefined();
+    expect(repo.listMedicationHistory).toHaveBeenCalledWith(patientId, 20, 0);
+    expect(result.history?.total).toBe(1);
+    expect(result.history?.items[0].medication_name).toBe('Ibuprofeno');
+  });
+
+  it('rechaza historial con patient_id inválido', async () => {
+    const result = await service.getMedicationHistory('bad-id', {});
+    expect(result.error).toMatch(/inválido/i);
   });
 });
