@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
+import { ModalActions, modalButtonClass } from '@/components/ui/modal';
 import { useAuth } from '@/hooks/useAuth';
 import { appointmentsService } from '@/services/appointments.service';
 import { patientsService } from '@/services/patients.service';
@@ -75,11 +76,21 @@ export function AppointmentFormDialog({ open, onClose, onSaved }: Props) {
       }
 
       if (usersRes.status === 'fulfilled') {
-        const active = usersRes.value.users.filter((u) => u.is_active !== false);
-        setDoctors(active);
+        const medicos = usersRes.value.users.filter(
+          (u) => u.is_active !== false && u.role_name === 'medico_titular'
+        );
+        setDoctors(medicos);
+        setForm((current) => {
+          const currentIsValid = medicos.some((d) => d.id === current.doctor_id);
+          if (currentIsValid) return current;
+          const self = user && medicos.some((d) => d.id === user.id) ? user.id : '';
+          const fallback = self || (medicos.length === 1 ? medicos[0].id : '');
+          return { ...current, doctor_id: fallback };
+        });
       } else {
-        // Fallback: solo el usuario actual
-        setDoctors(user ? [user] : []);
+        // Fallback: solo el usuario actual si es médico titular
+        const fallback = user && user.role_name === 'medico_titular' ? [user] : [];
+        setDoctors(fallback);
       }
     } finally {
       setLoadingOptions(false);
@@ -169,9 +180,10 @@ export function AppointmentFormDialog({ open, onClose, onSaved }: Props) {
               required
               value={form.doctor_id}
               onChange={(e) => update('doctor_id', e.target.value)}
+              disabled={loadingOptions}
             >
-              <option value="">Seleccione un médico</option>
-              {(doctors.length ? doctors : (user ? [user] : [])).map((d) => (
+              <option value="">{loadingOptions ? 'Cargando médicos...' : (doctors.length ? 'Seleccione un médico' : 'No hay médicos titulares activos')}</option>
+              {doctors.map((d) => (
                 <option key={d.id} value={d.id}>{d.full_name || d.email}</option>
               ))}
             </Select>
@@ -260,14 +272,14 @@ export function AppointmentFormDialog({ open, onClose, onSaved }: Props) {
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" className="min-h-12" onClick={onClose} disabled={saving}>
+        <ModalActions>
+          <Button type="button" variant="outline" className={modalButtonClass} onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
-          <Button type="submit" className="min-h-12" disabled={saving}>
+          <Button type="submit" className={modalButtonClass} disabled={saving}>
             {saving ? 'Guardando...' : 'Registrar cita'}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </dialog>
   );

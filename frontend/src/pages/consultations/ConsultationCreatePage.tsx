@@ -13,6 +13,7 @@ import {
 import { Patient } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ModalActions, modalButtonClass } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -505,14 +506,14 @@ export function ConsultationCreatePage() {
           </CardContent>
         </Card>
 
-        <div className="flex gap-3 justify-end">
-          <Button type="button" variant="outline" onClick={() => navigate('/dashboard/consultations')}>
+        <ModalActions>
+          <Button type="button" variant="outline" className={modalButtonClass} onClick={() => navigate('/dashboard/consultations')} disabled={saving}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" className={modalButtonClass} disabled={saving}>
             {saving ? 'Guardando...' : 'Guardar consulta'}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </div>
   );

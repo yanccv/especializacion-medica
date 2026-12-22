@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
+import { ModalActions, modalButtonClass } from '@/components/ui/modal';
 import { usersService } from '@/services/users.service';
 import { User } from '@/types';
 import { DoctorFormValues, emptyDoctorForm, toDoctorFormValues, toDoctorPayload, validateDoctorForm } from './doctors.form';
@@ -144,10 +145,10 @@ export function DoctorFormDialog({ open, doctor, roles, onClose, onSaved }: Prop
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" className="min-h-12" onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button type="submit" className="min-h-12" disabled={saving}>{saving ? 'Guardando...' : (isEdit ? 'Guardar cambios' : 'Registrar médico')}</Button>
-        </div>
+        <ModalActions>
+          <Button type="button" variant="outline" className={modalButtonClass} onClick={onClose} disabled={saving}>Cancelar</Button>
+          <Button type="submit" className={modalButtonClass} disabled={saving}>{saving ? 'Guardando...' : (isEdit ? 'Guardar cambios' : 'Registrar médico')}</Button>
+        </ModalActions>
       </form>
     </dialog>
   );

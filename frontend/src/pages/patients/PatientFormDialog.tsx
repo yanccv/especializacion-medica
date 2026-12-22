@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
+import { ModalActions, modalButtonClass } from '@/components/ui/modal';
 import { Patient, PatientInput } from '@/types';
 import { patientsService } from '@/services/patients.service';
 import {
@@ -359,14 +360,14 @@ export function PatientFormDialog({ open, patient, onClose, onSaved }: PatientFo
           </label>
         </fieldset>
 
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => dialogRef.current?.close()}>
+        <ModalActions>
+          <Button type="button" variant="outline" className={modalButtonClass} onClick={() => dialogRef.current?.close()} disabled={saving}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" className={modalButtonClass} disabled={saving}>
             {saving ? 'Guardando…' : 'Guardar paciente'}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </dialog>
   );

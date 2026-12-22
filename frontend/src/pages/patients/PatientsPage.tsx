@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Search, Plus, Edit, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/toast';
+import { ModalActions, modalButtonClass } from '@/components/ui/modal';
 import { PatientFormDialog } from './PatientFormDialog';
 
 export function PatientsPage() {
@@ -218,9 +219,11 @@ export function PatientsPage() {
         <p className="mt-2 text-sm text-muted-foreground">
           Se desactivará a {pendingDelete?.full_name}. El paciente dejará de aparecer en los listados activos.
         </p>
-        <form method="dialog" className="mt-6 flex justify-end gap-3">
-          <Button type="submit" value="cancel" variant="outline" autoFocus>Cancelar</Button>
-          <Button type="submit" value="confirm" variant="destructive">Desactivar</Button>
+        <form method="dialog">
+          <ModalActions className="mt-6 border-t-0 pt-0">
+            <Button type="submit" value="cancel" variant="outline" className={modalButtonClass} autoFocus>Cancelar</Button>
+            <Button type="submit" value="confirm" variant="destructive" className={modalButtonClass}>Desactivar</Button>
+          </ModalActions>
         </form>
       </dialog>
     </div>
