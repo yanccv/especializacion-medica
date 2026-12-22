@@ -9,6 +9,7 @@ import { Request, Response } from 'express';
 import { InvoiceService } from './invoices.service';
 import { generateInvoicePdf, InvoiceIssuerInfo } from './invoices.pdf';
 import { IInvoiceXmlService } from './invoices.xml.service';
+import { IInvoiceXmlSignatureService } from './invoices.xml-signature.service';
 import { config } from '../../config';
 import { recordAudit } from '../admin/audit.helper';
 
@@ -152,12 +153,45 @@ export async function getInvoicePdfController(
  * GET /api/v1/invoices/:id/xml
  * Generar el XML referencial SENIAT de una factura
  */
+async function buildInvoiceXmlForRequest(req: AuthenticatedRequest, invoice: any): Promise<string> {
+  const xmlService: IInvoiceXmlService = req.app.locals.invoiceXmlService;
+  let issuer: any | undefined;
+  const clinicService = req.app.locals.clinicService;
+  if (clinicService?.getActiveConfig) {
+    try {
+      const clinic = await clinicService.getActiveConfig();
+      if (clinic?.config) {
+        issuer = {
+          name: clinic.config.name,
+          rif: clinic.config.rif,
+          address: [clinic.config.address, clinic.config.city, clinic.config.state]
+            .filter(Boolean)
+            .join(', '),
+          phone: clinic.config.phone,
+          establishment_code: clinic.config.establishment_code,
+          point_of_sale: clinic.config.point_of_sale,
+        };
+      }
+    } catch {
+      issuer = undefined;
+    }
+  }
+
+  const xmlResult = xmlService.generate(invoice, issuer, {
+    establishmentCode: config.seniatEstablishmentCode,
+    pointOfSale: config.seniatPointOfSale,
+  });
+  if (xmlResult.error || !xmlResult.xml) {
+    throw new Error(xmlResult.error || 'No se pudo generar el XML');
+  }
+  return xmlResult.xml;
+}
+
 export async function getInvoiceXmlController(
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> {
   const invoiceService: InvoiceService = req.app.locals.invoiceService;
-  const xmlService: IInvoiceXmlService = req.app.locals.invoiceXmlService;
   const { id } = req.params;
 
   if (!id) {
@@ -172,46 +206,59 @@ export async function getInvoiceXmlController(
       return;
     }
 
-    let issuer: any | undefined;
-    const clinicService = req.app.locals.clinicService;
-    if (clinicService?.getActiveConfig) {
-      try {
-        const clinic = await clinicService.getActiveConfig();
-        if (clinic?.config) {
-          issuer = {
-            name: clinic.config.name,
-            rif: clinic.config.rif,
-            address: [clinic.config.address, clinic.config.city, clinic.config.state]
-              .filter(Boolean)
-              .join(', '),
-            phone: clinic.config.phone,
-            establishment_code: clinic.config.establishment_code,
-            point_of_sale: clinic.config.point_of_sale,
-          };
-        }
-      } catch {
-        issuer = undefined;
-      }
-    }
-
-    const xmlResult = xmlService.generate(result.invoice, issuer, {
-      establishmentCode: config.seniatEstablishmentCode,
-      pointOfSale: config.seniatPointOfSale,
-    });
-    if (xmlResult.error || !xmlResult.xml) {
-      res.status(400).json({ error: xmlResult.error || 'No se pudo generar el XML' });
-      return;
-    }
-
+    const xml = await buildInvoiceXmlForRequest(req, result.invoice);
     const filename = `factura-${result.invoice.invoice_number.replace(
       /[^A-Za-z0-9_-]/g,
       '-'
     )}.xml`;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.status(200).send(xmlResult.xml);
+    res.status(200).send(xml);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(400).json({ error: error.message });
+  }
+}
+
+/**
+ * GET /api/v1/invoices/:id/xml-signed
+ * Generar y firmar digitalmente el XML de factura con el certificado del consultorio
+ */
+export async function getInvoiceSignedXmlController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const invoiceService: InvoiceService = req.app.locals.invoiceService;
+  const signatureService: IInvoiceXmlSignatureService = req.app.locals.invoiceXmlSignatureService;
+  const { id } = req.params;
+
+  if (!id) {
+    res.status(400).json({ error: 'ID de factura es requerido' });
+    return;
+  }
+
+  try {
+    const result = await invoiceService.getInvoiceById(id);
+    if (result.error || !result.invoice) {
+      res.status(404).json({ error: result.error || 'Factura no encontrada' });
+      return;
+    }
+
+    const xml = await buildInvoiceXmlForRequest(req, result.invoice);
+    const signed = signatureService.sign(xml);
+    if (signed.error || !signed.signedXml) {
+      res.status(400).json({ error: signed.error || 'No se pudo firmar el XML' });
+      return;
+    }
+
+    const filename = `factura-${result.invoice.invoice_number.replace(
+      /[^A-Za-z0-9_-]/g,
+      '-'
+    )}-firmada.xml`;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(signed.signedXml);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
   }
 }
 

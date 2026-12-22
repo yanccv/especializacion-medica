@@ -168,7 +168,7 @@ medical-system/
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, correlativo automático (`A-00000001`), PDF básico (`GET /invoices/:id/pdf`), autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Serie de facturación del consultorio** | ✅ Hecho | Tabla `invoice_series` con serie por defecto `A`, gestión vía `/api/v1/invoices/series` (GET/POST/PUT) y reserva transaccional del correlativo al crear facturas (sin colisiones con numeración heredada) |
-| **XML de factura electrónica (referencial SENIAT)** | ✅ Hecho | Constructor puro validado (`invoices.xml.ts`) + servicio `InvoiceXmlService`; descarga en `GET /api/v1/invoices/:id/xml` con emisor, receptor, ítems, totales, tipo de cambio, retención ISLR y autorización |
+| **XML de factura electrónica (referencial SENIAT)** | ✅ Hecho | Constructor puro validado (`invoices.xml.ts`) + servicio `InvoiceXmlService`; descarga en `GET /api/v1/invoices/:id/xml` con emisor, receptor, ítems, totales, tipo de cambio, retención ISLR y autorización; firma RSA-SHA256 con certificado del consultorio en `GET /api/v1/invoices/:id/xml-signed` |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
 | **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
@@ -248,7 +248,7 @@ medical-system/
 |-------|---------|--------|
 | 4.1 | Serie de facturación del consultorio | ✅ Hecho |
 | 4.2 | Generación de XML de factura venezolana | ✅ Hecho |
-| 4.3 | Firma digital del XML | ⏳ Pendiente |
+| 4.3 | Firma digital del XML | ✅ Hecho |
 | 4.4 | Envío al web service del SENIAT | ⏳ Pendiente |
 | 4.5 | Generación de PDF con código de control y QR | ⏳ Pendiente |
 | 4.6 | Cálculo de IVA configurable y retención ISLR | ⏳ Pendiente |

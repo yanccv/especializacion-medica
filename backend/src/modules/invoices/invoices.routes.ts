@@ -12,6 +12,7 @@ import {
   getInvoiceByNumberController,
   getInvoicePdfController,
   getInvoiceXmlController,
+  getInvoiceSignedXmlController,
   createInvoiceController,
   updateInvoiceController,
   annulInvoiceController,
@@ -72,6 +73,18 @@ router.get(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:read', 'users:read']),
   getInvoiceXmlController
+);
+
+/**
+ * @route   GET /api/v1/invoices/:id/xml-signed
+ * @desc    Generar y firmar digitalmente el XML con el certificado del consultorio
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/:id/xml-signed',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoiceSignedXmlController
 );
 
 /**
