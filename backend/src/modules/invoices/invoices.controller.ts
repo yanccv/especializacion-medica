@@ -8,6 +8,8 @@
 import { Request, Response } from 'express';
 import { InvoiceService } from './invoices.service';
 import { generateInvoicePdf, InvoiceIssuerInfo } from './invoices.pdf';
+import { IInvoiceXmlService } from './invoices.xml.service';
+import { config } from '../../config';
 import { recordAudit } from '../admin/audit.helper';
 
 export interface AuthenticatedRequest extends Request {
@@ -141,6 +143,73 @@ export async function getInvoicePdfController(
     res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
     res.setHeader('Content-Length', pdf.length);
     res.status(200).send(pdf);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * GET /api/v1/invoices/:id/xml
+ * Generar el XML referencial SENIAT de una factura
+ */
+export async function getInvoiceXmlController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const invoiceService: InvoiceService = req.app.locals.invoiceService;
+  const xmlService: IInvoiceXmlService = req.app.locals.invoiceXmlService;
+  const { id } = req.params;
+
+  if (!id) {
+    res.status(400).json({ error: 'ID de factura es requerido' });
+    return;
+  }
+
+  try {
+    const result = await invoiceService.getInvoiceById(id);
+    if (result.error || !result.invoice) {
+      res.status(404).json({ error: result.error || 'Factura no encontrada' });
+      return;
+    }
+
+    let issuer: any | undefined;
+    const clinicService = req.app.locals.clinicService;
+    if (clinicService?.getActiveConfig) {
+      try {
+        const clinic = await clinicService.getActiveConfig();
+        if (clinic?.config) {
+          issuer = {
+            name: clinic.config.name,
+            rif: clinic.config.rif,
+            address: [clinic.config.address, clinic.config.city, clinic.config.state]
+              .filter(Boolean)
+              .join(', '),
+            phone: clinic.config.phone,
+            establishment_code: clinic.config.establishment_code,
+            point_of_sale: clinic.config.point_of_sale,
+          };
+        }
+      } catch {
+        issuer = undefined;
+      }
+    }
+
+    const xmlResult = xmlService.generate(result.invoice, issuer, {
+      establishmentCode: config.seniatEstablishmentCode,
+      pointOfSale: config.seniatPointOfSale,
+    });
+    if (xmlResult.error || !xmlResult.xml) {
+      res.status(400).json({ error: xmlResult.error || 'No se pudo generar el XML' });
+      return;
+    }
+
+    const filename = `factura-${result.invoice.invoice_number.replace(
+      /[^A-Za-z0-9_-]/g,
+      '-'
+    )}.xml`;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(xmlResult.xml);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

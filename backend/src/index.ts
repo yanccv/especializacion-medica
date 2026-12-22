@@ -54,6 +54,7 @@ import invoiceRoutes from './modules/invoices/invoices.routes';
 import invoiceSeriesRoutes from './modules/invoices/invoice-series.routes';
 import { InvoiceRepository } from './modules/invoices/invoices.repository';
 import { InvoiceService } from './modules/invoices/invoices.service';
+import { InvoiceXmlService } from './modules/invoices/invoices.xml.service';
 import { InvoiceSeriesRepository } from './modules/invoices/invoice-series.repository';
 import { InvoiceSeriesService } from './modules/invoices/invoice-series.service';
 import notificationRoutes from './modules/notifications/notifications.routes';
@@ -138,6 +139,8 @@ app.locals.invoiceSeriesService = invoiceSeriesService;
 const invoiceRepository = new InvoiceRepository(pool);
 const invoiceService = new InvoiceService(invoiceRepository);
 app.locals.invoiceService = invoiceService;
+const invoiceXmlService = new InvoiceXmlService();
+app.locals.invoiceXmlService = invoiceXmlService;
 
 // --- Inyección de dependencias: Módulo Specialties (Task 2.1) ---
 // Principio DIP: el servicio depende de ISpecialtyRepository, no de la implementación concreta.

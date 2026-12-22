@@ -11,6 +11,7 @@ import {
   getInvoiceByIdController,
   getInvoiceByNumberController,
   getInvoicePdfController,
+  getInvoiceXmlController,
   createInvoiceController,
   updateInvoiceController,
   annulInvoiceController,
@@ -59,6 +60,18 @@ router.get(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:read', 'users:read']),
   getInvoicePdfController
+);
+
+/**
+ * @route   GET /api/v1/invoices/:id/xml
+ * @desc    Generar el XML de factura electrónica (referencial SENIAT)
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/:id/xml',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoiceXmlController
 );
 
 /**

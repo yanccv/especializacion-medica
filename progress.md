@@ -96,7 +96,7 @@
 ## Fase 4 — Facturación Electrónica SENIAT
 
 - Task 4.1: complete (2026-12-22 — serie de facturación del consultorio. Migración idempotente `015_seed_default_invoice_series.sql` siembra serie `A` por consultorio activo, sincroniza `last_number` con el mayor correlativo ya emitido y define FK `ON DELETE CASCADE`. Capas `invoice-series.{types,repository.interface,repository,service,controller,routes}.ts`: CRUD `/api/v1/invoices/series` (GET/POST/PUT) con auth/permisos y auditoría. `InvoicesRepository.create` reserva correlativo transaccionalmente desde la serie activa del consultorio del usuario (`FOR UPDATE`, `GREATEST` con facturas existentes) y guarda `series_id`. Suite backend completa 25/25 (298 pruebas), `tsc`/lint en cero; E2E API: listado, alta, duplicado 400, actualización, factura `A-00000002` vinculada a `series_id` y correlativo incrementado).
-- Task 4.2: pending (Generación de XML de factura venezolana)
+- Task 4.2: complete (2026-12-22 — generación de XML de factura venezolana referencial SENIAT. `invoices.xml.ts` constructor puro con escape de entidades/caracteres de control, fecha VET `-04:00`, serie/número, ítems, totales, tipo de cambio, retención ISLR y autorización opcional; `invoices.xml.service.ts` con validación controlada; endpoint `GET /api/v1/invoices/:id/xml` (`application/xml`, `Content-Disposition`) que enriquece con datos del consultorio activo y configuración SENIAT. TDD: 8 pruebas nuevas en `invoices.xml.test.ts`; suite backend completa 26/26 (306 pruebas), `tsc`/lint en cero; E2E XML bien formado validado con parser, escape verificado, 404 y 401).
 - Task 4.3: pending (Firma digital del XML)
 - Task 4.4: pending (Envío al web service del SENIAT)
 - Task 4.5: pending (Generación de PDF con código de control y QR)
