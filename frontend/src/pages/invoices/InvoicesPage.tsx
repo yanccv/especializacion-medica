@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { invoicesService } from '@/services/invoices.service';
 import { Invoice } from '@/types';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
@@ -107,9 +108,11 @@ export function InvoicesPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="outline">
-                      Ver detalle
-                    </Button>
+                    <Link to={`/dashboard/invoices/${invoice.id}`}>
+                      <Button size="sm" variant="outline">
+                        Ver detalle
+                      </Button>
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))
