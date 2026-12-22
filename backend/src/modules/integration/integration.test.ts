@@ -111,6 +111,7 @@ async function cleanBusinessData(): Promise<void> {
     'invoice_tax_lines',
     'invoice_items',
     'invoices',
+    'invoice_series',
     'consultation_diagnoses',
     'consultations',
     'clinic_consultation_templates',

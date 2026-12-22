@@ -118,15 +118,59 @@ export class InvoiceRepository implements IInvoiceRepository {
     try {
       await client.query('BEGIN');
 
+      // Reserva correlativo de la serie activa (Task 4.1). Si no hay serie,
+      // se usa el DEFAULT de la BD (secuencia A-########) para compatibilidad.
+      let seriesId: string | null = null;
+      let invoiceNumber: string | null = null;
+      const userRes = await client.query(
+        `SELECT clinic_config_id FROM users WHERE id = $1`,
+        [userId]
+      );
+      const clinicConfigId = userRes.rows[0]?.clinic_config_id ?? null;
+      const seriesRes = await client.query(
+        `SELECT id, series_code, last_number
+           FROM invoice_series
+          WHERE is_active = TRUE
+            AND ($1::uuid IS NULL OR clinic_config_id = $1::uuid OR clinic_config_id IS NULL)
+          ORDER BY (clinic_config_id = $1::uuid) DESC NULLS LAST, created_at ASC
+          LIMIT 1
+          FOR UPDATE`,
+        [clinicConfigId]
+      );
+      if (seriesRes.rows[0]) {
+        // Se considera también el mayor correlativo ya emitido con esta serie
+        // para evitar colisiones con facturas creadas antes de la serie o por
+        // otra serie activa con el mismo código.
+        const next = await client.query(
+          `UPDATE invoice_series s
+              SET last_number = LEAST(
+                    GREATEST(
+                      s.last_number + 1,
+                      COALESCE((
+                        SELECT MAX(NULLIF(regexp_replace(i.invoice_number, '\\D', '', 'g'), '')::BIGINT)
+                          FROM invoices i
+                         WHERE i.invoice_number LIKE s.series_code || '-%'
+                      ), 0) + 1
+                    ),
+                    2147483647
+                  )
+            WHERE s.id = $1 AND s.is_active = TRUE
+          RETURNING id, series_code, last_number`,
+          [seriesRes.rows[0].id]
+        );
+        seriesId = next.rows[0].id;
+        invoiceNumber = `${next.rows[0].series_code}-${String(next.rows[0].last_number).padStart(8, '0')}`;
+      }
+
       // Insertar factura
       const invoiceQuery = `
         INSERT INTO invoices (
-          patient_id, user_id, rif_issuer, rif_customer,
+          invoice_number, series_id, patient_id, user_id, rif_issuer, rif_customer,
           customer_name, customer_address, due_date,
           subtotal, tax_rate, tax_amount, retention_amount, total,
           currency, payment_method, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        VALUES (COALESCE($1, ('A-' || lpad(nextval('invoice_number_seq')::text, 8, '0'))), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
         RETURNING id, invoice_number, series_id, appointment_id, consultation_id,
                   patient_id, user_id, rif_issuer, rif_customer, customer_name,
                   customer_address, issue_date, due_date, subtotal, tax_rate,
@@ -136,6 +180,8 @@ export class InvoiceRepository implements IInvoiceRepository {
                   qr_data, annulled_at, annulled_reason, created_at, updated_at
       `;
       const invoiceValues = [
+        invoiceNumber,
+        seriesId,
         input.patient_id,
         userId,
         clinicRif,

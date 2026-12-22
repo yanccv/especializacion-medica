@@ -167,6 +167,7 @@ medical-system/
 | **Agenda de citas** | ✅ Hecho | Tabla `appointments` con validación de solapamiento, confirmar/cancelar/completar, zona horaria UTC-4, moneda configurable |
 | **Consulta clínica básica** | ✅ Hecho | Tabla `consultations` con signos vitales, diagnósticos CIE-10, firma digital, reposo médico, plantillas personalizadas |
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, correlativo automático (`A-00000001`), PDF básico (`GET /invoices/:id/pdf`), autorización SENIAT, registro de pagos, monedas VES/USD/COP |
+| **Serie de facturación del consultorio** | ✅ Hecho | Tabla `invoice_series` con serie por defecto `A`, gestión vía `/api/v1/invoices/series` (GET/POST/PUT) y reserva transaccional del correlativo al crear facturas (sin colisiones con numeración heredada) |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
 | **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
@@ -244,7 +245,7 @@ medical-system/
 
 | Tarea | Feature | Estado |
 |-------|---------|--------|
-| 4.1 | Serie de facturación del consultorio | ⏳ Pendiente |
+| 4.1 | Serie de facturación del consultorio | ✅ Hecho |
 | 4.2 | Generación de XML de factura venezolana | ⏳ Pendiente |
 | 4.3 | Firma digital del XML | ⏳ Pendiente |
 | 4.4 | Envío al web service del SENIAT | ⏳ Pendiente |

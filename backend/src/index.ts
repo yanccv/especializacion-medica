@@ -51,8 +51,11 @@ import consultationRoutes from './modules/consultations/consultations.routes';
 import { ConsultationRepository } from './modules/consultations/consultations.repository';
 import { ConsultationService } from './modules/consultations/consultations.service';
 import invoiceRoutes from './modules/invoices/invoices.routes';
+import invoiceSeriesRoutes from './modules/invoices/invoice-series.routes';
 import { InvoiceRepository } from './modules/invoices/invoices.repository';
 import { InvoiceService } from './modules/invoices/invoices.service';
+import { InvoiceSeriesRepository } from './modules/invoices/invoice-series.repository';
+import { InvoiceSeriesService } from './modules/invoices/invoice-series.service';
 import notificationRoutes from './modules/notifications/notifications.routes';
 import { NotificationRepository } from './modules/notifications/notifications.repository';
 import { NotificationService } from './modules/notifications/notifications.service';
@@ -128,6 +131,10 @@ app.locals.consultationService = consultationService;
 // --- Inyección de dependencias: Módulo Invoices ---
 // Principio DIP: El servicio depende de la interfaz IInvoiceRepository,
 // no de la implementación concreta InvoiceRepository.
+const invoiceSeriesRepository = new InvoiceSeriesRepository(pool);
+const invoiceSeriesService = new InvoiceSeriesService(invoiceSeriesRepository);
+app.locals.invoiceSeriesService = invoiceSeriesService;
+
 const invoiceRepository = new InvoiceRepository(pool);
 const invoiceService = new InvoiceService(invoiceRepository);
 app.locals.invoiceService = invoiceService;
@@ -266,6 +273,7 @@ app.use('/api/v1/appointments', appointmentRoutes);
 app.use('/api/v1/consultations', consultationRoutes);
 
 // Montar rutas de facturación
+app.use('/api/v1/invoices/series', invoiceSeriesRoutes);
 app.use('/api/v1/invoices', invoiceRoutes);
 
 // Montar rutas de notificaciones
