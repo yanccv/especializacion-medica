@@ -17,6 +17,7 @@ import {
   updateInvoiceController,
   annulInvoiceController,
   authorizeSeniatController,
+  sendInvoiceToSeniatController,
   recordPaymentController,
 } from './invoices.controller';
 import {
@@ -133,6 +134,18 @@ router.post(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:write', 'users:write']),
   annulInvoiceController
+);
+
+/**
+ * @route   POST /api/v1/invoices/:id/send-seniat
+ * @desc    Enviar factura firmada al web service del SENIAT y registrar autorización
+ * @access  Privado (requiere invoices:send_seniat)
+ */
+router.post(
+  '/:id/send-seniat',
+  authenticateMiddleware,
+  authorizeMiddleware('invoices:send'),
+  sendInvoiceToSeniatController
 );
 
 /**

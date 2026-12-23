@@ -11,6 +11,8 @@ import { generateInvoicePdf, InvoiceIssuerInfo } from './invoices.pdf';
 import { IInvoiceXmlService } from './invoices.xml.service';
 import { IInvoiceXmlSignatureService } from './invoices.xml-signature.service';
 import { config } from '../../config';
+import { resolveInvoiceIssuer } from './invoice-issuer.helper';
+import { SeniatSubmissionService } from './seniat-submission.service';
 import { recordAudit } from '../admin/audit.helper';
 
 export interface AuthenticatedRequest extends Request {
@@ -155,27 +157,7 @@ export async function getInvoicePdfController(
  */
 async function buildInvoiceXmlForRequest(req: AuthenticatedRequest, invoice: any): Promise<string> {
   const xmlService: IInvoiceXmlService = req.app.locals.invoiceXmlService;
-  let issuer: any | undefined;
-  const clinicService = req.app.locals.clinicService;
-  if (clinicService?.getActiveConfig) {
-    try {
-      const clinic = await clinicService.getActiveConfig();
-      if (clinic?.config) {
-        issuer = {
-          name: clinic.config.name,
-          rif: clinic.config.rif,
-          address: [clinic.config.address, clinic.config.city, clinic.config.state]
-            .filter(Boolean)
-            .join(', '),
-          phone: clinic.config.phone,
-          establishment_code: clinic.config.establishment_code,
-          point_of_sale: clinic.config.point_of_sale,
-        };
-      }
-    } catch {
-      issuer = undefined;
-    }
-  }
+  const issuer = await resolveInvoiceIssuer(req);
 
   const xmlResult = xmlService.generate(invoice, issuer, {
     establishmentCode: config.seniatEstablishmentCode,
@@ -461,6 +443,62 @@ export async function authorizeSeniatController(
       },
     });
     res.json({ success: true, data: result.invoice });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * POST /api/v1/invoices/:id/send-seniat
+ * Genera, firma y envía la factura al web service del SENIAT, registrando la autorización
+ */
+export async function sendInvoiceToSeniatController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const submissionService: SeniatSubmissionService | undefined = req.app.locals.seniatSubmissionService;
+  if (!submissionService) {
+    res.status(500).json({ error: 'Servicio de envío al SENIAT no disponible' });
+    return;
+  }
+
+  const { id } = req.params;
+  if (!id) {
+    res.status(400).json({ error: 'ID de factura es requerido' });
+    return;
+  }
+
+  try {
+    const issuer = await resolveInvoiceIssuer(req);
+    const outcome = await submissionService.submit(id, issuer, {
+      establishmentCode: config.seniatEstablishmentCode,
+      pointOfSale: config.seniatPointOfSale,
+    });
+
+    if (!outcome.success) {
+      res.status(outcome.external ? 502 : 400).json({
+        error: outcome.error || 'No se pudo enviar la factura al SENIAT',
+        authorization: outcome.authorization,
+      });
+      return;
+    }
+
+    await recordAudit(req, {
+      action: 'SEND_SENIAT',
+      tableName: 'invoices',
+      recordId: id,
+      newValues: {
+        authorization_number: outcome.authorization?.authorizationNumber,
+        control_code: outcome.authorization?.controlCode,
+        status: 'authorized',
+      },
+    });
+
+    res.json({
+      success: true,
+      data: outcome.invoice,
+      authorization: outcome.authorization,
+    });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

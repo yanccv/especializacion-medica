@@ -66,6 +66,7 @@ export const config = {
   whatsappVerifyToken: getEnv('WHATSAPP_VERIFY_TOKEN', ''),
 
   // SENIAT
+  seniatClientMode: getEnv('SENIAT_CLIENT_MODE', getEnv('NODE_ENV', 'development') === 'production' ? 'http' : 'mock'),
   seniatApiUrl: getEnv('SENIAT_API_URL', ''),
   seniatCertPath: getEnv('SENIAT_CERT_PATH', ''),
   seniatKeyPath: getEnv('SENIAT_KEY_PATH', ''),

@@ -56,6 +56,9 @@ import { InvoiceRepository } from './modules/invoices/invoices.repository';
 import { InvoiceService } from './modules/invoices/invoices.service';
 import { InvoiceXmlService } from './modules/invoices/invoices.xml.service';
 import { InvoiceXmlSignatureService } from './modules/invoices/invoices.xml-signature.service';
+import { SeniatHttpClient, MockSeniatClient, ISeniatClient } from './modules/invoices/seniat.client';
+import { SeniatSubmissionService } from './modules/invoices/seniat-submission.service';
+import { SeniatAuthorizationLogRepository } from './modules/invoices/seniat-authorization-log.repository';
 import { InvoiceSeriesRepository } from './modules/invoices/invoice-series.repository';
 import { InvoiceSeriesService } from './modules/invoices/invoice-series.service';
 import notificationRoutes from './modules/notifications/notifications.routes';
@@ -147,6 +150,18 @@ const invoiceXmlSignatureService = new InvoiceXmlSignatureService({
   keyPath: config.seniatKeyPath,
 });
 app.locals.invoiceXmlSignatureService = invoiceXmlSignatureService;
+const seniatClient: ISeniatClient = config.seniatClientMode === 'http'
+  ? new SeniatHttpClient({ url: config.seniatApiUrl })
+  : new MockSeniatClient();
+const seniatAuthorizationLogRepository = new SeniatAuthorizationLogRepository(pool);
+const seniatSubmissionService = new SeniatSubmissionService(
+  invoiceService,
+  invoiceXmlService,
+  invoiceXmlSignatureService,
+  seniatClient,
+  (entry) => seniatAuthorizationLogRepository.create(entry)
+);
+app.locals.seniatSubmissionService = seniatSubmissionService;
 
 // --- Inyección de dependencias: Módulo Specialties (Task 2.1) ---
 // Principio DIP: el servicio depende de ISpecialtyRepository, no de la implementación concreta.
