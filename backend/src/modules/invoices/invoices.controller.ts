@@ -7,12 +7,13 @@
 
 import { Request, Response } from 'express';
 import { InvoiceService } from './invoices.service';
-import { generateInvoicePdf, InvoiceIssuerInfo } from './invoices.pdf';
+import { generateInvoicePdf } from './invoices.pdf';
 import { IInvoiceXmlService } from './invoices.xml.service';
 import { IInvoiceXmlSignatureService } from './invoices.xml-signature.service';
 import { config } from '../../config';
 import { resolveInvoiceIssuer } from './invoice-issuer.helper';
 import { SeniatSubmissionService } from './seniat-submission.service';
+import { buildInvoiceQrData, generateInvoiceQrPng } from './invoice-qr';
 import { recordAudit } from '../admin/audit.helper';
 
 export interface AuthenticatedRequest extends Request {
@@ -115,28 +116,11 @@ export async function getInvoicePdfController(
 
     // El emisor es opcional: si el servicio de consultorio está disponible se
     // usa su configuración; si no, el PDF usa los datos propios de la factura.
-    let issuer: InvoiceIssuerInfo | undefined;
-    const clinicService = req.app.locals.clinicService;
-    if (clinicService?.getActiveConfig) {
-      try {
-        const clinic = await clinicService.getActiveConfig();
-        if (clinic?.config) {
-          issuer = {
-            name: clinic.config.name,
-            rif: clinic.config.rif,
-            address: [clinic.config.address, clinic.config.city, clinic.config.state]
-              .filter(Boolean)
-              .join(', '),
-            phone: clinic.config.phone,
-            email: clinic.config.email,
-          };
-        }
-      } catch {
-        issuer = undefined;
-      }
-    }
+    const issuer = await resolveInvoiceIssuer(req);
 
-    const pdf = await generateInvoicePdf(result.invoice, issuer);
+    const pdf = await generateInvoicePdf(result.invoice, issuer, {
+      verifyUrl: config.seniatVerifyUrl || undefined,
+    });
     const filename = `factura-${result.invoice.invoice_number.replace(
       /[^A-Za-z0-9_-]/g,
       '-'
@@ -146,6 +130,49 @@ export async function getInvoicePdfController(
     res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
     res.setHeader('Content-Length', pdf.length);
     res.status(200).send(pdf);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * GET /api/v1/invoices/:id/qr
+ * Generar el PNG del QR de verificación de una factura autorizada
+ */
+export async function getInvoiceQrController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const invoiceService: InvoiceService = req.app.locals.invoiceService;
+  const { id } = req.params;
+
+  if (!id) {
+    res.status(400).json({ error: 'ID de factura es requerido' });
+    return;
+  }
+
+  try {
+    const result = await invoiceService.getInvoiceById(id);
+    if (result.error || !result.invoice) {
+      res.status(404).json({ error: result.error || 'Factura no encontrada' });
+      return;
+    }
+
+    const invoice = result.invoice;
+    if (!invoice.seniat_authorization_number || !invoice.seniat_control_code) {
+      res.status(400).json({ error: 'La factura no está autorizada por SENIAT' });
+      return;
+    }
+
+    const qrData = buildInvoiceQrData(invoice, {
+      verifyUrl: config.seniatVerifyUrl || undefined,
+    });
+    const png = await generateInvoiceQrPng(qrData);
+    const filename = `factura-${invoice.invoice_number.replace(/[^A-Za-z0-9_-]/g, '-')}-qr.png`;
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+    res.setHeader('Content-Length', png.length);
+    res.status(200).send(png);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

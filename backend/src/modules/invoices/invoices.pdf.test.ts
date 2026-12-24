@@ -49,6 +49,13 @@ function buildInvoiceFixture(overrides: Partial<Invoice> = {}): Invoice {
   };
 }
 
+/** Decodifica los tokens hexadecimales de texto emitidos por PDFKit. */
+function pdfVisibleText(pdf: Buffer): string {
+  return (pdf.toString('latin1').match(/<([0-9A-Fa-f]{2,})>/g) || [])
+    .map((token) => Buffer.from(token.slice(1, -1), 'hex').toString('latin1'))
+    .join('');
+}
+
 describe('generateInvoicePdf', () => {
   it('debería generar un buffer PDF válido', async () => {
     const pdf = await generateInvoicePdf(buildInvoiceFixture());
@@ -80,6 +87,31 @@ describe('generateInvoicePdf', () => {
     );
 
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdfVisibleText(pdf)).toContain('00-123456');
+    expect(pdfVisibleText(pdf)).toContain('AB-12-34');
+    expect(pdfVisibleText(pdf)).toContain('AUTORIZACIÓN SENIAT');
+  });
+
+  it('debería incrustar el código QR de verificación en el PDF autorizado', async () => {
+    const pdf = await generateInvoicePdf(
+      buildInvoiceFixture({
+        status: 'authorized',
+        seniat_authorization_number: '00-123456',
+        seniat_control_code: 'AB-12-34',
+        seniat_authorized_at: new Date('2026-12-13T10:05:00Z'),
+      })
+    );
+
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.toString('latin1')).toContain('/Subtype /Image');
+    expect(pdfVisibleText(pdf)).toContain('00-123456');
+    expect(pdfVisibleText(pdf)).toContain('AB-12-34');
+    expect(pdfVisibleText(pdf)).toContain('QR de verificación');
+  });
+
+  it('no debería incrustar QR en facturas en borrador', async () => {
+    const pdf = await generateInvoicePdf(buildInvoiceFixture());
+    expect(pdf.toString('latin1')).not.toContain('/Subtype /Image');
   });
 });
 

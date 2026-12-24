@@ -169,6 +169,7 @@ medical-system/
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, correlativo automático (`A-00000001`), PDF básico (`GET /invoices/:id/pdf`), autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Serie de facturación del consultorio** | ✅ Hecho | Tabla `invoice_series` con serie por defecto `A`, gestión vía `/api/v1/invoices/series` (GET/POST/PUT) y reserva transaccional del correlativo al crear facturas (sin colisiones con numeración heredada) |
 | **XML de factura electrónica (referencial SENIAT)** | ✅ Hecho | Constructor puro validado (`invoices.xml.ts`) + servicio `InvoiceXmlService`; descarga en `GET /api/v1/invoices/:id/xml` con emisor, receptor, ítems, totales, tipo de cambio, retención ISLR y autorización; firma RSA-SHA256 con certificado del consultorio en `GET /api/v1/invoices/:id/xml-signed` |
+| **PDF con código de control y QR SENIAT** | ✅ Hecho | Bloque de autorización en `GET /api/v1/invoices/:id/pdf` con N° autorización, código de control, fecha y QR de verificación (`qrcode`); `qr_data` persistido al autorizar y descarga `GET /api/v1/invoices/:id/qr`; botón "Imprimir" conectado en el detalle de factura |
 | **Envío al web service del SENIAT y autorización** | ✅ Hecho | `POST /api/v1/invoices/:id/send-seniat` genera, firma y transmite el XML (`SeniatHttpClient` o `MockSeniatClient` según `SENIAT_CLIENT_MODE`), guarda autorización/código de control en la factura y registra cada intento en `seniat_authorization_logs` (`accepted/rejected/error`) |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
@@ -251,7 +252,7 @@ medical-system/
 | 4.2 | Generación de XML de factura venezolana | ✅ Hecho |
 | 4.3 | Firma digital del XML | ✅ Hecho |
 | 4.4 | Envío al web service del SENIAT | ✅ Hecho |
-| 4.5 | Generación de PDF con código de control y QR | ⏳ Pendiente |
+| 4.5 | Generación de PDF con código de control y QR | ✅ Hecho |
 | 4.6 | Cálculo de IVA configurable y retención ISLR | ⏳ Pendiente |
 | 4.7 | Registro de pagos (efectivo, transferencia, Pago Móvil, tarjeta, USD) | ⏳ Pendiente |
 | 4.8 | Reportes de recaudación | ⏳ Pendiente |
@@ -427,6 +428,7 @@ Copiar `backend/.env.example` a `backend/.env` y ajustar:
 | `SENIAT_API_URL` | URL del web service del SENIAT (modo `http`) | `https://seniat.gob.ve/webservices/facturaElectronica` |
 | `SENIAT_CERT_PATH` | Ruta al certificado digital para SENIAT | `/etc/certs/medical-system.pem` |
 | `SENIAT_KEY_PATH` | Ruta a la clave privada del certificado SENIAT | `/etc/certs/medical-system.key` |
+| `SENIAT_VERIFY_URL` | URL pública opcional codificada en el QR de verificación del PDF | (vacío: payload `SENIAT-FE` embebido) |
 
 > **⚠️ Seguridad:** Nunca commitear el archivo `.env` con valores reales. Está excluido por `.gitignore`.
 

@@ -58,6 +58,11 @@ export const invoicesService = {
     return response.data.data;
   },
 
+  async downloadPdf(id: string): Promise<Blob> {
+    const response = await api.get(`/invoices/${id}/pdf`, { responseType: 'blob' });
+    return response.data;
+  },
+
   async create(data: CreateInvoiceData): Promise<Invoice> {
     const response = await api.post('/invoices', data);
     return response.data.data;

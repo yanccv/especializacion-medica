@@ -11,6 +11,7 @@ import {
   getInvoiceByIdController,
   getInvoiceByNumberController,
   getInvoicePdfController,
+  getInvoiceQrController,
   getInvoiceXmlController,
   getInvoiceSignedXmlController,
   createInvoiceController,
@@ -62,6 +63,18 @@ router.get(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:read', 'users:read']),
   getInvoicePdfController
+);
+
+/**
+ * @route   GET /api/v1/invoices/:id/qr
+ * @desc    Obtener el PNG del QR de verificación SENIAT
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/:id/qr',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoiceQrController
 );
 
 /**

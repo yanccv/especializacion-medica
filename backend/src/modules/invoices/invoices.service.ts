@@ -8,6 +8,7 @@
  */
 
 import { IInvoiceRepository } from './invoices.repository.interface';
+import { buildInvoiceQrData } from './invoice-qr';
 import {
   CreateInvoiceInput,
   UpdateInvoiceInput,
@@ -228,11 +229,19 @@ export class InvoiceService {
         };
       }
 
+      const qrData = buildInvoiceQrData({
+        ...existing,
+        seniat_authorization_number: authorizationNumber,
+        seniat_control_code: controlCode,
+        seniat_authorized_at: authorizedAt,
+      });
+
       await this.repository.updateSeniatAuthorization(
         id,
         authorizationNumber,
         controlCode,
-        authorizedAt
+        authorizedAt,
+        qrData
       );
 
       const invoice = await this.repository.findById(id);

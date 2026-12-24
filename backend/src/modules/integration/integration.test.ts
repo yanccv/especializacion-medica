@@ -110,6 +110,7 @@ async function cleanBusinessData(): Promise<void> {
     'payments',
     'invoice_tax_lines',
     'invoice_items',
+    'seniat_authorization_logs',
     'invoices',
     'invoice_series',
     'consultation_diagnoses',
@@ -457,28 +458,34 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
   // ============================================================================
   // Paso 8: Autorizar factura ante SENIAT (simulado)
   // ============================================================================
-  it('debería autorizar la factura ante el SENIAT', async () => {
+  it('debería autorizar la factura ante el SENIAT y guardar qr_data', async () => {
+    const { InvoiceRepository } = await import('../invoices/invoices.repository');
+    const { InvoiceService } = await import('../invoices/invoices.service');
+    const service = new InvoiceService(new InvoiceRepository(pool));
+
+    const authorized = await service.authorizeWithSeniat(
+      invoiceId,
+      'AUT-20261215-001',
+      'CTRL-20261215-001',
+      new Date('2026-12-15T11:05:00-04:00')
+    );
+
+    expect(authorized.error).toBeUndefined();
+    expect(authorized.invoice?.status).toBe('authorized');
+    expect(authorized.invoice?.seniat_control_code).toBe('CTRL-20261215-001');
+
     const result = await pool.query(
-      `UPDATE invoices
-       SET status = 'authorized',
-           seniat_authorization_number = $1,
-           seniat_control_code = $2,
-           seniat_authorized_at = $3,
-           updated_at = NOW()
-       WHERE id = $4
-       RETURNING id, status, seniat_authorization_number, seniat_control_code`,
-      [
-        'AUT-20261215-001',
-        'CTRL-20261215-001',
-        new Date('2026-12-15T11:05:00-04:00').toISOString(),
-        invoiceId,
-      ]
+      `SELECT status, seniat_authorization_number, seniat_control_code, qr_data
+       FROM invoices WHERE id = $1`,
+      [invoiceId]
     );
 
     expect(result.rows.length).toBe(1);
     expect(result.rows[0].status).toBe('authorized');
     expect(result.rows[0].seniat_authorization_number).toBe('AUT-20261215-001');
     expect(result.rows[0].seniat_control_code).toBe('CTRL-20261215-001');
+    expect(result.rows[0].qr_data).toContain('SENIAT-FE');
+    expect(result.rows[0].qr_data).toContain('CODIGO_CONTROL=CTRL-20261215-001');
   });
 
   // ============================================================================

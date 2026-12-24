@@ -28,6 +28,7 @@ export interface IInvoiceRepository {
     id: string,
     authorizationNumber: string,
     controlCode: string,
-    authorizedAt: Date
+    authorizedAt: Date,
+    qrData?: string
   ): Promise<void>;
 }

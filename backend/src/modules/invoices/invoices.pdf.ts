@@ -8,6 +8,7 @@
 
 import PDFDocument from 'pdfkit';
 import type { Invoice, PaymentMethod } from './invoices.types';
+import { buildInvoiceQrData, generateInvoiceQrPng } from './invoice-qr';
 
 /**
  * Datos del consultorio emisor que se muestran en el encabezado.
@@ -98,7 +99,8 @@ function drawTableHeader(
 function drawInvoice(
   doc: PDFKit.PDFDocument,
   invoice: Invoice,
-  issuer: InvoiceIssuerInfo
+  issuer: InvoiceIssuerInfo,
+  qrPng?: Buffer
 ): void {
   const left = MARGIN;
   const right = doc.page.width - MARGIN;
@@ -287,10 +289,11 @@ function drawInvoice(
   drawSummaryRow('TOTAL', formatAmount(invoice.total, invoice.currency), true);
 
   // ------------------------------------------------------------------
-  // Pie: pago, SENIAT y nota final
+  // Pie: autorización SENIAT con código de control y QR, pago y nota final
   // ------------------------------------------------------------------
   let footerY = Math.max(summaryY + 16, doc.y + 10);
-  if (footerY > doc.page.height - 110) {
+  const boxHeight = qrPng ? 88 : 0;
+  if (footerY + boxHeight > doc.page.height - 70) {
     doc.addPage();
     footerY = MARGIN;
   }
@@ -302,26 +305,64 @@ function drawInvoice(
     .strokeColor('#cccccc')
     .stroke();
 
-  const footerLines: string[] = [];
-  if (invoice.payment_method) {
-    footerLines.push(`Método de pago: ${PAYMENT_LABELS[invoice.payment_method]}`);
-  }
-  if (invoice.seniat_authorization_number) {
-    footerLines.push(`N° autorización SENIAT: ${invoice.seniat_authorization_number}`);
-  }
-  if (invoice.seniat_control_code) {
-    footerLines.push(`Código de control: ${invoice.seniat_control_code}`);
-  }
-  if (invoice.seniat_authorized_at) {
-    footerLines.push(`Autorizada el: ${formatDate(invoice.seniat_authorized_at)}`);
-  }
+  const paymentLine = invoice.payment_method
+    ? `Método de pago: ${PAYMENT_LABELS[invoice.payment_method]}`
+    : undefined;
 
-  if (footerLines.length > 0) {
+  if (qrPng) {
+    const boxY = footerY + 10;
+    doc
+      .rect(left, boxY, width, boxHeight)
+      .fillAndStroke('#f8fafc', '#cbd5e1');
+
+    const textWidth = width - 115;
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(9)
+      .fillColor('#0f172a')
+      .text('AUTORIZACIÓN SENIAT', left + 10, boxY + 8, { width: textWidth });
     doc
       .font('Helvetica')
       .fontSize(8)
-      .fillColor('#444444')
-      .text(footerLines.join('\n'), left, footerY + 8, { width });
+      .fillColor('#334155')
+      .text(`N° autorización: ${invoice.seniat_authorization_number || '-'}`, left + 10, boxY + 24, { width: textWidth })
+      .text(`Código de control: ${invoice.seniat_control_code || '-'}`, left + 10, boxY + 38, { width: textWidth })
+      .text(`Autorizada el: ${formatDate(invoice.seniat_authorized_at)}`, left + 10, boxY + 52, { width: textWidth });
+
+    doc.image(qrPng, right - 88, boxY + 6, { width: 72 });
+    doc
+      .font('Helvetica')
+      .fontSize(6.5)
+      .fillColor('#64748b')
+      .text('QR de verificación', right - 98, boxY + 78, { width: 92, align: 'center' });
+
+    if (paymentLine) {
+      doc
+        .font('Helvetica')
+        .fontSize(8)
+        .fillColor('#444444')
+        .text(paymentLine, left, boxY + boxHeight + 8, { width });
+    }
+  } else {
+    const footerLines: string[] = [];
+    if (paymentLine) footerLines.push(paymentLine);
+    if (invoice.seniat_authorization_number) {
+      footerLines.push(`N° autorización SENIAT: ${invoice.seniat_authorization_number}`);
+    }
+    if (invoice.seniat_control_code) {
+      footerLines.push(`Código de control: ${invoice.seniat_control_code}`);
+    }
+    if (invoice.seniat_authorized_at) {
+      footerLines.push(`Autorizada el: ${formatDate(invoice.seniat_authorized_at)}`);
+    }
+
+    if (footerLines.length > 0) {
+      doc
+        .font('Helvetica')
+        .fontSize(8)
+        .fillColor('#444444')
+        .text(footerLines.join('\n'), left, footerY + 8, { width });
+    }
   }
 
   doc
@@ -334,17 +375,32 @@ function drawInvoice(
     });
 }
 
+export interface InvoicePdfOptions {
+  /** URL pública de verificación incluida en el QR cuando está configurada */
+  verifyUrl?: string;
+}
+
 /**
  * Genera el PDF de una factura y lo devuelve como Buffer.
+ * Para facturas autorizadas incluye el bloque SENIAT con código de control y QR.
  */
-export function generateInvoicePdf(
+export async function generateInvoicePdf(
   invoice: Invoice,
-  issuer: InvoiceIssuerInfo = {}
+  issuer: InvoiceIssuerInfo = {},
+  options: InvoicePdfOptions = {}
 ): Promise<Buffer> {
+  const hasAuthorization = Boolean(
+    invoice.seniat_authorization_number || invoice.seniat_control_code
+  );
+  const qrPng = hasAuthorization
+    ? await generateInvoiceQrPng(buildInvoiceQrData(invoice, { verifyUrl: options.verifyUrl }))
+    : undefined;
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
       margin: MARGIN,
+      compress: false,
       info: {
         Title: `Factura ${invoice.invoice_number}`,
         Author: issuer.name || 'Medical-System',
@@ -358,7 +414,7 @@ export function generateInvoicePdf(
     doc.on('error', (error: Error) => reject(error));
 
     try {
-      drawInvoice(doc, invoice, issuer);
+      drawInvoice(doc, invoice, issuer, qrPng);
       doc.end();
     } catch (error) {
       reject(error);

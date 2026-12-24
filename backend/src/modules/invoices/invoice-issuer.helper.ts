@@ -7,6 +7,7 @@ export interface InvoiceIssuerContext {
   rif?: string;
   address?: string;
   phone?: string;
+  email?: string;
   establishment_code?: string | null;
   point_of_sale?: string | null;
 }
@@ -24,6 +25,7 @@ export async function resolveInvoiceIssuer(req: { app: { locals: Record<string, 
         .filter(Boolean)
         .join(', '),
       phone: clinic.config.phone,
+      email: clinic.config.email,
       establishment_code: clinic.config.establishment_code,
       point_of_sale: clinic.config.point_of_sale,
     };

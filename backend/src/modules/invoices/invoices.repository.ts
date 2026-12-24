@@ -420,13 +420,15 @@ export class InvoiceRepository implements IInvoiceRepository {
     id: string,
     authorizationNumber: string,
     controlCode: string,
-    authorizedAt: Date
+    authorizedAt: Date,
+    qrData?: string
   ): Promise<void> {
     const query = `
       UPDATE invoices
       SET seniat_authorization_number = $2,
           seniat_control_code = $3,
           seniat_authorized_at = $4,
+          qr_data = $5,
           status = 'authorized',
           updated_at = NOW()
       WHERE id = $1
@@ -436,6 +438,7 @@ export class InvoiceRepository implements IInvoiceRepository {
       authorizationNumber,
       controlCode,
       authorizedAt.toISOString(),
+      qrData ?? null,
     ]);
   }
 

@@ -31,6 +31,24 @@ export function InvoiceDetailPage() {
     }
   }
 
+  async function handlePrint() {
+    if (!invoice) return;
+    try {
+      const blob = await invoicesService.downloadPdf(invoice.id);
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `factura-${invoice.invoice_number}.pdf`;
+        link.click();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error: any) {
+      toast('Error', error.response?.data?.error || 'Error al abrir el PDF de la factura', 'destructive');
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -58,7 +76,7 @@ export function InvoiceDetailPage() {
               Registrar pago
             </Button>
           )}
-          <Button variant="outline" onClick={() => {}}>
+          <Button variant="outline" onClick={handlePrint}>
             <Printer size={18} className="mr-2" />
             Imprimir
           </Button>
