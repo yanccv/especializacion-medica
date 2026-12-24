@@ -9,6 +9,7 @@
 
 import { Pool } from 'pg';
 import { IInvoiceRepository } from './invoices.repository.interface';
+import { calculateInvoiceTaxes, InvoiceTaxCalculation } from './invoices.tax';
 import {
   Invoice,
   CreateInvoiceInput,
@@ -103,16 +104,16 @@ export class InvoiceRepository implements IInvoiceRepository {
   async create(
     input: CreateInvoiceInput,
     userId: string,
-    clinicRif: string
+    clinicRif: string,
+    calculation?: InvoiceTaxCalculation
   ): Promise<Invoice> {
-    // Calcular totales
-    const subtotal = input.items.reduce(
-      (sum, item) => sum + item.quantity * item.unit_price,
-      0
-    );
-    const taxRate = input.items[0]?.tax_rate ?? 16.00;
-    const taxAmount = parseFloat((subtotal * (taxRate / 100)).toFixed(2));
-    const total = parseFloat((subtotal + taxAmount).toFixed(2));
+    const taxes = calculation ?? calculateInvoiceTaxes({
+      items: input.items,
+      defaultTaxRate: input.tax_rate ?? 16.00,
+      retentionRate: input.retention_rate,
+      retentionAmount: input.retention_amount,
+    });
+    const { subtotal, taxRate, taxAmount, retentionAmount, total, itemLines, taxLines } = taxes;
 
     const client = await this.pool.connect();
     try {
@@ -194,7 +195,7 @@ export class InvoiceRepository implements IInvoiceRepository {
         subtotal,
         taxRate,
         taxAmount,
-        0, // retention_amount por defecto
+        retentionAmount,
         total,
         input.currency ?? 'VES',
         input.payment_method ?? null,
@@ -210,14 +211,14 @@ export class InvoiceRepository implements IInvoiceRepository {
           return `($${index * 8 + 1}, $${index * 8 + 2}, $${index * 8 + 3}, $${index * 8 + 4}, $${index * 8 + 5}, $${index * 8 + 6}, $${index * 8 + 7}, $${index * 8 + 8})`;
         }).join(', ');
 
-        const flatValues = input.items.flatMap((item) => [
+        const flatValues = input.items.flatMap((item, index) => [
           invoiceId,
           item.description,
           item.quantity,
           item.unit_price,
-          parseFloat((item.quantity * item.unit_price).toFixed(2)),
-          item.tax_rate ?? taxRate,
-          parseFloat((item.quantity * item.unit_price * (item.tax_rate ?? taxRate) / 100).toFixed(2)),
+          itemLines[index]?.lineTotal ?? parseFloat((item.quantity * item.unit_price).toFixed(2)),
+          itemLines[index]?.taxRate ?? item.tax_rate ?? taxRate,
+          itemLines[index]?.taxAmount ?? parseFloat((item.quantity * item.unit_price * (item.tax_rate ?? taxRate) / 100).toFixed(2)),
           new Date().toISOString(),
         ]);
 
@@ -233,16 +234,18 @@ export class InvoiceRepository implements IInvoiceRepository {
         );
       }
 
-      // Insertar líneas de impuestos (IVA)
-      await client.query(
-        `
-          INSERT INTO invoice_tax_lines (
-            invoice_id, tax_type, rate, base_amount, amount, created_at
-          )
-          VALUES ($1, $2, $3, $4, $5, $6)
-        `,
-        [invoiceId, 'VAT', taxRate, subtotal, taxAmount, new Date().toISOString()]
-      );
+      // Insertar líneas de impuestos (IVA y, cuando aplica, retención ISLR)
+      for (const line of taxLines) {
+        await client.query(
+          `
+            INSERT INTO invoice_tax_lines (
+              invoice_id, tax_type, rate, base_amount, amount, created_at
+            )
+            VALUES ($1, $2, $3, $4, $5, $6)
+          `,
+          [invoiceId, line.tax_type, line.rate, line.base_amount, line.amount, new Date().toISOString()]
+        );
+      }
 
       await client.query('COMMIT');
 

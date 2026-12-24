@@ -94,6 +94,12 @@ export interface CreateInvoiceInput {
     unit_price: number;
     tax_rate?: number;
   }>;
+  /** Override de la tasa de IVA del consultorio para esta factura */
+  tax_rate?: number;
+  /** Porcentaje de retención ISLR aplicado sobre el subtotal */
+  retention_rate?: number;
+  /** Monto de retención ISLR explícito (tiene prioridad sobre retention_rate) */
+  retention_amount?: number;
   payment_method?: PaymentMethod;
   currency?: 'VES' | 'USD' | 'COP';
 }

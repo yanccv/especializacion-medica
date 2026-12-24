@@ -17,7 +17,12 @@ import {
 export interface IInvoiceRepository {
   findById(id: string): Promise<Invoice | null>;
   findByNumber(invoice_number: string): Promise<Invoice | null>;
-  create(input: CreateInvoiceInput, userId: string, clinicRif: string): Promise<Invoice>;
+  create(
+    input: CreateInvoiceInput,
+    userId: string,
+    clinicRif: string,
+    calculation?: import('./invoices.tax').InvoiceTaxCalculation
+  ): Promise<Invoice>;
   update(
     id: string,
     input: UpdateInvoiceInput

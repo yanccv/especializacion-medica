@@ -318,11 +318,26 @@ export async function createInvoiceController(
   // Inyectar clinicRif desde app.locals (configurado en el inicio)
   const clinicRif = req.app.locals.clinicRif;
 
+  // Tasa de IVA configurable del consultorio activo (fallback 16% si no hay config)
+  const clinicService = req.app.locals.clinicService;
+  let defaultTaxRate = 16.00;
+  if (clinicService?.getActiveConfig) {
+    try {
+      const clinic = await clinicService.getActiveConfig();
+      if (clinic?.config?.tax_rate !== undefined && clinic.config.tax_rate !== null) {
+        defaultTaxRate = Number(clinic.config.tax_rate);
+      }
+    } catch {
+      defaultTaxRate = 16.00;
+    }
+  }
+
   try {
     const result = await invoiceService.createInvoice(
       input,
       req.user!.id,
-      clinicRif
+      clinicRif,
+      defaultTaxRate
     );
     if (result.error) {
       res.status(400).json({ error: result.error });

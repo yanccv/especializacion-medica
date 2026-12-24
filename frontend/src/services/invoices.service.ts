@@ -32,6 +32,9 @@ export interface CreateInvoiceData {
     unit_price: number;
     tax_rate?: number;
   }>;
+  tax_rate?: number;
+  retention_rate?: number;
+  retention_amount?: number;
   payment_method?: string;
   currency?: 'VES' | 'USD' | 'COP';
 }

@@ -9,6 +9,7 @@
 
 import { IInvoiceRepository } from './invoices.repository.interface';
 import { buildInvoiceQrData } from './invoice-qr';
+import { calculateInvoiceTaxes } from './invoices.tax';
 import {
   CreateInvoiceInput,
   UpdateInvoiceInput,
@@ -67,7 +68,8 @@ export class InvoiceService {
   async createInvoice(
     input: CreateInvoiceInput,
     userId: string,
-    clinicRif: string
+    clinicRif: string,
+    defaultTaxRate = 16.00
   ): Promise<InvoiceResult> {
     // Validar campos requeridos
     if (!input.patient_id) {
@@ -108,10 +110,18 @@ export class InvoiceService {
     }
 
     try {
+      const calculation = calculateInvoiceTaxes({
+        items: input.items,
+        defaultTaxRate: input.tax_rate ?? defaultTaxRate,
+        retentionRate: input.retention_rate,
+        retentionAmount: input.retention_amount,
+      });
+
       const invoice = await this.repository.create(
         input,
         userId,
-        clinicRif
+        clinicRif,
+        calculation
       );
       return { invoice };
     } catch (error: any) {
