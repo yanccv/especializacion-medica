@@ -1,5 +1,18 @@
 import api from './api';
-import { Invoice } from '@/types';
+import { Invoice, InvoicePayment } from '@/types';
+
+export interface RecordPaymentOptions {
+  currency?: 'VES' | 'USD' | 'COP';
+  notes?: string;
+  exchange_rate?: number;
+  paid_at?: string;
+}
+
+export interface CreatePaymentData extends RecordPaymentOptions {
+  amount: number;
+  method: string;
+  reference?: string;
+}
 
 export interface InvoiceFilters {
   patient_id?: string;
@@ -89,12 +102,24 @@ export const invoicesService = {
     return response.data.data;
   },
 
-  async recordPayment(id: string, amount: number, method: string, reference?: string): Promise<Invoice> {
+  async recordPayment(
+    id: string,
+    amount: number,
+    method: string,
+    reference?: string,
+    options: RecordPaymentOptions = {}
+  ): Promise<Invoice> {
     const response = await api.post(`/invoices/${id}/payment`, {
       amount,
       method,
       reference,
+      ...options,
     });
+    return response.data.data;
+  },
+
+  async getPayments(id: string): Promise<InvoicePayment[]> {
+    const response = await api.get(`/invoices/${id}/payments`);
     return response.data.data;
   },
 };

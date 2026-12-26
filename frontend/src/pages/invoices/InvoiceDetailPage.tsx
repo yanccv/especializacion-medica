@@ -7,12 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { useToast } from '@/components/ui/toast';
-import { FileText, Printer, CreditCard } from 'lucide-react';
+import { Printer, CreditCard } from 'lucide-react';
+import { PaymentFormDialog } from './PaymentFormDialog';
+import { PAYMENT_METHOD_OPTIONS } from './payments.form';
+
+const methodLabel = (method: string) =>
+  PAYMENT_METHOD_OPTIONS.find((option) => option.value === method)?.label ?? method;
 
 export function InvoiceDetailPage() {
   const { id } = useParams();
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -70,8 +76,8 @@ export function InvoiceDetailPage() {
           {invoice.status === 'draft' && (
             <Button onClick={() => {}}>Editar</Button>
           )}
-          {invoice.status !== 'paid' && (
-            <Button onClick={() => {}}>
+          {invoice.status !== 'paid' && invoice.status !== 'annulled' && (
+            <Button onClick={() => setPaymentDialogOpen(true)}>
               <CreditCard size={18} className="mr-2" />
               Registrar pago
             </Button>
@@ -158,6 +164,7 @@ export function InvoiceDetailPage() {
                     variant={
                       invoice.status === 'authorized' ? 'success' :
                       invoice.status === 'paid' ? 'secondary' :
+                      invoice.status === 'partial' ? 'warning' :
                       invoice.status === 'annulled' ? 'destructive' :
                       invoice.status === 'sent_to_seniat' ? 'warning' :
                       'default'
@@ -221,9 +228,54 @@ export function InvoiceDetailPage() {
               <span className="font-bold text-lg">Total</span>
               <span className="font-bold text-lg font-mono text-medical-600">{formatCurrency(invoice.total, invoice.currency)}</span>
             </div>
+            {invoice.paid_amount !== undefined && invoice.paid_amount > 0 && (
+              <>
+                <div className="flex justify-between py-1 text-sm">
+                  <span className="text-muted-foreground">Pagado</span>
+                  <span className="font-mono text-green-700">{formatCurrency(invoice.paid_amount, invoice.currency)}</span>
+                </div>
+                <div className="flex justify-between py-1 text-sm">
+                  <span className="text-muted-foreground">Saldo pendiente</span>
+                  <span className="font-mono">{formatCurrency(invoice.balance_due ?? 0, invoice.currency)}</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
+
+      {invoice.payments && invoice.payments.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Historial de pagos</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-gray-100">
+              {invoice.payments.map((payment) => (
+                <div key={payment.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium">{methodLabel(payment.method)}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {formatDateTime(payment.paid_at)}
+                      {payment.currency !== invoice.currency && ` · Tasa ${payment.exchange_rate}`}
+                      {payment.reference && ` · Ref. ${payment.reference}`}
+                      {payment.notes && ` · ${payment.notes}`}
+                    </div>
+                  </div>
+                  <div className="text-sm font-mono font-semibold">
+                    {formatCurrency(payment.amount, payment.currency)}
+                    {payment.currency !== invoice.currency && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        ({formatCurrency(payment.amount_in_invoice_currency, invoice.currency)})
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="bg-medical-50 rounded-xl p-4 mt-6">
         <div className="flex items-center gap-3 text-sm text-medical-800">
@@ -234,6 +286,16 @@ export function InvoiceDetailPage() {
           </div>
         </div>
       </div>
+
+      <PaymentFormDialog
+        invoice={invoice}
+        open={paymentDialogOpen}
+        onClose={() => setPaymentDialogOpen(false)}
+        onSaved={(updated) => {
+          setInvoice(updated);
+          setPaymentDialogOpen(false);
+        }}
+      />
     </div>
   );
 }

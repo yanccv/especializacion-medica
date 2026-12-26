@@ -20,6 +20,7 @@ import {
   authorizeSeniatController,
   sendInvoiceToSeniatController,
   recordPaymentController,
+  getInvoicePaymentsController,
 } from './invoices.controller';
 import {
   authenticateMiddleware,
@@ -174,12 +175,31 @@ router.post(
 );
 
 /**
- * @route   POST /api/v1/invoices/:id/payment
- * @desc    Registrar un pago para una factura
+ * @route   GET /api/v1/invoices/:id/payments
+ * @desc    Historial de pagos de una factura
+ * @access  Privado (requiere autenticación)
+ */
+router.get(
+  '/:id/payments',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoicePaymentsController
+);
+
+/**
+ * @route   POST /api/v1/invoices/:id/payment (alias: /:id/payments)
+ * @desc    Registrar un pago (parcial o total) para una factura
  * @access  Privado (requiere invoices:write o users:write)
  */
 router.post(
   '/:id/payment',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:write', 'users:write']),
+  recordPaymentController
+);
+
+router.post(
+  '/:id/payments',
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:write', 'users:write']),
   recordPaymentController

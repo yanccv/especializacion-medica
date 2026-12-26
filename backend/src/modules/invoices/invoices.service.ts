@@ -10,12 +10,14 @@
 import { IInvoiceRepository } from './invoices.repository.interface';
 import { buildInvoiceQrData } from './invoice-qr';
 import { calculateInvoiceTaxes } from './invoices.tax';
+import { normalizePaymentInput, PaymentCurrency } from './invoice-payments';
 import {
   CreateInvoiceInput,
   UpdateInvoiceInput,
   InvoiceResult,
   InvoiceFilters,
   InvoiceListResult,
+  InvoicePayment,
 } from './invoices.types';
 
 export class InvoiceService {
@@ -266,20 +268,37 @@ export class InvoiceService {
   }
 
   /**
-   * Registra un pago para una factura
+   * Obtiene el historial de pagos de una factura
+   */
+  async getInvoicePayments(id: string): Promise<{ payments: InvoicePayment[]; error?: string }> {
+    try {
+      if (!id) return { payments: [], error: 'ID de factura es requerido' };
+      const invoice = await this.repository.findById(id);
+      if (!invoice) return { payments: [], error: 'Factura no encontrada' };
+      return { payments: await this.repository.findPayments(id) };
+    } catch (error: any) {
+      return { payments: [], error: error.message };
+    }
+  }
+
+  /**
+   * Registra un pago (parcial o total) para una factura con método y moneda configurables
    */
   async recordPayment(
     id: string,
-    amount: number,
-    _method: string,
-    _reference?: string
+    amount: unknown,
+    method: unknown,
+    reference?: string,
+    options: {
+      currency?: unknown;
+      notes?: unknown;
+      exchange_rate?: unknown;
+      paid_at?: unknown;
+    } = {}
   ): Promise<InvoiceResult> {
     try {
-      if (!amount || amount <= 0) {
-        return {
-          invoice: null,
-          error: 'Monto de pago debe ser mayor a cero',
-        };
+      if (!id) {
+        return { invoice: null, error: 'ID de factura es requerido' };
       }
 
       const existing = await this.repository.findById(id);
@@ -288,30 +307,33 @@ export class InvoiceService {
       }
 
       if (existing.status === 'paid') {
-        return {
-          invoice: null,
-          error: 'La factura ya está pagada',
-        };
+        return { invoice: null, error: 'La factura ya está pagada' };
       }
 
       if (existing.status === 'annulled') {
-        return {
-          invoice: null,
-          error: 'No se puede pagar una factura anulada',
-        };
+        return { invoice: null, error: 'No se puede pagar una factura anulada' };
       }
 
-      // Nota: En una implementación completa, aquí se insertaría en la tabla payments
-      // y se actualizaría el estado de la factura a 'paid' si el monto cubre el total
-      const invoice = await this.repository.update(id, {
-        status: 'paid',
-      });
+      const normalized = normalizePaymentInput(
+        { amount, method, reference, ...options },
+        existing.currency as PaymentCurrency
+      );
 
-      if (!invoice) {
+      const existingPayments = await this.repository.findPayments(id);
+      const alreadyPaid = existingPayments.reduce(
+        (sum, payment) => Math.round((sum + payment.amount_in_invoice_currency + Number.EPSILON) * 100) / 100,
+        0
+      );
+      if (alreadyPaid + normalized.amount_in_invoice_currency > existing.total + 0.01) {
+        return { invoice: null, error: 'El monto del pago excede el saldo pendiente de la factura' };
+      }
+
+      const result = await this.repository.recordPayment(id, normalized);
+      if (!result) {
         return { invoice: null, error: 'No se pudo registrar el pago' };
       }
 
-      return { invoice };
+      return result;
     } catch (error: any) {
       return { invoice: null, error: error.message };
     }

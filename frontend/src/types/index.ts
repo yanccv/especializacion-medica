@@ -136,6 +136,22 @@ export interface VitalSigns {
   spo2?: number;
 }
 
+export type PaymentMethod = 'cash' | 'transfer' | 'mobile_payment' | 'pos' | 'usd_cash';
+
+export interface InvoicePayment {
+  id: string;
+  invoice_id: string;
+  amount: number;
+  currency: 'VES' | 'USD' | 'COP';
+  method: PaymentMethod;
+  exchange_rate: number;
+  amount_in_invoice_currency: number;
+  reference?: string;
+  notes?: string;
+  paid_at: string;
+  created_at: string;
+}
+
 export interface Invoice {
   id: string;
   invoice_number: string;
@@ -157,14 +173,17 @@ export interface Invoice {
   total: number;
   currency: 'VES' | 'USD' | 'COP';
   exchange_rate?: number;
-  payment_method?: 'cash' | 'transfer' | 'mobile_payment' | 'pos' | 'usd_cash';
-  status: 'draft' | 'sent_to_seniat' | 'authorized' | 'annulled' | 'paid';
+  payment_method?: PaymentMethod;
+  status: 'draft' | 'sent_to_seniat' | 'authorized' | 'partial' | 'annulled' | 'paid';
   seniat_authorization_number?: string;
   seniat_control_code?: string;
   seniat_authorized_at?: string;
   pdf_url?: string;
   xml_url?: string;
   qr_data?: string;
+  payments?: InvoicePayment[];
+  paid_amount?: number;
+  balance_due?: number;
   created_at: string;
   updated_at: string;
 }

@@ -171,6 +171,7 @@ medical-system/
 | **XML de factura electrónica (referencial SENIAT)** | ✅ Hecho | Constructor puro validado (`invoices.xml.ts`) + servicio `InvoiceXmlService`; descarga en `GET /api/v1/invoices/:id/xml` con emisor, receptor, ítems, totales, tipo de cambio, retención ISLR y autorización; firma RSA-SHA256 con certificado del consultorio en `GET /api/v1/invoices/:id/xml-signed` |
 | **IVA configurable y retención ISLR** | ✅ Hecho | Cálculo puro validado (`invoices.tax.ts`) que toma `clinic_config.tax_rate` por defecto (override por factura/ítem), aplica retención ISLR sobre el subtotal (porcentaje o monto fijo) y persiste líneas `VAT` e `ISLR_WITHHOLDING` reflejadas en XML y PDF |
 | **PDF con código de control y QR SENIAT** | ✅ Hecho | Bloque de autorización en `GET /api/v1/invoices/:id/pdf` con N° autorización, código de control, fecha y QR de verificación (`qrcode`); `qr_data` persistido al autorizar y descarga `GET /api/v1/invoices/:id/qr`; botón "Imprimir" conectado en el detalle de factura |
+| **Registro de pagos multi-método** | ✅ Hecho | Abonos parciales o totales en `payments` (efectivo, transferencia, Pago Móvil, tarjeta/POS, USD), conversión VES/USD/COP por tasa de cambio, estados `partial`/`paid`, `paid_amount` y `balance_due` en `GET /invoices/:id`, `POST /invoices/:id/payment` (alias `/payments`) y `GET /invoices/:id/payments`; diálogo de registro e historial en el detalle de factura |
 | **Envío al web service del SENIAT y autorización** | ✅ Hecho | `POST /api/v1/invoices/:id/send-seniat` genera, firma y transmite el XML (`SeniatHttpClient` o `MockSeniatClient` según `SENIAT_CLIENT_MODE`), guarda autorización/código de control en la factura y registra cada intento en `seniat_authorization_logs` (`accepted/rejected/error`) |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
@@ -255,7 +256,7 @@ medical-system/
 | 4.4 | Envío al web service del SENIAT | ✅ Hecho |
 | 4.5 | Generación de PDF con código de control y QR | ✅ Hecho |
 | 4.6 | Cálculo de IVA configurable y retención ISLR | ✅ Hecho |
-| 4.7 | Registro de pagos (efectivo, transferencia, Pago Móvil, tarjeta, USD) | ⏳ Pendiente |
+| 4.7 | Registro de pagos (efectivo, transferencia, Pago Móvil, tarjeta, USD) | ✅ Hecho |
 | 4.8 | Reportes de recaudación | ⏳ Pendiente |
 | 4.9 | Trazabilidad de autorizaciones SENIAT | ⏳ Pendiente |
 

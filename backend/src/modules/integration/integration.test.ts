@@ -97,6 +97,13 @@ async function ensureSchema(): Promise<void> {
   );
   const schemaSql = fs.readFileSync(migrationPath, 'utf-8');
   await pool.query(schemaSql);
+
+  // Asegurar columnas de pagos multi-método (migración 017, idempotente)
+  const paymentsMigrationPath = path.resolve(
+    __dirname,
+    '../../../migrations/017_payments_multi_method.sql'
+  );
+  await pool.query(fs.readFileSync(paymentsMigrationPath, 'utf-8'));
 }
 
 async function cleanBusinessData(): Promise<void> {
@@ -489,6 +496,42 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
   });
 
   // ============================================================================
+  // Paso 8b: Registro de pagos multi-método (parcial + conversión de divisas)
+  // ============================================================================
+  it('debería registrar pagos parciales en efectivo y USD hasta saldar la factura', async () => {
+    const { InvoiceRepository } = await import('../invoices/invoices.repository');
+    const { InvoiceService } = await import('../invoices/invoices.service');
+    const service = new InvoiceService(new InvoiceRepository(pool));
+
+    const first = await service.recordPayment(invoiceId, 10, 'cash', 'EF-001');
+    expect(first.error).toBeUndefined();
+    expect(first.invoice?.status).toBe('partial');
+    expect(first.invoice?.paid_amount).toBe(10);
+    expect(first.invoice?.balance_due).toBe(7.40);
+    expect(first.payment?.method).toBe('cash');
+    expect(first.payment?.reference).toBe('EF-001');
+
+    const second = await service.recordPayment(invoiceId, 0.20, 'usd_cash', 'USD-001', {
+      currency: 'USD',
+      exchange_rate: 37,
+      notes: 'Abono en dólares',
+    });
+    expect(second.error).toBeUndefined();
+    expect(second.invoice?.status).toBe('paid');
+    expect(second.invoice?.paid_amount).toBe(17.40);
+    expect(second.invoice?.balance_due).toBe(0);
+    expect(second.payment?.amount_in_invoice_currency).toBe(7.40);
+    expect(second.payment?.currency).toBe('USD');
+
+    const history = await service.getInvoicePayments(invoiceId);
+    expect(history.error).toBeUndefined();
+    expect(history.payments).toHaveLength(2);
+
+    const overpay = await service.recordPayment(invoiceId, 1, 'cash');
+    expect(overpay.error).toMatch(/ya está pagada/i);
+  });
+
+  // ============================================================================
   // Paso 9: Crear notificación de factura lista
   // ============================================================================
   it('debería crear una notificación de factura lista para el paciente', async () => {
@@ -544,9 +587,15 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
     );
 
     expect(invoiceResult.rows.length).toBe(1);
-    expect(invoiceResult.rows[0].status).toBe('authorized');
+    expect(invoiceResult.rows[0].status).toBe('paid');
     expect(Number(invoiceResult.rows[0].total)).toBe(17.40);
     expect(invoiceResult.rows[0].currency).toBe('VES');
+
+    const paymentsResult = await pool.query(
+      'SELECT COUNT(*)::int AS total FROM payments WHERE invoice_id = $1',
+      [invoiceId]
+    );
+    expect(paymentsResult.rows[0].total).toBe(2);
 
     // Verificar notificación
     const notificationResult = await pool.query(

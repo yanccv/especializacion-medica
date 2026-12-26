@@ -547,8 +547,8 @@ export async function sendInvoiceToSeniatController(
 }
 
 /**
- * POST /api/v1/invoices/:id/payment
- * Registrar un pago para una factura
+ * POST /api/v1/invoices/:id/payment (y alias /:id/payments)
+ * Registrar un pago (parcial o total) para una factura
  */
 export async function recordPaymentController(
   req: AuthenticatedRequest,
@@ -556,35 +556,64 @@ export async function recordPaymentController(
 ): Promise<void> {
   const invoiceService: InvoiceService = req.app.locals.invoiceService;
   const { id } = req.params;
-  const { amount, method, reference }: {
-    amount?: number;
-    method?: string;
-    reference?: string;
-  } = req.body;
+  const { amount, method, reference, currency, notes, exchange_rate, paid_at } = req.body ?? {};
 
   if (!id) {
     res.status(400).json({ error: 'ID de factura es requerido' });
     return;
   }
 
-  if (!amount || !method) {
+  if (amount === undefined || amount === null || !method) {
     res.status(400).json({ error: 'Monto y método de pago son requeridos' });
     return;
   }
 
   try {
-    const result = await invoiceService.recordPayment(id, amount, method, reference);
+    const result = await invoiceService.recordPayment(id, amount, method, reference, {
+      currency,
+      notes,
+      exchange_rate,
+      paid_at,
+    });
     if (result.error) {
       res.status(400).json({ error: result.error });
       return;
     }
     await recordAudit(req, {
       action: 'RECORD_PAYMENT',
-      tableName: 'invoice_payments',
-      recordId: id,
-      newValues: { amount, method, reference },
+      tableName: 'payments',
+      recordId: result.payment?.id ?? id,
+      newValues: {
+        amount: result.payment?.amount,
+        method: result.payment?.method,
+        currency: result.payment?.currency,
+        reference: result.payment?.reference,
+        notes: result.payment?.notes,
+      },
     });
-    res.json({ success: true, data: result.invoice });
+    res.status(201).json({ success: true, data: result.invoice, payment: result.payment });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+/**
+ * GET /api/v1/invoices/:id/payments
+ * Historial de pagos de una factura
+ */
+export async function getInvoicePaymentsController(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  const invoiceService: InvoiceService = req.app.locals.invoiceService;
+  const { id } = req.params;
+  try {
+    const result = await invoiceService.getInvoicePayments(id);
+    if (result.error) {
+      res.status(404).json({ error: result.error });
+      return;
+    }
+    res.json({ success: true, data: result.payments });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

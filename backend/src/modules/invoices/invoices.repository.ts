@@ -10,8 +10,10 @@
 import { Pool } from 'pg';
 import { IInvoiceRepository } from './invoices.repository.interface';
 import { calculateInvoiceTaxes, InvoiceTaxCalculation } from './invoices.tax';
+import { calculatePaymentStatus, NormalizedPaymentInput } from './invoice-payments';
 import {
   Invoice,
+  InvoicePayment,
   CreateInvoiceInput,
   UpdateInvoiceInput,
   InvoiceFilters,
@@ -58,7 +60,21 @@ export class InvoiceRepository implements IInvoiceRepository {
     `;
     const result = await this.pool.query(query, [id]);
     if (result.rows.length === 0) return null;
-    return this.mapRowToInvoice(result.rows[0]);
+    return this.attachPayments(this.mapRowToInvoice(result.rows[0]));
+  }
+
+  private async attachPayments(invoice: Invoice): Promise<Invoice> {
+    const payments = await this.findPayments(invoice.id);
+    const paidAmount = payments.reduce(
+      (sum, payment) => Math.round((sum + payment.amount_in_invoice_currency + Number.EPSILON) * 100) / 100,
+      0
+    );
+    return {
+      ...invoice,
+      payments,
+      paid_amount: paidAmount,
+      balance_due: Math.max(0, Math.round((invoice.total - paidAmount + Number.EPSILON) * 100) / 100),
+    };
   }
 
   async findByNumber(invoice_number: string): Promise<Invoice | null> {
@@ -98,7 +114,7 @@ export class InvoiceRepository implements IInvoiceRepository {
     `;
     const result = await this.pool.query(query, [invoice_number]);
     if (result.rows.length === 0) return null;
-    return this.mapRowToInvoice(result.rows[0]);
+    return this.attachPayments(this.mapRowToInvoice(result.rows[0]));
   }
 
   async create(
@@ -443,6 +459,122 @@ export class InvoiceRepository implements IInvoiceRepository {
       authorizedAt.toISOString(),
       qrData ?? null,
     ]);
+  }
+
+  async findPayments(invoiceId: string): Promise<InvoicePayment[]> {
+    const query = `
+      SELECT id, invoice_id, amount, currency, method, exchange_rate,
+             amount_in_invoice_currency, reference, notes, paid_at, created_at
+      FROM payments
+      WHERE invoice_id = $1
+      ORDER BY paid_at DESC, created_at DESC
+    `;
+    const result = await this.pool.query(query, [invoiceId]);
+    return result.rows.map((row) => ({
+      id: row.id,
+      invoice_id: row.invoice_id,
+      amount: parseFloat(row.amount),
+      currency: row.currency,
+      method: row.method,
+      exchange_rate: parseFloat(row.exchange_rate),
+      amount_in_invoice_currency: parseFloat(row.amount_in_invoice_currency),
+      reference: row.reference ?? undefined,
+      notes: row.notes ?? undefined,
+      paid_at: new Date(row.paid_at),
+      created_at: new Date(row.created_at),
+    }));
+  }
+
+  /**
+   * Inserta un pago y actualiza el estado de la factura de forma transaccional.
+   * Bloquea la fila de la factura (FOR UPDATE) para evitar sobrepagos concurrentes.
+   */
+  async recordPayment(
+    invoiceId: string,
+    payment: NormalizedPaymentInput
+  ): Promise<{ payment: InvoicePayment; invoice: Invoice } | null> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const invoiceResult = await client.query(
+        'SELECT id, total, currency FROM invoices WHERE id = $1 FOR UPDATE',
+        [invoiceId]
+      );
+      if (invoiceResult.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const invoiceRow = invoiceResult.rows[0];
+      const paidResult = await client.query(
+        'SELECT COALESCE(SUM(amount_in_invoice_currency), 0) AS paid FROM payments WHERE invoice_id = $1',
+        [invoiceId]
+      );
+      const currentPaid = parseFloat(paidResult.rows[0].paid);
+      const total = parseFloat(invoiceRow.total);
+      const newPaid = Math.round((currentPaid + payment.amount_in_invoice_currency + Number.EPSILON) * 100) / 100;
+
+      if (newPaid > total + 0.01) {
+        await client.query('ROLLBACK');
+        throw new Error('El monto del pago excede el saldo pendiente de la factura');
+      }
+
+      const insertResult = await client.query(
+        `
+          INSERT INTO payments (
+            invoice_id, amount, currency, method, exchange_rate,
+            amount_in_invoice_currency, reference, notes, paid_at
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          RETURNING id, invoice_id, amount, currency, method, exchange_rate,
+                    amount_in_invoice_currency, reference, notes, paid_at, created_at
+        `,
+        [
+          invoiceId,
+          payment.amount,
+          payment.currency,
+          payment.method,
+          payment.exchange_rate,
+          payment.amount_in_invoice_currency,
+          payment.reference ?? null,
+          payment.notes ?? null,
+          payment.paid_at ? payment.paid_at.toISOString() : new Date().toISOString(),
+        ]
+      );
+
+      const status = calculatePaymentStatus(total, newPaid);
+      await client.query(
+        `UPDATE invoices SET status = $2, payment_method = $3, updated_at = NOW() WHERE id = $1`,
+        [invoiceId, status, payment.method]
+      );
+
+      await client.query('COMMIT');
+
+      const row = insertResult.rows[0];
+      const savedPayment: InvoicePayment = {
+        id: row.id,
+        invoice_id: row.invoice_id,
+        amount: parseFloat(row.amount),
+        currency: row.currency,
+        method: row.method,
+        exchange_rate: parseFloat(row.exchange_rate),
+        amount_in_invoice_currency: parseFloat(row.amount_in_invoice_currency),
+        reference: row.reference ?? undefined,
+        notes: row.notes ?? undefined,
+        paid_at: new Date(row.paid_at),
+        created_at: new Date(row.created_at),
+      };
+
+      const invoice = await this.findById(invoiceId);
+      if (!invoice) return null;
+      return { payment: savedPayment, invoice };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   private mapRowToInvoice(row: any): Invoice {

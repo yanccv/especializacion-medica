@@ -25,6 +25,7 @@ const STATUS_LABELS: Record<Invoice['status'], string> = {
   draft: 'BORRADOR',
   sent_to_seniat: 'ENVIADA AL SENIAT',
   authorized: 'AUTORIZADA',
+  partial: 'PAGO PARCIAL',
   annulled: 'ANULADA',
   paid: 'PAGADA',
 };

@@ -8,11 +8,13 @@
 
 import {
   Invoice,
+  InvoicePayment,
   CreateInvoiceInput,
   UpdateInvoiceInput,
   InvoiceFilters,
   InvoiceListResult,
 } from './invoices.types';
+import { NormalizedPaymentInput } from './invoice-payments';
 
 export interface IInvoiceRepository {
   findById(id: string): Promise<Invoice | null>;
@@ -36,4 +38,9 @@ export interface IInvoiceRepository {
     authorizedAt: Date,
     qrData?: string
   ): Promise<void>;
+  findPayments(invoiceId: string): Promise<InvoicePayment[]>;
+  recordPayment(
+    invoiceId: string,
+    payment: NormalizedPaymentInput
+  ): Promise<{ payment: InvoicePayment; invoice: Invoice } | null>;
 }

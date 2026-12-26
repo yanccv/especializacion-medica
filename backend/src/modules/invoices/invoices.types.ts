@@ -9,6 +9,7 @@ export type InvoiceStatus =
   | 'draft'
   | 'sent_to_seniat'
   | 'authorized'
+  | 'partial'
   | 'annulled'
   | 'paid';
 
@@ -20,6 +21,30 @@ export type PaymentMethod =
   | 'usd_cash';
 
 export type TaxType = 'VAT' | 'ISLR_WITHHOLDING';
+
+export interface InvoicePayment {
+  id: string;
+  invoice_id: string;
+  amount: number;
+  currency: 'VES' | 'USD' | 'COP';
+  method: PaymentMethod;
+  exchange_rate: number;
+  amount_in_invoice_currency: number;
+  reference?: string;
+  notes?: string;
+  paid_at: Date;
+  created_at: Date;
+}
+
+export interface RecordPaymentInput {
+  amount: unknown;
+  method: unknown;
+  currency?: unknown;
+  reference?: unknown;
+  notes?: unknown;
+  exchange_rate?: unknown;
+  paid_at?: unknown;
+}
 
 export interface InvoiceTaxLine {
   id: string;
@@ -76,6 +101,10 @@ export interface Invoice {
   annulled_reason?: string;
   items: InvoiceItem[];
   tax_lines: InvoiceTaxLine[];
+  payments?: InvoicePayment[];
+  /** Suma de pagos convertidos a la moneda de la factura */
+  paid_amount?: number;
+  balance_due?: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -135,4 +164,5 @@ export interface InvoiceListResult {
 export interface InvoiceResult {
   invoice: Invoice | null;
   error?: string;
+  payment?: InvoicePayment;
 }
