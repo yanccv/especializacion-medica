@@ -22,6 +22,28 @@ describe('invoicesService.downloadPdf', () => {
   });
 });
 
+describe('invoicesService.create', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('envía los datos de la nueva factura y devuelve la factura creada', async () => {
+    const created = { id: 'invoice-1', invoice_number: 'A-00000003', status: 'draft' };
+    vi.mocked(api.post).mockResolvedValue({ data: { success: true, data: created } } as any);
+
+    const payload = {
+      patient_id: 'pat-1',
+      customer_name: 'Juan Pérez',
+      currency: 'VES' as const,
+      items: [{ description: 'Consulta médica', quantity: 1, unit_price: 100 }],
+    };
+    const result = await invoicesService.create(payload);
+
+    expect(api.post).toHaveBeenCalledWith('/invoices', payload);
+    expect(result).toBe(created);
+  });
+});
+
 describe('invoicesService.recordPayment y getPayments', () => {
   beforeEach(() => {
     vi.clearAllMocks();

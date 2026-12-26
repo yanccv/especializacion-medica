@@ -10,11 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Search, Plus } from 'lucide-react';
 import { useToast } from '@/components/ui/toast';
+import { InvoiceFormDialog } from './InvoiceFormDialog';
 
 export function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function InvoicesPage() {
           <h1 className="text-2xl font-bold text-gray-900">Facturación</h1>
           <p className="text-sm text-muted-foreground">Gestión de facturas electrónicas</p>
         </div>
-        <Button onClick={() => {}} className="hidden md:block">
+        <Button onClick={() => setCreateDialogOpen(true)}>
           <Plus size={18} className="mr-2" />
           Nueva factura
         </Button>
@@ -88,7 +90,7 @@ export function InvoicesPage() {
               invoices.map((invoice) => (
                 <TableRow key={invoice.id}>
                   <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                  <TableCell>{invoice.patient_id}</TableCell>
+                  <TableCell>{invoice.customer_name}</TableCell>
                   <TableCell>{formatDateTime(invoice.issue_date)}</TableCell>
                   <TableCell>
                     <Badge variant="secondary" size="sm">{invoice.currency}</Badge>
@@ -99,6 +101,7 @@ export function InvoicesPage() {
                       variant={
                         invoice.status === 'authorized' ? 'success' :
                         invoice.status === 'paid' ? 'secondary' :
+                        invoice.status === 'partial' ? 'warning' :
                         invoice.status === 'annulled' ? 'destructive' :
                         'default'
                       }
@@ -120,6 +123,15 @@ export function InvoicesPage() {
           </TableBody>
         </Table>
       </div>
+
+      <InvoiceFormDialog
+        open={createDialogOpen}
+        onClose={() => setCreateDialogOpen(false)}
+        onCreated={() => {
+          setCreateDialogOpen(false);
+          void loadInvoices();
+        }}
+      />
     </div>
   );
 }
