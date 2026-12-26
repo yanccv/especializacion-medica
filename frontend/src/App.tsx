@@ -20,6 +20,7 @@ import { ConsultationDetailPage } from '@/pages/consultations/ConsultationDetail
 import { ConsultationCreatePage } from '@/pages/consultations/ConsultationCreatePage';
 import { InvoicesPage } from '@/pages/invoices/InvoicesPage';
 import { InvoiceDetailPage } from '@/pages/invoices/InvoiceDetailPage';
+import { ReportsPage } from '@/pages/invoices/ReportsPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { AuditLogsPage } from '@/pages/settings/AuditLogsPage';
 import { DoctorsPage } from '@/pages/doctors/DoctorsPage';
@@ -84,6 +85,7 @@ export function App() {
           <Route path="consultations/:id" element={<ConsultationDetailPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
+          <Route path="reports" element={<ReportsPage />} />
             <Route path="doctors" element={<DoctorsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/audit" element={<AuditLogsPage />} />

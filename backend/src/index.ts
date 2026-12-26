@@ -56,6 +56,8 @@ import { InvoiceRepository } from './modules/invoices/invoices.repository';
 import { InvoiceService } from './modules/invoices/invoices.service';
 import { InvoiceXmlService } from './modules/invoices/invoices.xml.service';
 import { InvoiceXmlSignatureService } from './modules/invoices/invoices.xml-signature.service';
+import { ReportsRepository } from './modules/reports/reports.repository';
+import { ReportsService } from './modules/reports/reports.service';
 import { SeniatHttpClient, MockSeniatClient, ISeniatClient } from './modules/invoices/seniat.client';
 import { SeniatSubmissionService } from './modules/invoices/seniat-submission.service';
 import { SeniatAuthorizationLogRepository } from './modules/invoices/seniat-authorization-log.repository';
@@ -218,6 +220,11 @@ app.locals.notificationService = notificationService;
 const adminRepository = new AdminRepository(pool);
 const adminService = new AdminService(adminRepository);
 app.locals.adminService = adminService;
+
+// --- Inyección de dependencias: Módulo Reports (Task 4.8) ---
+const reportsRepository = new ReportsRepository(pool);
+const reportsService = new ReportsService(reportsRepository);
+app.locals.reportsService = reportsService;
 
 // Obtener RIF del consultorio para usar en facturas
 let clinicRif = '';

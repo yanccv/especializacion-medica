@@ -26,6 +26,7 @@ import {
   assignPermissionsController,
   revokePermissionController,
 } from './admin.controller';
+import { getAdminReportsController } from '../reports/reports.controller';
 import {
   authenticateMiddleware,
   authorizeMiddleware,
@@ -140,6 +141,18 @@ router.get(
   authenticateMiddleware,
   authorizeMiddleware('reports:read'),
   getAdminStatsController
+);
+
+/**
+ * @route   GET /api/v1/admin/reports
+ * @desc    Reportes globales de recaudación, facturación, actividad y SENIAT
+ * @access  Privado (requiere reports:read)
+ */
+router.get(
+  '/reports',
+  authenticateMiddleware,
+  authorizeMiddleware('reports:read'),
+  getAdminReportsController
 );
 
 // ============================================================================

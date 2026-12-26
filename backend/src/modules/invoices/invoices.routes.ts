@@ -23,6 +23,10 @@ import {
   getInvoicePaymentsController,
 } from './invoices.controller';
 import {
+  getCollectionReportController,
+  exportCollectionReportCsvController,
+} from '../reports/reports.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -40,6 +44,30 @@ router.get(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:read', 'users:read']),
   listInvoicesController
+);
+
+/**
+ * @route   GET /api/v1/invoices/reports
+ * @desc    Reporte de recaudación (filtros: date_from, date_to, currency, method, group_by)
+ * @access  Privado (requiere reports:read)
+ */
+router.get(
+  '/reports',
+  authenticateMiddleware,
+  authorizeMiddleware('reports:read'),
+  getCollectionReportController
+);
+
+/**
+ * @route   GET /api/v1/invoices/reports/export
+ * @desc    Exportar reporte de recaudación a CSV
+ * @access  Privado (requiere reports:export)
+ */
+router.get(
+  '/reports/export',
+  authenticateMiddleware,
+  authorizeMiddleware('reports:export'),
+  exportCollectionReportCsvController
 );
 
 /**

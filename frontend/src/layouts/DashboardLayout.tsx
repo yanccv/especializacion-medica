@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { Menu, X, User, Bell, Calendar, FileText, CreditCard, Settings, LogOut, Home, Users, Stethoscope } from 'lucide-react';
+import { Menu, X, User, Bell, Calendar, FileText, CreditCard, Settings, LogOut, Home, Users, Stethoscope, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function DashboardLayout() {
@@ -13,6 +13,7 @@ export function DashboardLayout() {
     { name: 'Citas', href: '/dashboard/appointments', icon: <Calendar size={20} /> },
     { name: 'Consultas', href: '/dashboard/consultations', icon: <FileText size={20} /> },
     { name: 'Facturas', href: '/dashboard/invoices', icon: <CreditCard size={20} /> },
+    { name: 'Reportes', href: '/dashboard/reports', icon: <BarChart3 size={20} /> },
     { name: 'Configuración', href: '/dashboard/settings', icon: <Settings size={20} /> },
   ];
 

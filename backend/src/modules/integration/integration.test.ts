@@ -532,6 +532,31 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
   });
 
   // ============================================================================
+  // Paso 8c: Reportes de recaudación y exportación CSV
+  // ============================================================================
+  it('debería generar el reporte de recaudación y exportarlo a CSV', async () => {
+    const { ReportsRepository } = await import('../reports/reports.repository');
+    const { ReportsService } = await import('../reports/reports.service');
+    const reportsService = new ReportsService(new ReportsRepository(pool));
+
+    const result = await reportsService.getCollectionReport({ group_by: 'day' });
+    expect(result.error).toBeUndefined();
+    expect(result.report?.summary.total_collected).toBe(17.40);
+    expect(result.report?.summary.payments_count).toBe(2);
+    expect(result.report?.summary.invoices_paid_count).toBe(1);
+    expect(result.report?.by_method.some((m) => m.method === 'usd_cash')).toBe(true);
+    expect(result.report?.series.length).toBe(1);
+
+    const filtered = await reportsService.getCollectionReport({ currency: 'USD', group_by: 'month' });
+    expect(filtered.report?.summary.total_collected).toBe(0);
+
+    const exported = await reportsService.exportCollectionReportCsv({});
+    expect(exported.error).toBeUndefined();
+    expect(exported.csv).toContain('A-00000001');
+    expect(exported.csv).toContain('invoice_number');
+  });
+
+  // ============================================================================
   // Paso 9: Crear notificación de factura lista
   // ============================================================================
   it('debería crear una notificación de factura lista para el paciente', async () => {
