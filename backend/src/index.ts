@@ -61,6 +61,7 @@ import { ReportsService } from './modules/reports/reports.service';
 import { SeniatHttpClient, MockSeniatClient, ISeniatClient } from './modules/invoices/seniat.client';
 import { SeniatSubmissionService } from './modules/invoices/seniat-submission.service';
 import { SeniatAuthorizationLogRepository } from './modules/invoices/seniat-authorization-log.repository';
+import { SeniatTraceabilityService } from './modules/invoices/seniat-traceability.service';
 import { InvoiceSeriesRepository } from './modules/invoices/invoice-series.repository';
 import { InvoiceSeriesService } from './modules/invoices/invoice-series.service';
 import notificationRoutes from './modules/notifications/notifications.routes';
@@ -156,6 +157,7 @@ const seniatClient: ISeniatClient = config.seniatClientMode === 'http'
   ? new SeniatHttpClient({ url: config.seniatApiUrl })
   : new MockSeniatClient();
 const seniatAuthorizationLogRepository = new SeniatAuthorizationLogRepository(pool);
+app.locals.seniatAuthorizationLogRepository = seniatAuthorizationLogRepository;
 const seniatSubmissionService = new SeniatSubmissionService(
   invoiceService,
   invoiceXmlService,
@@ -164,6 +166,8 @@ const seniatSubmissionService = new SeniatSubmissionService(
   (entry) => seniatAuthorizationLogRepository.create(entry)
 );
 app.locals.seniatSubmissionService = seniatSubmissionService;
+const seniatTraceabilityService = new SeniatTraceabilityService(seniatAuthorizationLogRepository);
+app.locals.seniatTraceabilityService = seniatTraceabilityService;
 
 // --- Inyección de dependencias: Módulo Specialties (Task 2.1) ---
 // Principio DIP: el servicio depende de ISpecialtyRepository, no de la implementación concreta.

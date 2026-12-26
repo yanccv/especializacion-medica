@@ -26,6 +26,7 @@ import {
   getCollectionReportController,
   exportCollectionReportCsvController,
 } from '../reports/reports.controller';
+import { getInvoiceSeniatLogsController } from './seniat-traceability.controller';
 import {
   authenticateMiddleware,
   authorizeMiddleware,
@@ -92,6 +93,18 @@ router.get(
   authenticateMiddleware,
   authorizeAnyMiddleware(['invoices:read', 'users:read']),
   getInvoicePdfController
+);
+
+/**
+ * @route   GET /api/v1/invoices/:id/seniat-logs
+ * @desc    Historial de intentos de autorización SENIAT de una factura
+ * @access  Privado (requiere invoices:read)
+ */
+router.get(
+  '/:id/seniat-logs',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['invoices:read', 'users:read']),
+  getInvoiceSeniatLogsController
 );
 
 /**

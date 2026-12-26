@@ -21,6 +21,7 @@ import { ConsultationCreatePage } from '@/pages/consultations/ConsultationCreate
 import { InvoicesPage } from '@/pages/invoices/InvoicesPage';
 import { InvoiceDetailPage } from '@/pages/invoices/InvoiceDetailPage';
 import { ReportsPage } from '@/pages/invoices/ReportsPage';
+import { SeniatTraceabilityPage } from '@/pages/invoices/SeniatTraceabilityPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { AuditLogsPage } from '@/pages/settings/AuditLogsPage';
 import { DoctorsPage } from '@/pages/doctors/DoctorsPage';
@@ -86,6 +87,7 @@ export function App() {
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
           <Route path="reports" element={<ReportsPage />} />
+          <Route path="seniat-logs" element={<SeniatTraceabilityPage />} />
             <Route path="doctors" element={<DoctorsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/audit" element={<AuditLogsPage />} />

@@ -173,6 +173,7 @@ medical-system/
 | **PDF con código de control y QR SENIAT** | ✅ Hecho | Bloque de autorización en `GET /api/v1/invoices/:id/pdf` con N° autorización, código de control, fecha y QR de verificación (`qrcode`); `qr_data` persistido al autorizar y descarga `GET /api/v1/invoices/:id/qr`; botón "Imprimir" conectado en el detalle de factura |
 | **Reportes de recaudación** | ✅ Hecho | Módulo `reports` con `GET /api/v1/invoices/reports` (filtros por fecha, moneda, método y agrupamiento día/mes/método/moneda; totales, promedio, saldo pendiente, serie, desgloses y top clientes), exportación CSV en `GET /api/v1/invoices/reports/export` y reporte global `GET /api/v1/admin/reports`; pantalla `/dashboard/reports` con filtros, KPIs y descarga CSV |
 | **Registro de pagos multi-método** | ✅ Hecho | Abonos parciales o totales en `payments` (efectivo, transferencia, Pago Móvil, tarjeta/POS, USD), conversión VES/USD/COP por tasa de cambio, estados `partial`/`paid`, `paid_amount` y `balance_due` en `GET /invoices/:id`, `POST /invoices/:id/payment` (alias `/payments`) y `GET /invoices/:id/payments`; diálogo de registro e historial en el detalle de factura |
+| **Trazabilidad de autorizaciones SENIAT** | ✅ Hecho | Consulta de `seniat_authorization_logs` por factura (`GET /invoices/:id/seniat-logs`) y global (`GET /admin/seniat-logs`, filtros por estado/factura/fecha, paginación y resumen de éxito) con detalle de XML enviado y respuesta (`GET /admin/seniat-logs/:id`); autorizaciones manuales también quedan registradas; pantalla `/dashboard/seniat-logs` e historial en el detalle de factura |
 | **Envío al web service del SENIAT y autorización** | ✅ Hecho | `POST /api/v1/invoices/:id/send-seniat` genera, firma y transmite el XML (`SeniatHttpClient` o `MockSeniatClient` según `SENIAT_CLIENT_MODE`), guarda autorización/código de control en la factura y registra cada intento en `seniat_authorization_logs` (`accepted/rejected/error`) |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
@@ -259,7 +260,7 @@ medical-system/
 | 4.6 | Cálculo de IVA configurable y retención ISLR | ✅ Hecho |
 | 4.7 | Registro de pagos (efectivo, transferencia, Pago Móvil, tarjeta, USD) | ✅ Hecho |
 | 4.8 | Reportes de recaudación | ✅ Hecho |
-| 4.9 | Trazabilidad de autorizaciones SENIAT | ⏳ Pendiente |
+| 4.9 | Trazabilidad de autorizaciones SENIAT | ✅ Hecho |
 
 ### Fase 5 — Recordatorios y portal paciente (Semanas 27–30)
 

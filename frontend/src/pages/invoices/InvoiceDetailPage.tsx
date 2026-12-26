@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { invoicesService } from '@/services/invoices.service';
 import { Invoice } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { useToast } from '@/components/ui/toast';
 import { Printer, CreditCard } from 'lucide-react';
+import { seniatTraceabilityService, SeniatAuthorizationLog } from '@/services/seniatTraceability.service';
 import { PaymentFormDialog } from './PaymentFormDialog';
 import { PAYMENT_METHOD_OPTIONS } from './payments.form';
 
@@ -19,6 +20,7 @@ export function InvoiceDetailPage() {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [seniatLogs, setSeniatLogs] = useState<SeniatAuthorizationLog[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -30,6 +32,9 @@ export function InvoiceDetailPage() {
       setLoading(true);
       const response = await invoicesService.getById(id);
       setInvoice(response);
+      seniatTraceabilityService.getInvoiceLogs(id)
+        .then(setSeniatLogs)
+        .catch(() => setSeniatLogs([]));
     } catch (error: any) {
       toast('Error', error.response?.data?.error || 'Error cargando factura', 'destructive');
     } finally {
@@ -272,6 +277,48 @@ export function InvoiceDetailPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {seniatLogs.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Trazabilidad SENIAT</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-gray-100">
+              {seniatLogs.map((log) => (
+                <div key={log.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={log.response_status === 'accepted' ? 'success' :
+                          log.response_status === 'rejected' ? 'warning' : 'destructive'}
+                        size="sm"
+                      >
+                        {log.response_status}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">{formatDateTime(log.requested_at)}</span>
+                    </div>
+                    {log.error_message && <div className="text-xs text-red-600">{log.error_message}</div>}
+                  </div>
+                  <div className="text-xs font-mono text-muted-foreground">
+                    {log.authorization_number && <span>Aut. {log.authorization_number}</span>}
+                    {log.control_code && <span className="ml-2">Ctrl. {log.control_code}</span>}
+                    {log.status_code !== null && <span className="ml-2">HTTP {log.status_code}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="pt-3 text-right">
+              <Link
+                to={`/dashboard/seniat-logs?invoice_number=${encodeURIComponent(invoice.invoice_number)}`}
+                className="text-sm font-medium text-medical-600 hover:underline"
+              >
+                Ver trazabilidad completa
+              </Link>
             </div>
           </CardContent>
         </Card>

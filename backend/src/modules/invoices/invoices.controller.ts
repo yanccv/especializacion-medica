@@ -463,16 +463,43 @@ export async function authorizeSeniatController(
     return;
   }
 
+  const authorizedAt = authorized_at ? new Date(authorized_at) : new Date();
+  const logRepository = req.app.locals.seniatAuthorizationLogRepository;
+
   try {
     const result = await invoiceService.authorizeWithSeniat(
       id,
       authorization_number,
       control_code,
-      authorized_at ? new Date(authorized_at) : new Date()
+      authorizedAt
     );
     if (result.error) {
+      if (logRepository) {
+        try {
+          await logRepository.create({
+            invoiceId: id,
+            responseStatus: 'error',
+            errorMessage: result.error,
+          });
+        } catch (logError: any) {
+          console.warn(`No se pudo registrar el log de autorización SENIAT: ${logError?.message || 'desconocido'}`);
+        }
+      }
       res.status(400).json({ error: result.error });
       return;
+    }
+    if (logRepository) {
+      try {
+        await logRepository.create({
+          invoiceId: id,
+          responseStatus: 'accepted',
+          authorizationNumber: authorization_number,
+          controlCode: control_code,
+          authorizedAt,
+        });
+      } catch (logError: any) {
+        console.warn(`No se pudo registrar el log de autorización SENIAT: ${logError?.message || 'desconocido'}`);
+      }
     }
     await recordAudit(req, {
       action: 'AUTHORIZE_SENIAT',

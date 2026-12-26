@@ -28,6 +28,10 @@ import {
 } from './admin.controller';
 import { getAdminReportsController } from '../reports/reports.controller';
 import {
+  getSeniatLogsController,
+  getSeniatLogByIdController,
+} from '../invoices/seniat-traceability.controller';
+import {
   authenticateMiddleware,
   authorizeMiddleware,
   authorizeAnyMiddleware,
@@ -265,6 +269,30 @@ router.delete(
   authenticateMiddleware,
   authorizeAnyMiddleware(['roles:write', 'permissions:write']),
   revokePermissionController
+);
+
+/**
+ * @route   GET /api/v1/admin/seniat-logs
+ * @desc    Trazabilidad global de autorizaciones SENIAT con filtros y resumen
+ * @access  Privado (audit_logs:read o reports:read)
+ */
+router.get(
+  '/seniat-logs',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['audit_logs:read', 'reports:read']),
+  getSeniatLogsController
+);
+
+/**
+ * @route   GET /api/v1/admin/seniat-logs/:id
+ * @desc    Detalle de un intento de autorización SENIAT (incluye XML)
+ * @access  Privado (audit_logs:read o reports:read)
+ */
+router.get(
+  '/seniat-logs/:id',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['audit_logs:read', 'reports:read']),
+  getSeniatLogByIdController
 );
 
 export default router;

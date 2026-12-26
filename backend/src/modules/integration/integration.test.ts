@@ -557,6 +557,66 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
   });
 
   // ============================================================================
+  // Paso 8d: Trazabilidad de autorizaciones SENIAT
+  // ============================================================================
+  it('debería consultar la trazabilidad de autorizaciones SENIAT con filtros y detalle', async () => {
+    const { SeniatAuthorizationLogRepository } = await import(
+      '../invoices/seniat-authorization-log.repository'
+    );
+    const { SeniatTraceabilityService } = await import(
+      '../invoices/seniat-traceability.service'
+    );
+    const repo = new SeniatAuthorizationLogRepository(pool);
+    const service = new SeniatTraceabilityService(repo);
+
+    await repo.create({
+      invoiceId,
+      requestXml: '<FacturaElectronica><Prueba/></FacturaElectronica>',
+      responseXml: '<RespuestaSENIAT ok="1"/>',
+      statusCode: 200,
+      responseStatus: 'accepted',
+      authorizationNumber: 'AUT-20261215-001',
+      controlCode: 'CTRL-20261215-001',
+      authorizedAt: new Date('2026-12-15T11:05:00-04:00'),
+    });
+    await repo.create({
+      invoiceId,
+      requestXml: '<FacturaElectronica/>',
+      responseXml: '<Error>RIF inválido</Error>',
+      statusCode: 422,
+      responseStatus: 'rejected',
+      errorMessage: 'RIF del emisor inválido',
+    });
+
+    const perInvoice = await service.getInvoiceLogs(invoiceId);
+    expect(perInvoice.error).toBeUndefined();
+    expect(perInvoice.logs).toHaveLength(2);
+    expect(perInvoice.logs[0]).not.toHaveProperty('request_xml');
+    expect(perInvoice.logs.some((l) => l.response_status === 'accepted')).toBe(true);
+
+    const withXml = await service.getInvoiceLogs(invoiceId, true);
+    expect(withXml.logs.some((l) => l.request_xml?.includes('FacturaElectronica'))).toBe(true);
+
+    const global = await service.getLogs({ invoice_number: 'A-00000001', limit: 10 });
+    expect(global.error).toBeUndefined();
+    expect(global.total).toBe(2);
+    expect(global.summary).toEqual({
+      total: 2,
+      accepted: 1,
+      rejected: 1,
+      error: 0,
+      success_rate: 50,
+    });
+
+    const rejected = await service.getLogs({ status: 'rejected' });
+    expect(rejected.total).toBe(1);
+    expect(rejected.logs[0].error_message).toBe('RIF del emisor inválido');
+
+    const detail = await service.getLogById(rejected.logs[0].id);
+    expect(detail.log?.response_xml).toContain('RIF inválido');
+  });
+
+  // ============================================================================
   // Paso 9: Crear notificación de factura lista
   // ============================================================================
   it('debería crear una notificación de factura lista para el paciente', async () => {
