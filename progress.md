@@ -118,7 +118,7 @@
 
 ## Fase 5 — Recordatorios y Portal Paciente
 
-- Task 5.1: pending (WhatsApp Business API configurado)
+- Task 5.1: complete (WhatsApp Business API configurado; migración 019 `whatsapp_config` con token cifrado AES-256-GCM y columna `notification_logs.updated_at`; módulo `backend/src/modules/whatsapp` con validación pura, `WhatsAppCloudApiProvider` de Meta Graph API, `MockWhatsAppProvider`, fábrica, repositorio/servicio/controlador/rutas; endpoints `/api/v1/whatsapp/config` GET/PUT, `/test`, `/templates/:name/send` y webhooks GET/POST `/webhook` con verificación `hub.challenge` y firma `X-Hub-Signature-256`; integración del envío de recetas por WhatsApp con el proveedor configurado y trazabilidad en `notification_logs`; gestor `WhatsAppConfigManager` en `/dashboard/settings` con confirmación `<dialog>` para pasar a live y envío de prueba). Verificación: TDD 38 pruebas nuevas backend + paso 8f de integración con BD real + 6 pruebas frontend; suite backend 42/42 (452 pruebas), vitest 9/9 (38 pruebas), `tsc`/lint backend sin errores, build frontend OK; E2E confirmado: configuración sin exponer secretos, challenge de Meta 200/403, envío de prueba y plantilla en modo mock con `wamid` y log, actualización de estado `delivered` vía webhook, rechazo de webhook con token inválido 401 y bloqueo de modo live sin credenciales 400.
 - Task 5.2: pending (Plantillas de recordatorio según especialidad)
 - Task 5.3: pending (Flujo automático de recordatorios 48h, 24h, día de cita)
 - Task 5.4: pending (Consentimiento de WhatsApp en pacientes)

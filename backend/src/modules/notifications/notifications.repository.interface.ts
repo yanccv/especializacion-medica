@@ -28,6 +28,7 @@ export interface INotificationRepository {
   // Logs
   createLog(input: CreateNotificationLogInput): Promise<NotificationLog>;
   getLog(id: string): Promise<NotificationLog | null>;
+  findByProviderMessageId(providerMessageId: string): Promise<NotificationLog | null>;
   listLogs(filters: NotificationFilters): Promise<NotificationListResult>;
   updateLogStatus(
     id: string,

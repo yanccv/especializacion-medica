@@ -176,6 +176,7 @@ medical-system/
 | **Registro de pagos multi-método** | ✅ Hecho | Abonos parciales o totales en `payments` (efectivo, transferencia, Pago Móvil, tarjeta/POS, USD), conversión VES/USD/COP por tasa de cambio, estados `partial`/`paid`, `paid_amount` y `balance_due` en `GET /invoices/:id`, `POST /invoices/:id/payment` (alias `/payments`) y `GET /invoices/:id/payments`; diálogo de registro e historial en el detalle de factura |
 | **Trazabilidad de autorizaciones SENIAT** | ✅ Hecho | Consulta de `seniat_authorization_logs` por factura (`GET /invoices/:id/seniat-logs`) y global (`GET /admin/seniat-logs`, filtros por estado/factura/fecha, paginación y resumen de éxito) con detalle de XML enviado y respuesta (`GET /admin/seniat-logs/:id`); autorizaciones manuales también quedan registradas; pantalla `/dashboard/seniat-logs` e historial en el detalle de factura |
 | **Envío al web service del SENIAT y autorización** | ✅ Hecho | `POST /api/v1/invoices/:id/send-seniat` genera, firma y transmite el XML (`SeniatHttpClient` o `MockSeniatClient` según `SENIAT_CLIENT_MODE`), guarda autorización/código de control en la factura y registra cada intento en `seniat_authorization_logs` (`accepted/rejected/error`) |
+| **WhatsApp Business API (Task 5.1)** | ✅ Hecho | Configuración persistente en `whatsapp_config` (token cifrado AES-256-GCM, sin exposición por API) con modo `mock`/`live` y fallback a variables de entorno; cliente `WhatsAppCloudApiProvider` para Meta Graph API (`/{PHONE_NUMBER_ID}/messages`) con normalización E.164, plantillas aprobadas y parámetros posicionales; endpoints `/api/v1/whatsapp/config`, `/test`, `/templates/:name/send` y webhooks de verificación/entrega (`hub.challenge`, firma `X-Hub-Signature-256`) que actualizan `notification_logs`; envío de recetas por WhatsApp usando el proveedor configurado; gestor en `/dashboard/settings` |
 | **Envío de correo / Notificaciones** | ✅ Hecho | Tabla `notification_templates` y `notification_logs`, envío de correo con MockEmailProvider, renderizado de plantillas con variables {{variable}} |
 | **Administración del sistema** | ✅ Hecho | Gestión de usuarios, configuración del sistema, logs de auditoría (registrados automáticamente en login, registro, pacientes y facturas) y estadísticas administrativas |
 | **Gestión de roles y permisos** | ✅ Hecho | Endpoints `/admin/roles` y `/admin/permissions` para CRUD de roles personalizados, asignación y revocación de permisos |
@@ -275,7 +276,7 @@ medical-system/
 
 | Tarea | Feature | Estado |
 |-------|---------|--------|
-| 5.1 | WhatsApp Business API configurado | ⏳ Pendiente |
+| 5.1 | WhatsApp Business API configurado | ✅ Hecho |
 | 5.2 | Plantillas de recordatorio según especialidad | ⏳ Pendiente |
 | 5.3 | Flujo automático de recordatorios (48h, 24h, día de cita) | ⏳ Pendiente |
 | 5.4 | Consentimiento de WhatsApp en pacientes | ⏳ Pendiente |

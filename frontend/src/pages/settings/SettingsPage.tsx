@@ -11,6 +11,7 @@ import { specialtiesService, Specialty } from '@/services/specialties.service';
 import { MedicationsManager } from './MedicationsManager';
 import { MedicalServicesManager } from './MedicalServicesManager';
 import { TaxRatesManager } from './TaxRatesManager';
+import { WhatsAppConfigManager } from './WhatsAppConfigManager';
 
 export function SettingsPage() {
   const [config, setConfig] = useState<ClinicConfig | null>(null);
@@ -287,6 +288,8 @@ export function SettingsPage() {
       </Card>
 
       <TaxRatesManager />
+
+      <WhatsAppConfigManager />
 
       <MedicalServicesManager />
 

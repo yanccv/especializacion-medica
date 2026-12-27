@@ -8,6 +8,7 @@ import { config } from '../../config';
 import { recordAudit } from '../admin/audit.helper';
 import { PatientService } from '../patients/patients.service';
 import { NotificationService } from '../notifications/notifications.service';
+import { WhatsAppService } from '../whatsapp/whatsapp.service';
 import { PrescriptionService } from './prescriptions.service';
 import { generatePrescriptionPdf } from './prescriptions.pdf';
 import { createPrescriptionAccessToken, verifyPrescriptionAccessToken } from './prescriptions.secure-link';
@@ -277,6 +278,7 @@ export async function sendPrescriptionEmailController(req: AuthenticatedRequest,
 export async function sendPrescriptionWhatsAppController(req: AuthenticatedRequest, res: Response): Promise<void> {
   const service: PrescriptionService = req.app.locals.prescriptionService;
   const notificationService: NotificationService | undefined = req.app.locals.notificationService;
+  const whatsappService: WhatsAppService | undefined = req.app.locals.whatsappService;
   const patientService: PatientService | undefined = req.app.locals.patientService;
   if (!notificationService) { res.status(500).json({ error: 'Servicio de notificaciones no disponible' }); return; }
 
@@ -293,17 +295,35 @@ export async function sendPrescriptionWhatsAppController(req: AuthenticatedReque
 
   const secureLink = buildSecureLink(req, result.prescription.id);
   const body = `Hola ${patient ? patient.first_name : ''}. Su receta ${result.prescription.prescription_number || ''} está lista. Descárguela aquí: ${secureLink}`;
-  const logResult = await notificationService.createLog({
-    patient_id: result.prescription.patient_id,
-    prescription_id: result.prescription.id,
-    channel: 'whatsapp',
-    recipient: to,
-    subject: 'Receta lista',
-    body,
-  });
-  if (logResult.error || !logResult.log) { res.status(500).json({ error: logResult.error || 'No se pudo registrar la notificación' }); return; }
+  let delivery = 'queued';
+  let providerMessageId: string | undefined;
+  let notification = null;
+
+  if (whatsappService) {
+    const sent = await whatsappService.sendText({
+      to,
+      body,
+      patientId: req.body?.to ? undefined : result.prescription.patient_id,
+    });
+    if (!sent.success) { res.status(400).json({ error: sent.error || 'No se pudo enviar por WhatsApp' }); return; }
+    delivery = sent.mode === 'live' ? 'sent' : 'mock';
+    providerMessageId = sent.messageId;
+    const logResult = await notificationService.getLog(sent.logId!);
+    notification = logResult.log ?? null;
+  } else {
+    const logResult = await notificationService.createLog({
+      patient_id: result.prescription.patient_id,
+      prescription_id: result.prescription.id,
+      channel: 'whatsapp',
+      recipient: to,
+      subject: 'Receta lista',
+      body,
+    });
+    if (logResult.error || !logResult.log) { res.status(500).json({ error: logResult.error || 'No se pudo registrar la notificación' }); return; }
+    notification = logResult.log;
+  }
 
   await service.markSent(result.prescription.id, { whatsapp: true });
-  await recordAudit(req, { action: 'SEND_WHATSAPP', tableName: 'prescriptions', recordId: result.prescription.id, newValues: { to } });
-  res.json({ success: true, data: { to, secureLink, notification: logResult.log, delivery: 'queued' } });
+  await recordAudit(req, { action: 'SEND_WHATSAPP', tableName: 'prescriptions', recordId: result.prescription.id, newValues: { to, provider_message_id: providerMessageId } });
+  res.json({ success: true, data: { to, secureLink, notification, delivery, provider_message_id: providerMessageId } });
 }

@@ -64,6 +64,7 @@ export const config = {
   whatsappPhoneNumberId: getEnv('WHATSAPP_PHONE_NUMBER_ID', ''),
   whatsappAccessToken: getEnv('WHATSAPP_ACCESS_TOKEN', ''),
   whatsappVerifyToken: getEnv('WHATSAPP_VERIFY_TOKEN', ''),
+  whatsappAppSecret: getEnv('WHATSAPP_APP_SECRET', ''),
 
   // SENIAT
   seniatClientMode: getEnv('SENIAT_CLIENT_MODE', getEnv('NODE_ENV', 'development') === 'production' ? 'http' : 'mock'),

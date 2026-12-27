@@ -110,6 +110,12 @@ async function ensureSchema(): Promise<void> {
     '../../../migrations/018_medical_services_and_tax_rates.sql'
   );
   await pool.query(fs.readFileSync(servicesAndTaxesPath, 'utf-8'));
+
+  const whatsappPath = path.resolve(
+    __dirname,
+    '../../../migrations/019_whatsapp_business_config.sql'
+  );
+  await pool.query(fs.readFileSync(whatsappPath, 'utf-8'));
 }
 
 async function cleanBusinessData(): Promise<void> {
@@ -715,6 +721,71 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
       .toBe(false);
     expect((await serviceService.delete(created.service!.id)).success).toBe(true);
     expect((await taxService.delete(islr.tax_rate!.id)).success).toBe(true);
+  });
+
+  // ============================================================================
+  // Paso 8f: Configuración WhatsApp Business y envío con trazabilidad
+  // ============================================================================
+  it('debería configurar WhatsApp Business, enviar mensaje y procesar webhook de entrega', async () => {
+    const { WhatsAppConfigRepository } = await import('../whatsapp/whatsapp.repository');
+    const { WhatsAppService } = await import('../whatsapp/whatsapp.service');
+    const { NotificationRepository } = await import('../notifications/notifications.repository');
+    const { PatientRepository } = await import('../patients/patients.repository');
+
+    const notificationRepo = new NotificationRepository(pool);
+    const service = new WhatsAppService(
+      new WhatsAppConfigRepository(pool),
+      notificationRepo,
+      new PatientRepository(pool),
+      {
+        ENCRYPTION_KEY: 'clave-de-integracion-para-cifrado',
+        WHATSAPP_API_URL: 'https://graph.facebook.com/v18.0',
+        WHATSAPP_APP_SECRET: 'app-secret-de-prueba',
+      }
+    );
+
+    const status = await service.getStatus();
+    expect(status.mode).toBe('mock');
+    expect(status.effective_mode).toBe('mock');
+    expect(status.source).toBe('database');
+
+    const updated = await service.updateConfig(
+      {
+        mode: 'mock',
+        verifyToken: 'verify-token-de-prueba',
+        defaultLanguage: 'es_VE',
+        isEnabled: true,
+      },
+      userId
+    );
+    expect(updated.error).toBeUndefined();
+    expect(updated.status?.verify_token_configured).toBe(true);
+
+    expect(
+      await service.verifyWebhook('subscribe', 'verify-token-de-prueba', 'challenge-xyz')
+    ).toBe('challenge-xyz');
+    expect(await service.verifyWebhook('subscribe', 'otro', 'challenge-xyz')).toBeNull();
+
+    const sent = await service.sendTemplate({
+      to: '04121234567',
+      templateName: 'appointment_confirmation',
+      parameters: ['Juan', 'Consultorio'],
+      patientId,
+    });
+    expect(sent.success).toBe(true);
+    expect(sent.messageId).toMatch(/^wamid\.MOCK_/);
+
+    const log = await notificationRepo.getLog(sent.logId!);
+    expect(log?.channel).toBe('whatsapp');
+    expect(log?.recipient).toBe('584121234567');
+    expect(log?.status).toBe('sent');
+    expect(log?.provider_message_id).toBe(sent.messageId);
+
+    const webhook = await service.handleWebhookStatuses([
+      { messageId: sent.messageId!, status: 'delivered', timestamp: '1766840400' },
+    ]);
+    expect(webhook.updated).toBe(1);
+    expect((await notificationRepo.getLog(sent.logId!))?.status).toBe('delivered');
   });
 
   // ============================================================================

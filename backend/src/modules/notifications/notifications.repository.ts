@@ -151,6 +151,20 @@ export class NotificationRepository implements INotificationRepository {
     return this.mapRowToLog(result.rows[0]);
   }
 
+  async findByProviderMessageId(providerMessageId: string): Promise<NotificationLog | null> {
+    const result = await this.pool.query(
+      `SELECT id, patient_id, appointment_id, invoice_id, prescription_id,
+              channel, recipient, template_id, subject, body, status,
+              provider_message_id, provider_status, error_message,
+              sent_at, delivered_at, read_at, created_at
+       FROM notification_logs
+       WHERE provider_message_id = $1
+       LIMIT 1`,
+      [providerMessageId]
+    );
+    return result.rows.length > 0 ? this.mapRowToLog(result.rows[0]) : null;
+  }
+
   async listLogs(filters: NotificationFilters): Promise<NotificationListResult> {
     const conditions: string[] = [];
     const values: any[] = [];

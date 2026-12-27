@@ -77,6 +77,9 @@ import { MockEmailProvider } from './modules/notifications/notifications.service
 import adminRoutes from './modules/admin/admin.routes';
 import { AdminRepository } from './modules/admin/admin.repository';
 import { AdminService } from './modules/admin/admin.service';
+import whatsappRoutes from './modules/whatsapp/whatsapp.routes';
+import { WhatsAppConfigRepository } from './modules/whatsapp/whatsapp.repository';
+import { WhatsAppService } from './modules/whatsapp/whatsapp.service';
 
 // Crear aplicación Express
 const app = express();
@@ -271,7 +274,13 @@ app.use(cors({
 }));
 
 // Middleware para parsear JSON
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({
+  limit: '10mb',
+  // Conservar el cuerpo crudo para validar la firma HMAC de webhooks (Meta)
+  verify: (req, _res, buf) => {
+    (req as any).rawBody = buf.toString('utf8');
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 
 // Ruta de salud
@@ -330,6 +339,18 @@ app.use('/api/v1/consultations', consultationRoutes);
 // Montar rutas de facturación
 app.use('/api/v1/invoices/series', invoiceSeriesRoutes);
 app.use('/api/v1/invoices', invoiceRoutes);
+
+// --- Inyección de dependencias: WhatsApp Business API (Task 5.1) ---
+const whatsappConfigRepository = new WhatsAppConfigRepository(pool);
+const whatsappService = new WhatsAppService(
+  whatsappConfigRepository,
+  notificationRepository,
+  patientRepository
+);
+app.locals.whatsappService = whatsappService;
+
+// Montar rutas de WhatsApp Business (incluye webhooks públicos de Meta)
+app.use('/api/v1/whatsapp', whatsappRoutes);
 
 // Montar rutas de notificaciones
 app.use('/api/v1/notifications', notificationRoutes);
