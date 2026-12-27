@@ -12,7 +12,14 @@ describe('emptyInvoiceForm', () => {
     expect(form.currency).toBe('VES');
     expect(form.tax_rate).toBe('');
     expect(form.items).toEqual([
-      { description: '', quantity: '1', unit_price: '', tax_rate: '' },
+      {
+        medical_service_id: '',
+        description: '',
+        quantity: '1',
+        unit_price: '',
+        tax_rate: '',
+        includes_iva: false,
+      },
     ]);
   });
 });
@@ -22,7 +29,14 @@ describe('validateInvoiceForm', () => {
     const form = emptyInvoiceForm();
     form.patient_id = 'pat-1';
     form.customer_name = 'Juan Pérez';
-    form.items[0] = { description: 'Consulta médica', quantity: '1', unit_price: '100', tax_rate: '' };
+    form.items[0] = {
+      medical_service_id: '',
+      description: 'Consulta médica',
+      quantity: '1',
+      unit_price: '100',
+      tax_rate: '',
+      includes_iva: false,
+    };
 
     expect(validateInvoiceForm(form)).toEqual({});
   });
@@ -43,7 +57,14 @@ describe('validateInvoiceForm', () => {
     form.due_date = '2020-01-01';
     form.tax_rate = '120';
     form.retention_rate = '-1';
-    form.items[0] = { description: 'Consulta', quantity: '0', unit_price: '-5', tax_rate: '150' };
+    form.items[0] = {
+      medical_service_id: '',
+      description: 'Consulta',
+      quantity: '0',
+      unit_price: '-5',
+      tax_rate: '150',
+      includes_iva: false,
+    };
 
     const errors = validateInvoiceForm(form);
     expect(errors.due_date).toMatch(/vencimiento|anterior/i);
@@ -65,10 +86,12 @@ describe('toInvoicePayload', () => {
     form.due_date = '2026-12-31';
     form.tax_rate = '16';
     form.items[0] = {
+      medical_service_id: 'service-1',
       description: '  Honorarios  ',
       quantity: '2',
       unit_price: '25.50',
       tax_rate: '',
+      includes_iva: true,
     };
 
     expect(toInvoicePayload(form)).toEqual({
@@ -81,7 +104,14 @@ describe('toInvoicePayload', () => {
       tax_rate: 16,
       retention_rate: undefined,
       items: [
-        { description: 'Honorarios', quantity: 2, unit_price: 25.5, tax_rate: undefined },
+        {
+          medical_service_id: 'service-1',
+          description: 'Honorarios',
+          quantity: 2,
+          unit_price: 25.5,
+          tax_rate: undefined,
+          includes_iva: true,
+        },
       ],
     });
   });
@@ -93,8 +123,8 @@ describe('estimateInvoiceTotals', () => {
     form.tax_rate = '16';
     form.retention_rate = '3';
     form.items = [
-      { description: 'A', quantity: '2', unit_price: '50', tax_rate: '' },
-      { description: 'B', quantity: '1', unit_price: '10', tax_rate: '0' },
+      { medical_service_id: '', description: 'A', quantity: '2', unit_price: '50', tax_rate: '', includes_iva: false },
+      { medical_service_id: '', description: 'B', quantity: '1', unit_price: '10', tax_rate: '0', includes_iva: false },
     ];
 
     expect(estimateInvoiceTotals(form)).toEqual({
@@ -102,6 +132,30 @@ describe('estimateInvoiceTotals', () => {
       tax_amount: 16,
       retention_amount: 3.3,
       total: 122.7,
+    });
+  });
+});
+
+describe('servicios con IVA incluido en el formulario', () => {
+  it('desglosa el IVA cuando el servicio incluye IVA', () => {
+    const form = emptyInvoiceForm();
+    form.tax_rate = '16';
+    form.items = [
+      {
+        medical_service_id: 'service-1',
+        description: 'Consulta con IVA incluido',
+        quantity: '1',
+        unit_price: '116',
+        tax_rate: '',
+        includes_iva: true,
+      },
+    ];
+
+    expect(estimateInvoiceTotals(form)).toEqual({
+      subtotal: 100,
+      tax_amount: 16,
+      retention_amount: 0,
+      total: 116,
     });
   });
 });

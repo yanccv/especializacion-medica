@@ -208,16 +208,30 @@ export function InvoiceDetailPage() {
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Conceptos</h3>
             <div className="space-y-3">
               {/* Items de la factura */}
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-sm">Consulta médica general</span>
-                <span className="text-sm font-mono">{formatCurrency(15.00, invoice.currency)}</span>
-              </div>
+              {(invoice.items ?? []).length === 0 ? (
+                <div className="text-sm text-muted-foreground">Sin conceptos registrados</div>
+              ) : (
+                invoice.items!.map((item) => (
+                  <div key={item.id} className="flex justify-between gap-4 py-2 border-b border-gray-100">
+                    <span className="text-sm">
+                      {item.description}
+                      <span className="ml-1 text-xs text-muted-foreground">
+                        × {item.quantity} · {formatCurrency(item.unit_price, invoice.currency)}
+                        {item.tax_amount > 0 && ` · IVA ${item.tax_rate}%`}
+                      </span>
+                    </span>
+                    <span className="text-sm font-mono whitespace-nowrap">
+                      {formatCurrency(Number(item.unit_price) * Number(item.quantity), invoice.currency)}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
           <div className="lg:w-64 space-y-4">
             <div className="flex justify-between py-2 text-sm">
               <span className="text-muted-foreground">Subtotal</span>
-              <span className="font-mono">{formatCurrency(15.00, invoice.currency)}</span>
+              <span className="font-mono">{formatCurrency(invoice.subtotal, invoice.currency)}</span>
             </div>
             <div className="flex justify-between py-2 text-sm">
               <span className="text-muted-foreground">IVA ({invoice.tax_rate}%)</span>

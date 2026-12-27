@@ -138,6 +138,19 @@ export interface VitalSigns {
 
 export type PaymentMethod = 'cash' | 'transfer' | 'mobile_payment' | 'pos' | 'usd_cash';
 
+export interface InvoiceItem {
+  id: string;
+  invoice_id: string;
+  medical_service_id?: string | null;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  tax_rate: number;
+  tax_amount: number;
+  created_at: string;
+}
+
 export interface InvoicePayment {
   id: string;
   invoice_id: string;
@@ -181,6 +194,7 @@ export interface Invoice {
   pdf_url?: string;
   xml_url?: string;
   qr_data?: string;
+  items?: InvoiceItem[];
   payments?: InvoicePayment[];
   paid_amount?: number;
   balance_due?: number;

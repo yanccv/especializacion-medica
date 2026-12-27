@@ -318,18 +318,74 @@ export async function createInvoiceController(
   // Inyectar clinicRif desde app.locals (configurado en el inicio)
   const clinicRif = req.app.locals.clinicRif;
 
-  // Tasa de IVA configurable del consultorio activo (fallback 16% si no hay config)
-  const clinicService = req.app.locals.clinicService;
+  // Tasa de IVA vigente (tax_rates) con fallback a clinic_config.tax_rate / 16%
   let defaultTaxRate = 16.00;
-  if (clinicService?.getActiveConfig) {
+  const taxRateService = req.app.locals.taxRateService;
+  if (taxRateService?.getActive) {
     try {
-      const clinic = await clinicService.getActiveConfig();
-      if (clinic?.config?.tax_rate !== undefined && clinic.config.tax_rate !== null) {
-        defaultTaxRate = Number(clinic.config.tax_rate);
+      const activeVat = await taxRateService.getActive('IVA');
+      if (activeVat?.tax_rate?.percentage !== undefined) {
+        defaultTaxRate = Number(activeVat.tax_rate.percentage);
       }
     } catch {
-      defaultTaxRate = 16.00;
+      // se usa el fallback
     }
+  }
+  if (defaultTaxRate === 16.00) {
+    const clinicService = req.app.locals.clinicService;
+    if (clinicService?.getActiveConfig) {
+      try {
+        const clinic = await clinicService.getActiveConfig();
+        if (clinic?.config?.tax_rate !== undefined && clinic.config.tax_rate !== null) {
+          defaultTaxRate = Number(clinic.config.tax_rate);
+        }
+      } catch {
+        defaultTaxRate = 16.00;
+      }
+    }
+  }
+
+  // Resolver servicios médicos seleccionados desde el catálogo (precio e IVA incluido
+  // vienen del servicio, no del cliente)
+  const medicalServiceService = req.app.locals.medicalServiceService;
+  if (Array.isArray(input.items) && medicalServiceService?.getById) {
+    const resolvedItems = [];
+    for (const item of input.items) {
+      if (!item.medical_service_id) {
+        resolvedItems.push(item);
+        continue;
+      }
+      try {
+        const result = await medicalServiceService.getById(item.medical_service_id);
+        if (result.error || !result.service) {
+          res.status(400).json({ error: 'Servicio médico seleccionado no encontrado' });
+          return;
+        }
+        const service = result.service;
+        if (!service.is_active) {
+          res.status(400).json({ error: `El servicio "${service.name}" no está activo` });
+          return;
+        }
+        if (
+          req.user?.role_name !== 'administrador' &&
+          service.doctor_id !== req.user?.id
+        ) {
+          res.status(403).json({ error: 'El servicio médico no pertenece al médico autenticado' });
+          return;
+        }
+        const { tax_rate: _ignoredRate, unit_price: _ignoredPrice, description: _ignoredDesc, ...rest } = item;
+        resolvedItems.push({
+          ...rest,
+          description: service.name,
+          unit_price: service.unit_price,
+          includes_iva: service.includes_iva,
+        });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+        return;
+      }
+    }
+    input.items = resolvedItems;
   }
 
   try {

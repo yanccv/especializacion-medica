@@ -3,10 +3,12 @@ import { CreateInvoiceData } from '@/services/invoices.service';
 export type InvoiceCurrency = 'VES' | 'USD' | 'COP';
 
 export interface InvoiceFormItem {
+  medical_service_id: string;
   description: string;
   quantity: string;
   unit_price: string;
   tax_rate: string;
+  includes_iva: boolean;
 }
 
 export interface InvoiceFormValues {
@@ -28,7 +30,14 @@ export const INVOICE_CURRENCY_OPTIONS: Array<{ value: InvoiceCurrency; label: st
 ];
 
 export function emptyInvoiceFormItem(): InvoiceFormItem {
-  return { description: '', quantity: '1', unit_price: '', tax_rate: '' };
+  return {
+    medical_service_id: '',
+    description: '',
+    quantity: '1',
+    unit_price: '',
+    tax_rate: '',
+    includes_iva: false,
+  };
 }
 
 export function emptyInvoiceForm(): InvoiceFormValues {
@@ -112,10 +121,12 @@ export function toInvoicePayload(values: InvoiceFormValues): CreateInvoiceData {
     tax_rate: values.tax_rate.trim() ? Number(values.tax_rate) : undefined,
     retention_rate: values.retention_rate.trim() ? Number(values.retention_rate) : undefined,
     items: values.items.map((item) => ({
+      medical_service_id: item.medical_service_id.trim() || undefined,
       description: item.description.trim(),
       quantity: Number(item.quantity),
       unit_price: Number(item.unit_price),
       tax_rate: item.tax_rate.trim() ? Number(item.tax_rate) : undefined,
+      includes_iva: item.includes_iva,
     })),
   };
 }
@@ -129,9 +140,11 @@ export function estimateInvoiceTotals(values: InvoiceFormValues) {
     const quantity = Number(item.quantity) || 0;
     const unitPrice = Number(item.unit_price) || 0;
     const rate = item.tax_rate.trim() ? Number(item.tax_rate) : defaultRate;
-    const lineTotal = quantity * unitPrice;
+    const grossLine = quantity * unitPrice;
+    const lineTotal = item.includes_iva ? grossLine / (1 + rate / 100) : grossLine;
+    const lineTax = item.includes_iva ? grossLine - lineTotal : lineTotal * (rate / 100);
     subtotal += lineTotal;
-    taxAmount += lineTotal * (rate / 100);
+    taxAmount += lineTax;
   }
 
   const retentionRate = values.retention_rate.trim() ? Number(values.retention_rate) : 0;

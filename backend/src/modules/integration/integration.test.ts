@@ -104,6 +104,12 @@ async function ensureSchema(): Promise<void> {
     '../../../migrations/017_payments_multi_method.sql'
   );
   await pool.query(fs.readFileSync(paymentsMigrationPath, 'utf-8'));
+
+  const servicesAndTaxesPath = path.resolve(
+    __dirname,
+    '../../../migrations/018_medical_services_and_tax_rates.sql'
+  );
+  await pool.query(fs.readFileSync(servicesAndTaxesPath, 'utf-8'));
 }
 
 async function cleanBusinessData(): Promise<void> {
@@ -117,6 +123,8 @@ async function cleanBusinessData(): Promise<void> {
     'payments',
     'invoice_tax_lines',
     'invoice_items',
+    'medical_services',
+    'tax_rates',
     'seniat_authorization_logs',
     'invoices',
     'invoice_series',
@@ -614,6 +622,99 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
 
     const detail = await service.getLogById(rejected.logs[0].id);
     expect(detail.log?.response_xml).toContain('RIF inválido');
+  });
+
+  // ============================================================================
+  // Paso 8e: Servicios médicos y tasas IVA/ISLR con vigencias
+  // ============================================================================
+  it('debería gestionar tasas IVA/ISLR por vigencia y servicios médicos con IVA incluido', async () => {
+    const { TaxRateRepository } = await import('../tax-rates/tax-rates.repository');
+    const { TaxRateService } = await import('../tax-rates/tax-rates.service');
+    const { MedicalServiceRepository } = await import('../medical-services/medical-services.repository');
+    const { MedicalServiceService } = await import('../medical-services/medical-services.service');
+    const { InvoiceRepository } = await import('../invoices/invoices.repository');
+    const { InvoiceService } = await import('../invoices/invoices.service');
+
+    const taxRepo = new TaxRateRepository(pool);
+    const taxService = new TaxRateService(taxRepo);
+
+    const ivaOld = await taxService.create({
+      tax_type: 'IVA',
+      percentage: 16,
+      effective_from: '2020-01-01',
+      effective_to: null,
+    });
+    expect(ivaOld.error).toBeUndefined();
+    const ivaNew = await taxService.create({
+      tax_type: 'IVA',
+      percentage: 8,
+      effective_from: '2026-01-01',
+      effective_to: null,
+    });
+    expect(ivaNew.error).toBeUndefined();
+
+    const closed = await taxRepo.findById(ivaOld.tax_rate!.id);
+    expect(closed?.effective_to).toBe('2025-12-31');
+    const activeIva = await taxRepo.findActive('IVA');
+    expect(activeIva?.percentage).toBe(8);
+    expect((await taxRepo.findActive('IVA', '2024-06-01'))?.percentage).toBe(16);
+
+    const islr = await taxService.create({
+      tax_type: 'ISLR',
+      percentage: 3,
+      effective_from: '2020-01-01',
+      effective_to: null,
+    });
+    expect(islr.tax_rate?.tax_type).toBe('ISLR');
+    expect((await taxService.list({ tax_type: 'ISLR' })).total).toBe(1);
+    expect((await taxService.update(islr.tax_rate!.id, { effective_to: '2025-12-31' })).tax_rate?.effective_to)
+      .toBe('2025-12-31');
+
+    const serviceRepo = new MedicalServiceRepository(pool);
+    const serviceService = new MedicalServiceService(serviceRepo);
+    const created = await serviceService.create({
+      doctor_id: userId,
+      name: 'Consulta de control',
+      unit_price: 108,
+      currency: 'VES',
+      includes_iva: true,
+    });
+    expect(created.error).toBeUndefined();
+    expect(created.service?.includes_iva).toBe(true);
+    expect((await serviceService.list({ doctor_id: userId })).services).toHaveLength(1);
+
+    const invoiceService = new InvoiceService(new InvoiceRepository(pool));
+    const invoiced = await invoiceService.createInvoice(
+      {
+        patient_id: patientId,
+        customer_name: 'Juan Pérez',
+        currency: 'VES',
+        items: [
+          {
+            medical_service_id: created.service!.id,
+            description: created.service!.name,
+            quantity: 1,
+            unit_price: 108,
+            includes_iva: true,
+          },
+        ],
+        retention_rate: 3,
+      },
+      userId,
+      'J-00000000-0',
+      8
+    );
+    expect(invoiced.error).toBeUndefined();
+    expect(invoiced.invoice?.subtotal).toBe(100);
+    expect(invoiced.invoice?.tax_amount).toBe(8);
+    expect(invoiced.invoice?.retention_amount).toBe(3);
+    expect(invoiced.invoice?.total).toBe(105);
+    expect(invoiced.invoice?.items[0].medical_service_id).toBe(created.service!.id);
+
+    expect((await serviceService.update(created.service!.id, { includes_iva: false })).service?.includes_iva)
+      .toBe(false);
+    expect((await serviceService.delete(created.service!.id)).success).toBe(true);
+    expect((await taxService.delete(islr.tax_rate!.id)).success).toBe(true);
   });
 
   // ============================================================================

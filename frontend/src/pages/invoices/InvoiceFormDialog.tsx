@@ -7,6 +7,9 @@ import { useToast } from '@/components/ui/toast';
 import { formatCurrency } from '@/lib/utils';
 import { invoicesService } from '@/services/invoices.service';
 import { patientsService } from '@/services/patients.service';
+import { medicalServicesService, MedicalService } from '@/services/medicalServices.service';
+import { taxRatesService } from '@/services/taxRates.service';
+import { useAuth } from '@/hooks/useAuth';
 import { Invoice, Patient } from '@/types';
 import {
   INVOICE_CURRENCY_OPTIONS,
@@ -34,10 +37,13 @@ const field = (label: string, id: string, required = false) => (
 export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
   const [form, setForm] = useState<InvoiceFormValues>(() => emptyInvoiceForm());
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [services, setServices] = useState<MedicalService[]>([]);
+  const [defaultVatRate, setDefaultVatRate] = useState('16');
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -56,6 +62,15 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
       .catch(() => {
         toast('Error', 'No se pudo cargar la lista de pacientes', 'destructive');
       });
+    const doctorFilter = user && user.role_name !== 'administrador' ? { doctor_id: user.id } : {};
+    medicalServicesService
+      .list({ ...doctorFilter, limit: 200 })
+      .then((response) => setServices(response.services))
+      .catch(() => setServices([]));
+    taxRatesService
+      .getActive('IVA')
+      .then((rate) => setDefaultVatRate(rate ? String(rate.percentage) : '16'))
+      .catch(() => setDefaultVatRate('16'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -63,7 +78,11 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function updateItem(index: number, key: keyof InvoiceFormValues['items'][number], value: string) {
+  function updateItem(
+    index: number,
+    key: keyof InvoiceFormValues['items'][number],
+    value: string | boolean
+  ) {
     setForm((current) => ({
       ...current,
       items: current.items.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
@@ -76,6 +95,26 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
       ...current,
       patient_id: patientId,
       customer_name: selected?.full_name ?? current.customer_name,
+    }));
+  }
+
+  function handleServiceChange(index: number, serviceId: string) {
+    const selected = services.find((s) => s.id === serviceId);
+    setForm((current) => ({
+      ...current,
+      currency: selected?.currency ?? current.currency,
+      items: current.items.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              medical_service_id: serviceId,
+              description: selected?.name ?? '',
+              unit_price: selected ? String(selected.unit_price) : '',
+              includes_iva: selected?.includes_iva ?? false,
+              tax_rate: '',
+            }
+          : item
+      ),
     }));
   }
 
@@ -224,7 +263,7 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
               max="100"
               step="0.01"
               className="min-h-12"
-              placeholder="16"
+              placeholder={`${defaultVatRate} (vigente)`}
               value={form.tax_rate}
               onChange={(e) => update('tax_rate', e.target.value)}
             />
@@ -264,7 +303,33 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
 
           {form.items.map((item, index) => (
             <div key={index} className="grid grid-cols-1 gap-3 rounded-lg border border-input p-3 sm:grid-cols-12">
-              <div className="space-y-1 sm:col-span-5">
+              <div className="space-y-1 sm:col-span-6">
+                <label htmlFor={`invoice-form-items.${index}.medical_service_id`} className="text-xs font-medium text-gray-700">
+                  Servicio del médico
+                </label>
+                <Select
+                  id={`invoice-form-items.${index}.medical_service_id`}
+                  className="min-h-11"
+                  value={item.medical_service_id}
+                  onChange={(e) => handleServiceChange(index, e.target.value)}
+                >
+                  <option value="">Concepto libre</option>
+                  {services.map((service) => (
+                    <option key={service.id} value={service.id}>
+                      {service.name} · {service.currency} {service.unit_price}
+                      {service.includes_iva ? ' (IVA incluido)' : ' (IVA no incluido)'}
+                    </option>
+                  ))}
+                </Select>
+                {item.medical_service_id && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {item.includes_iva
+                      ? 'El precio del servicio ya incluye IVA; se desglosará en la factura.'
+                      : 'El IVA se sumará al precio del servicio.'}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1 sm:col-span-6">
                 <label htmlFor={`invoice-form-items.${index}.description`} className="text-xs font-medium text-gray-700">
                   Descripción *
                 </label>
@@ -273,7 +338,10 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
                   className="min-h-11"
                   placeholder="Consulta médica, procedimiento..."
                   value={item.description}
-                  onChange={(e) => updateItem(index, 'description', e.target.value)}
+                  onChange={(e) => {
+                    updateItem(index, 'description', e.target.value);
+                    if (item.medical_service_id) updateItem(index, 'medical_service_id', '');
+                  }}
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
@@ -301,7 +369,13 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
                   step="0.01"
                   className="min-h-11"
                   value={item.unit_price}
-                  onChange={(e) => updateItem(index, 'unit_price', e.target.value)}
+                  onChange={(e) => {
+                    updateItem(index, 'unit_price', e.target.value);
+                    if (item.medical_service_id) {
+                      updateItem(index, 'medical_service_id', '');
+                      updateItem(index, 'includes_iva', false);
+                    }
+                  }}
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
@@ -315,7 +389,7 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
                   max="100"
                   step="0.01"
                   className="min-h-11"
-                  placeholder="Predet."
+                  placeholder={`${defaultVatRate} (vigente)`}
                   value={item.tax_rate}
                   onChange={(e) => updateItem(index, 'tax_rate', e.target.value)}
                 />

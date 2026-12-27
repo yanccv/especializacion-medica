@@ -108,6 +108,14 @@
 
 ---
 
+## Funcionalidad adicional — Servicios médicos e impuestos (2026-12-27)
+
+- Task S.1: complete (Catálogo de servicios médicos por médico con indicador `includes_iva`; migración 018 `medical_services`, módulo `backend/src/modules/medical-services` con tipos, validación pura, repositorio/servicio/controlador/rutas bajo `/api/v1/medical-services`, gestor `MedicalServicesManager` en `/dashboard/settings`).
+- Task S.2: complete (Entidad `tax_rates` para IVA e ISLR con `effective_from`, `effective_to` nulo cuando sigue vigente y `percentage`; CRUD completo en `/api/v1/tax-rates`, cierre automático de la tasa anterior al crear una nueva vigente y rechazo de solapamientos; gestor `TaxRatesManager` en `/dashboard/settings`).
+- Task S.3: complete (Selección de servicios del médico en `InvoiceFormDialog`, resolución autoritativa servidoramente de descripción/precio/`includes_iva` y trazabilidad `invoice_items.medical_service_id`; tasa IVA vigente desde `tax_rates` en `createInvoiceController`; desglose de precio con IVA incluido en `invoices.tax.ts` y estimación del formulario; ISLR solo si se solicita; detalle de factura muestra ítems reales). Verificación: TDD 22 pruebas nuevas backend + paso 8e de integración con BD real + 1 prueba frontend; suite backend 39/39 (413 pruebas), vitest 8/8 (32 pruebas), `tsc`/lint backend sin errores, build frontend OK; E2E con CRUD de tasas (incluye cierre de vigencia y rechazo de solapamiento), CRUD de servicios y factura con servicio `includes_iva=true` (total 169.50, IVA desglosado 24, ISLR 4.50), confirmando que el cliente no puede alterar precio/descripción de un servicio seleccionado).
+
+---
+
 ## Fase 5 — Recordatorios y Portal Paciente
 
 - Task 5.1: pending (WhatsApp Business API configurado)

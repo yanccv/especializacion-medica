@@ -40,10 +40,12 @@ export interface CreateInvoiceData {
   customer_address?: string;
   due_date?: string;
   items: Array<{
+    medical_service_id?: string | null;
     description: string;
     quantity: number;
     unit_price: number;
     tax_rate?: number;
+    includes_iva?: boolean;
   }>;
   tax_rate?: number;
   retention_rate?: number;

@@ -213,3 +213,31 @@ describe('createInvoiceController con tax_rate del consultorio', () => {
     expect(res.status).toHaveBeenCalledWith(201);
   });
 });
+
+describe('precios con IVA incluido (servicios médicos)', () => {
+  it('desglosa el IVA cuando el servicio incluye IVA en el precio', () => {
+    const result = calculateInvoiceTaxes({
+      items: [{ description: 'Consulta', quantity: 1, unit_price: 116, includes_iva: true }],
+      defaultTaxRate: 16,
+    });
+    expect(result.subtotal).toBe(100);
+    expect(result.taxAmount).toBe(16);
+    expect(result.total).toBe(116);
+    expect(result.itemLines).toEqual([{ lineTotal: 100, taxRate: 16, taxAmount: 16 }]);
+  });
+
+  it('mezcla servicios con IVA incluido y conceptos sin incluir', () => {
+    const result = calculateInvoiceTaxes({
+      items: [
+        { description: 'Servicio con IVA incluido', quantity: 2, unit_price: 58, includes_iva: true },
+        { description: 'Concepto sin IVA incluido', quantity: 1, unit_price: 50, includes_iva: false },
+      ],
+      defaultTaxRate: 16,
+      retentionRate: 3,
+    });
+    expect(result.subtotal).toBe(150);
+    expect(result.taxAmount).toBe(24);
+    expect(result.retentionAmount).toBe(4.5);
+    expect(result.total).toBe(169.5);
+  });
+});

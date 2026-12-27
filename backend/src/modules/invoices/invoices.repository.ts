@@ -30,6 +30,7 @@ export class InvoiceRepository implements IInvoiceRepository {
                jsonb_agg(
                  DISTINCT jsonb_build_object(
                    'id', ii.id,
+                   'medical_service_id', ii.medical_service_id,
                    'description', ii.description,
                    'quantity', ii.quantity,
                    'unit_price', ii.unit_price,
@@ -84,6 +85,7 @@ export class InvoiceRepository implements IInvoiceRepository {
                jsonb_agg(
                  DISTINCT jsonb_build_object(
                    'id', ii.id,
+                   'medical_service_id', ii.medical_service_id,
                    'description', ii.description,
                    'quantity', ii.quantity,
                    'unit_price', ii.unit_price,
@@ -224,11 +226,13 @@ export class InvoiceRepository implements IInvoiceRepository {
       // Insertar items
       if (input.items.length > 0) {
         const itemValues = input.items.map((_item, index) => {
-          return `($${index * 8 + 1}, $${index * 8 + 2}, $${index * 8 + 3}, $${index * 8 + 4}, $${index * 8 + 5}, $${index * 8 + 6}, $${index * 8 + 7}, $${index * 8 + 8})`;
+          const base = index * 9;
+          return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9})`;
         }).join(', ');
 
         const flatValues = input.items.flatMap((item, index) => [
           invoiceId,
+          item.medical_service_id ?? null,
           item.description,
           item.quantity,
           item.unit_price,
@@ -241,7 +245,7 @@ export class InvoiceRepository implements IInvoiceRepository {
         await client.query(
           `
             INSERT INTO invoice_items (
-              invoice_id, description, quantity, unit_price, line_total,
+              invoice_id, medical_service_id, description, quantity, unit_price, line_total,
               tax_rate, tax_amount, created_at
             )
             VALUES ${itemValues}
@@ -614,14 +618,15 @@ export class InvoiceRepository implements IInvoiceRepository {
       items: Array.isArray(row.items)
         ? row.items.map((item: any) => ({
             id: item.id,
-            invoice_id: item.invoice_id,
+            invoice_id: row.id,
+            medical_service_id: item.medical_service_id ?? null,
             description: item.description,
             quantity: parseFloat(item.quantity),
             unit_price: parseFloat(item.unit_price),
             line_total: parseFloat(item.line_total),
             tax_rate: parseFloat(item.tax_rate),
             tax_amount: parseFloat(item.tax_amount),
-            created_at: new Date(item.created_at),
+            created_at: item.created_at ? new Date(item.created_at) : new Date(row.created_at),
           }))
         : [],
       tax_lines: Array.isArray(row.tax_lines)

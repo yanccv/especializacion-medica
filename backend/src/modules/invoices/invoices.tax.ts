@@ -1,9 +1,11 @@
 /**
- * Cálculo de IVA configurable y retención ISLR (Task 4.6)
+ * Cálculo de IVA configurable y retención ISLR (Task 4.6 + servicios médicos)
  * Medical-System — Consultorio Médico Especializado (Venezuela)
  *
  * Principio SRP: función pura de cálculo tributario, sin acceso a BD ni HTTP.
- * La retención ISLR se aplica sobre el subtotal (base de honorarios, sin IVA).
+ * Si un ítem proviene de un servicio con `includes_iva = true`, el precio ya
+ * contiene el impuesto: se desglosa (base = precio / (1 + tasa), IVA = precio - base).
+ * La retención ISLR se aplica solo si se solicita, sobre el subtotal (sin IVA).
  */
 
 import type { TaxType } from './invoices.types';
@@ -13,11 +15,13 @@ export interface InvoiceTaxItemInput {
   quantity: number;
   unit_price: number;
   tax_rate?: number;
+  /** TRUE cuando el precio ya incluye el IVA (servicios médicos) */
+  includes_iva?: boolean;
 }
 
 export interface InvoiceTaxCalculationInput {
   items: InvoiceTaxItemInput[];
-  /** Tasa de IVA por defecto (snapshot de clinic_config.tax_rate) */
+  /** Tasa de IVA por defecto (servicio IVA vigente o snapshot de clinic_config.tax_rate) */
   defaultTaxRate: number;
   /** Porcentaje de retención ISLR sobre el subtotal (0..100) */
   retentionRate?: number;
@@ -75,8 +79,17 @@ export function calculateInvoiceTaxes(input: InvoiceTaxCalculationInput): Invoic
     const itemRate = item.tax_rate === undefined ? defaultTaxRate : Number(item.tax_rate);
     assertPercentage(itemRate, 'IVA del ítem');
 
-    const lineTotal = round2(quantity * unitPrice);
-    const lineTax = round2(lineTotal * (itemRate / 100));
+    const grossLine = round2(quantity * unitPrice);
+    let lineTotal: number;
+    let lineTax: number;
+    if (item.includes_iva) {
+      // Precio con IVA incluido: base + impuesto = grossLine
+      lineTotal = round2(grossLine / (1 + itemRate / 100));
+      lineTax = round2(grossLine - lineTotal);
+    } else {
+      lineTotal = grossLine;
+      lineTax = round2(lineTotal * (itemRate / 100));
+    }
     subtotal = round2(subtotal + lineTotal);
     taxAmount = round2(taxAmount + lineTax);
     itemLines.push({ lineTotal, taxRate: itemRate, taxAmount: lineTax });
@@ -108,7 +121,7 @@ export function calculateInvoiceTaxes(input: InvoiceTaxCalculationInput): Invoic
   if (retentionAmount > 0) {
     taxLines.push({
       tax_type: 'ISLR_WITHHOLDING',
-      rate: retentionAmount > 0 ? round2((retentionAmount / subtotal) * 100) : 0,
+      rate: subtotal > 0 ? round2((retentionAmount / subtotal) * 100) : 0,
       base_amount: subtotal,
       amount: retentionAmount,
     });

@@ -32,6 +32,12 @@ import { Icd10Repository } from './modules/icd10/icd10.repository';
 import { Icd10Service } from './modules/icd10/icd10.service';
 import medicationsRoutes from './modules/medications/medications.routes';
 import { MedicationRepository } from './modules/medications/medications.repository';
+import taxRatesRoutes from './modules/tax-rates/tax-rates.routes';
+import { TaxRateRepository } from './modules/tax-rates/tax-rates.repository';
+import { TaxRateService } from './modules/tax-rates/tax-rates.service';
+import medicalServicesRoutes from './modules/medical-services/medical-services.routes';
+import { MedicalServiceRepository } from './modules/medical-services/medical-services.repository';
+import { MedicalServiceService } from './modules/medical-services/medical-services.service';
 import { MedicationService } from './modules/medications/medications.service';
 
 import prescriptionTypesRoutes from './modules/prescription-types/prescription-types.routes';
@@ -195,6 +201,16 @@ const medicationRepository = new MedicationRepository(pool);
 const medicationService = new MedicationService(medicationRepository);
 app.locals.medicationService = medicationService;
 
+// --- Inyección de dependencias: Módulo Tax Rates (IVA/ISLR) ---
+const taxRateRepository = new TaxRateRepository(pool);
+const taxRateService = new TaxRateService(taxRateRepository);
+app.locals.taxRateService = taxRateService;
+
+// --- Inyección de dependencias: Módulo Medical Services ---
+const medicalServiceRepository = new MedicalServiceRepository(pool);
+const medicalServiceService = new MedicalServiceService(medicalServiceRepository);
+app.locals.medicalServiceService = medicalServiceService;
+
 // --- Inyección de dependencias: Módulo Prescription Types ---
 const prescriptionTypeRepository = new PrescriptionTypeRepository(pool);
 const prescriptionTypeService = new PrescriptionTypeService(prescriptionTypeRepository);
@@ -291,6 +307,10 @@ app.use('/api/v1/icd10', icd10Routes);
 
 // Rutas de medicamentos
 app.use('/api/v1/medications', medicationsRoutes);
+
+// Catálogo de tasas tributarias (IVA/ISLR) y servicios médicos
+app.use('/api/v1/tax-rates', taxRatesRoutes);
+app.use('/api/v1/medical-services', medicalServicesRoutes);
 
 // Rutas de tipos de receta
 app.use('/api/v1/prescription-types', prescriptionTypesRoutes);

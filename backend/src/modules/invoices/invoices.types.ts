@@ -59,6 +59,7 @@ export interface InvoiceTaxLine {
 export interface InvoiceItem {
   id: string;
   invoice_id: string;
+  medical_service_id?: string | null;
   description: string;
   quantity: number;
   unit_price: number;
@@ -118,10 +119,13 @@ export interface CreateInvoiceInput {
   customer_address?: string;
   due_date?: string | Date;
   items: Array<{
+    medical_service_id?: string | null;
     description: string;
     quantity: number;
     unit_price: number;
     tax_rate?: number;
+    /** TRUE si el precio unitario ya incluye IVA */
+    includes_iva?: boolean;
   }>;
   /** Override de la tasa de IVA del consultorio para esta factura */
   tax_rate?: number;

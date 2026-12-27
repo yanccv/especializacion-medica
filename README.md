@@ -169,6 +169,7 @@ medical-system/
 | **Facturación electrónica simple** | ✅ Hecho | Tabla `invoices` con cálculo automático de IVA, total, items, correlativo automático (`A-00000001`), PDF básico (`GET /invoices/:id/pdf`), autorización SENIAT, registro de pagos, monedas VES/USD/COP |
 | **Serie de facturación del consultorio** | ✅ Hecho | Tabla `invoice_series` con serie por defecto `A`, gestión vía `/api/v1/invoices/series` (GET/POST/PUT) y reserva transaccional del correlativo al crear facturas (sin colisiones con numeración heredada) |
 | **XML de factura electrónica (referencial SENIAT)** | ✅ Hecho | Constructor puro validado (`invoices.xml.ts`) + servicio `InvoiceXmlService`; descarga en `GET /api/v1/invoices/:id/xml` con emisor, receptor, ítems, totales, tipo de cambio, retención ISLR y autorización; firma RSA-SHA256 con certificado del consultorio en `GET /api/v1/invoices/:id/xml-signed` |
+| **Servicios médicos y catálogo tributario IVA/ISLR** | ✅ Hecho | Servicios por médico (`/api/v1/medical-services`) con indicador `includes_iva` (precio con IVA incluido, desglosado al facturar); tasas IVA e ISLR con vigencia `effective_from`/`effective_to` (nulo = vigente) y CRUD en `/api/v1/tax-rates`; la factura toma la tasa IVA vigente, resuelve servidoramente nombre/precio/IVA del servicio seleccionado y aplica ISLR solo si se solicita; gestores en `/dashboard/settings` y selector de servicios en el formulario de facturas |
 | **IVA configurable y retención ISLR** | ✅ Hecho | Cálculo puro validado (`invoices.tax.ts`) que toma `clinic_config.tax_rate` por defecto (override por factura/ítem), aplica retención ISLR sobre el subtotal (porcentaje o monto fijo) y persiste líneas `VAT` e `ISLR_WITHHOLDING` reflejadas en XML y PDF |
 | **PDF con código de control y QR SENIAT** | ✅ Hecho | Bloque de autorización en `GET /api/v1/invoices/:id/pdf` con N° autorización, código de control, fecha y QR de verificación (`qrcode`); `qr_data` persistido al autorizar y descarga `GET /api/v1/invoices/:id/qr`; botón "Imprimir" conectado en el detalle de factura |
 | **Reportes de recaudación** | ✅ Hecho | Módulo `reports` con `GET /api/v1/invoices/reports` (filtros por fecha, moneda, método y agrupamiento día/mes/método/moneda; totales, promedio, saldo pendiente, serie, desgloses y top clientes), exportación CSV en `GET /api/v1/invoices/reports/export` y reporte global `GET /api/v1/admin/reports`; pantalla `/dashboard/reports` con filtros, KPIs y descarga CSV |
@@ -261,6 +262,14 @@ medical-system/
 | 4.7 | Registro de pagos (efectivo, transferencia, Pago Móvil, tarjeta, USD) | ✅ Hecho |
 | 4.8 | Reportes de recaudación | ✅ Hecho |
 | 4.9 | Trazabilidad de autorizaciones SENIAT | ✅ Hecho |
+
+### Funcionalidad adicional — Servicios médicos e impuestos (2026-12-27)
+
+| Tarea | Feature | Estado |
+|-------|---------|--------|
+| S.1 | Catálogo de servicios médicos por médico con indicador de IVA incluido | ✅ Hecho |
+| S.2 | Entidades y CRUD de IVA e ISLR con vigencia por fechas | ✅ Hecho |
+| S.3 | Selección de servicios en la factura y cálculo con IVA incluido | ✅ Hecho |
 
 ### Fase 5 — Recordatorios y portal paciente (Semanas 27–30)
 
