@@ -160,10 +160,21 @@ beforeAll(async () => {
     return;
   }
 
+  // Regla permanente (AGENTS.md): los datos de medical_vital deben conservarse.
+  // cleanBusinessData() borra todas las tablas de negocio, por lo que solo se
+  // permite contra una BD de prueba aislada (*_test) o con autorización explícita.
+  const dbName = process.env.POSTGRES_DB || 'medical_vital_test';
+  if (!dbName.endsWith('_test') && process.env.ALLOW_DESTRUCTIVE_DB_TESTS !== 'true') {
+    throw new Error(
+      `RUN_DB_TESTS=true está bloqueado contra la base de datos "${dbName}" porque limpia los datos de negocio. ` +
+        `Use una BD *_test o establezca ALLOW_DESTRUCTIVE_DB_TESTS=true explícitamente tras respaldar los datos.`
+    );
+  }
+
   pool = new Pool({
     host: process.env.POSTGRES_HOST || 'localhost',
     port: parseInt(process.env.POSTGRES_PORT || '5432', 10),
-    database: process.env.POSTGRES_DB || 'medical_vital_test',
+    database: dbName,
     user: process.env.POSTGRES_USER || 'postgres',
     password: process.env.POSTGRES_PASSWORD || 'postgres',
   });

@@ -19,6 +19,13 @@ Para no romper compatibilidad con contenedores, bases de datos y documentos ya e
 - No asumir Node.js ni PostgreSQL instalados localmente en el host; compilar y ejecutar pruebas del backend dentro del contenedor correspondiente.
 - **Frontend:** nginx corre como UID 101 y escribe en el bind-mount `frontend/nginx/logs/`. Los permisos se gestionan con ACLs (`frontend/start.sh` las aplica solo); ver `docs/operacion/permisos-logs-frontend.md`. No usar `chmod 777` ni `chown 101` como atajo.
 
+## Preservación obligatoria de datos en PostgreSQL (regla permanente)
+
+- **Los datos de prueba/demostración del usuario (usuarios, pacientes, citas, consultas, recetas, facturas, series, pagos, logs SENIAT, notificaciones, configuración, etc.) deben permanecer en la base de datos `medical_vital` salvo que el usuario indique explícitamente lo contrario.** No eliminar, truncar, re-sembrar ni sobrescribir registros de negocio por iniciativa propia, incluyendo "limpiezas" o re-sembrados tras ejecutar pruebas.
+- **Prohibido ejecutar `RUN_DB_TESTS=true` contra `medical_vital`** sin autorización explícita del usuario: `backend/src/modules/integration/integration.test.ts` invoca `cleanBusinessData()` y borra todas las tablas de negocio. Para verificar integración con BD, usar una base de datos aislada (`medical_vital_test` o similar), o hacer primero un `pg_dump` y restaurarlo al terminar.
+- Antes de cualquier operación destructiva sobre la BD (migraciones con `DELETE`, `UPDATE` masivos, `DROP`, `TRUNCATE`, suites con limpieza de datos), **verificar el contenido previo y pedir confirmación explícita**; si hay duda, no ejecutarla.
+- Si una prueba o verificación llegara a borrar datos, **avisar de inmediato** al usuario y restaurar desde copia si existe; nunca ocultarlo ni reemplazarlo por datos nuevos inventados.
+
 ## Seguimiento de tareas y metodología
 
 - **Seguimiento compartido:** al completar una tarea, actualizar `progress.md` (`Task X.Y: complete`) y sincronizar las tablas de `README.md` (`Features Implementados` y `Roadmap`).
