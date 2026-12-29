@@ -8,6 +8,7 @@
  */
 
 import { IInvoiceRepository } from './invoices.repository.interface';
+import { IMedicalServiceRepository } from '../medical-services/medical-services.repository.interface';
 import { buildInvoiceQrData } from './invoice-qr';
 import { calculateInvoiceTaxes } from './invoices.tax';
 import { normalizePaymentInput, PaymentCurrency } from './invoice-payments';
@@ -21,7 +22,10 @@ import {
 } from './invoices.types';
 
 export class InvoiceService {
-  constructor(private readonly repository: IInvoiceRepository) {}
+  constructor(
+    private readonly repository: IInvoiceRepository,
+    private readonly medicalServiceRepository?: IMedicalServiceRepository
+  ) {}
 
   /**
    * Obtiene una factura por su ID
@@ -89,9 +93,13 @@ export class InvoiceService {
       };
     }
 
-    // Validar cada ítem
+    // Validar cada ítem: para servicios médicos solo se usa el nombre del catálogo
     for (const item of input.items) {
-      if (!item.description || item.description.trim().length === 0) {
+      if (item.medical_service_id && !item.description?.trim() && this.medicalServiceRepository) {
+        const service = await this.medicalServiceRepository.findById(item.medical_service_id);
+        if (service) item.description = service.name;
+      }
+      if (!item.medical_service_id && (!item.description || item.description.trim().length === 0)) {
         return {
           invoice: null,
           error: 'Cada ítem debe tener una descripción',

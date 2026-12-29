@@ -120,7 +120,8 @@ export interface CreateInvoiceInput {
   due_date?: string | Date;
   items: Array<{
     medical_service_id?: string | null;
-    description: string;
+    /** Opcional para servicios médicos: el controlador resuelve el nombre del catálogo */
+    description?: string;
     quantity: number;
     unit_price: number;
     tax_rate?: number;

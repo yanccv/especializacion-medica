@@ -145,6 +145,11 @@ const consultationRepository = new ConsultationRepository(pool);
 const consultationService = new ConsultationService(consultationRepository);
 app.locals.consultationService = consultationService;
 
+// --- Inyección de dependencias: Módulo Medical Services ---
+const medicalServiceRepository = new MedicalServiceRepository(pool);
+const medicalServiceService = new MedicalServiceService(medicalServiceRepository);
+app.locals.medicalServiceService = medicalServiceService;
+
 // --- Inyección de dependencias: Módulo Invoices ---
 // Principio DIP: El servicio depende de la interfaz IInvoiceRepository,
 // no de la implementación concreta InvoiceRepository.
@@ -153,7 +158,7 @@ const invoiceSeriesService = new InvoiceSeriesService(invoiceSeriesRepository);
 app.locals.invoiceSeriesService = invoiceSeriesService;
 
 const invoiceRepository = new InvoiceRepository(pool);
-const invoiceService = new InvoiceService(invoiceRepository);
+const invoiceService = new InvoiceService(invoiceRepository, medicalServiceRepository);
 app.locals.invoiceService = invoiceService;
 const invoiceXmlService = new InvoiceXmlService();
 app.locals.invoiceXmlService = invoiceXmlService;
@@ -208,11 +213,6 @@ app.locals.medicationService = medicationService;
 const taxRateRepository = new TaxRateRepository(pool);
 const taxRateService = new TaxRateService(taxRateRepository);
 app.locals.taxRateService = taxRateService;
-
-// --- Inyección de dependencias: Módulo Medical Services ---
-const medicalServiceRepository = new MedicalServiceRepository(pool);
-const medicalServiceService = new MedicalServiceService(medicalServiceRepository);
-app.locals.medicalServiceService = medicalServiceService;
 
 // --- Inyección de dependencias: Módulo Prescription Types ---
 const prescriptionTypeRepository = new PrescriptionTypeRepository(pool);

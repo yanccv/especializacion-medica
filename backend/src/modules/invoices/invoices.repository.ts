@@ -223,8 +223,20 @@ export class InvoiceRepository implements IInvoiceRepository {
       const invoiceRow = invoiceResult.rows[0];
       const invoiceId = invoiceRow.id;
 
-      // Insertar items
+      // Insertar items: para servicios médicos solo se guarda el nombre del catálogo
       if (input.items.length > 0) {
+        const serviceIds = [
+          ...new Set(input.items.map((i) => i.medical_service_id).filter(Boolean) as string[]),
+        ];
+        const serviceNames = new Map<string, string>();
+        if (serviceIds.length > 0) {
+          const svcResult = await client.query(
+            'SELECT id, name FROM medical_services WHERE id = ANY($1)',
+            [serviceIds]
+          );
+          for (const row of svcResult.rows) serviceNames.set(row.id, row.name);
+        }
+
         const itemValues = input.items.map((_item, index) => {
           const base = index * 9;
           return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9})`;
@@ -233,7 +245,9 @@ export class InvoiceRepository implements IInvoiceRepository {
         const flatValues = input.items.flatMap((item, index) => [
           invoiceId,
           item.medical_service_id ?? null,
-          item.description,
+          item.medical_service_id
+            ? serviceNames.get(item.medical_service_id) ?? item.description ?? ''
+            : item.description,
           item.quantity,
           item.unit_price,
           itemLines[index]?.lineTotal ?? parseFloat((item.quantity * item.unit_price).toFixed(2)),

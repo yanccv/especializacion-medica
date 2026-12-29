@@ -108,7 +108,7 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
           ? {
               ...item,
               medical_service_id: serviceId,
-              description: selected?.name ?? '',
+              description: '',
               unit_price: selected ? String(selected.unit_price) : '',
               includes_iva: selected?.includes_iva ?? false,
               tax_rate: '',
@@ -322,28 +322,33 @@ export function InvoiceFormDialog({ open, onClose, onCreated }: Props) {
                   ))}
                 </Select>
                 {item.medical_service_id && (
-                  <p className="text-[11px] text-muted-foreground">
-                    {item.includes_iva
-                      ? 'El precio del servicio ya incluye IVA; se desglosará en la factura.'
-                      : 'El IVA se sumará al precio del servicio.'}
-                  </p>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-gray-700">Nombre del servicio en la factura</p>
+                    <p className="text-sm font-medium text-gray-900">
+                      {services.find((s) => s.id === item.medical_service_id)?.name ?? 'Servicio seleccionado'}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {item.includes_iva
+                        ? 'El precio del servicio ya incluye IVA; se desglosará en la factura.'
+                        : 'El IVA se sumará al precio del servicio.'}
+                    </p>
+                  </div>
                 )}
               </div>
-              <div className="space-y-1 sm:col-span-6">
-                <label htmlFor={`invoice-form-items.${index}.description`} className="text-xs font-medium text-gray-700">
-                  Descripción *
-                </label>
-                <Input
-                  id={`invoice-form-items.${index}.description`}
-                  className="min-h-11"
-                  placeholder="Consulta médica, procedimiento..."
-                  value={item.description}
-                  onChange={(e) => {
-                    updateItem(index, 'description', e.target.value);
-                    if (item.medical_service_id) updateItem(index, 'medical_service_id', '');
-                  }}
-                />
-              </div>
+              {!item.medical_service_id && (
+                <div className="space-y-1 sm:col-span-6">
+                  <label htmlFor={`invoice-form-items.${index}.description`} className="text-xs font-medium text-gray-700">
+                    Descripción *
+                  </label>
+                  <Input
+                    id={`invoice-form-items.${index}.description`}
+                    className="min-h-11"
+                    placeholder="Consulta médica, procedimiento..."
+                    value={item.description}
+                    onChange={(e) => updateItem(index, 'description', e.target.value)}
+                  />
+                </div>
+              )}
               <div className="space-y-1 sm:col-span-2">
                 <label htmlFor={`invoice-form-items.${index}.quantity`} className="text-xs font-medium text-gray-700">
                   Cantidad *

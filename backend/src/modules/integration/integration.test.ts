@@ -749,7 +749,7 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
         items: [
           {
             medical_service_id: created.service!.id,
-            description: created.service!.name,
+            // Sin descripción: el servicio debe resolver autoritativamente el nombre
             quantity: 1,
             unit_price: 108,
             includes_iva: true,
@@ -767,6 +767,7 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
     expect(invoiced.invoice?.retention_amount).toBe(3);
     expect(invoiced.invoice?.total).toBe(105);
     expect(invoiced.invoice?.items[0].medical_service_id).toBe(created.service!.id);
+    expect(invoiced.invoice?.items[0].description).toBe(created.service!.name);
 
     expect((await serviceService.update(created.service!.id, { includes_iva: false })).service?.includes_iva)
       .toBe(false);

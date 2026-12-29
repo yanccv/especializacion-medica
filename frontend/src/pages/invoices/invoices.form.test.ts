@@ -86,7 +86,7 @@ describe('toInvoicePayload', () => {
     form.due_date = '2026-12-31';
     form.tax_rate = '16';
     form.items[0] = {
-      medical_service_id: 'service-1',
+      medical_service_id: '',
       description: '  Honorarios  ',
       quantity: '2',
       unit_price: '25.50',
@@ -105,7 +105,7 @@ describe('toInvoicePayload', () => {
       retention_rate: undefined,
       items: [
         {
-          medical_service_id: 'service-1',
+          medical_service_id: undefined,
           description: 'Honorarios',
           quantity: 2,
           unit_price: 25.5,
@@ -157,5 +157,39 @@ describe('servicios con IVA incluido en el formulario', () => {
       retention_amount: 0,
       total: 116,
     });
+  });
+});
+
+describe('servicios médicos: solo nombre del servicio, sin descripción', () => {
+  it('no exige descripción en la validación cuando el ítem es un servicio médico', () => {
+    const form = emptyInvoiceForm();
+    form.patient_id = 'pat-1';
+    form.customer_name = 'Juan Pérez';
+    form.items[0] = {
+      medical_service_id: 'service-1',
+      description: '',
+      quantity: '1',
+      unit_price: '116',
+      tax_rate: '',
+      includes_iva: true,
+    };
+    expect(validateInvoiceForm(form)).toEqual({});
+  });
+
+  it('omite description del payload para servicios médicos', () => {
+    const form = emptyInvoiceForm();
+    form.patient_id = 'pat-1';
+    form.customer_name = 'Juan Pérez';
+    form.items[0] = {
+      medical_service_id: 'service-1',
+      description: ' descrición editada por el cliente ',
+      quantity: '1',
+      unit_price: '116',
+      tax_rate: '',
+      includes_iva: true,
+    };
+    const payload = toInvoicePayload(form);
+    expect(payload.items[0]).not.toHaveProperty('description');
+    expect(payload.items[0].medical_service_id).toBe('service-1');
   });
 });

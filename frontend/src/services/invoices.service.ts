@@ -41,7 +41,7 @@ export interface CreateInvoiceData {
   due_date?: string;
   items: Array<{
     medical_service_id?: string | null;
-    description: string;
+    description?: string;
     quantity: number;
     unit_price: number;
     tax_rate?: number;

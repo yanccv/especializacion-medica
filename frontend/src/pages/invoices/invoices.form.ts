@@ -90,7 +90,7 @@ export function validateInvoiceForm(values: InvoiceFormValues): Record<string, s
     errors.items = 'La factura debe tener al menos un ítem.';
   } else {
     values.items.forEach((item, index) => {
-      if (!item.description.trim()) {
+      if (!item.medical_service_id.trim() && !item.description.trim()) {
         errors[`items.${index}.description`] = 'Ingrese una descripción.';
       }
       const quantity = Number(item.quantity);
@@ -120,14 +120,18 @@ export function toInvoicePayload(values: InvoiceFormValues): CreateInvoiceData {
     currency: values.currency,
     tax_rate: values.tax_rate.trim() ? Number(values.tax_rate) : undefined,
     retention_rate: values.retention_rate.trim() ? Number(values.retention_rate) : undefined,
-    items: values.items.map((item) => ({
-      medical_service_id: item.medical_service_id.trim() || undefined,
-      description: item.description.trim(),
-      quantity: Number(item.quantity),
-      unit_price: Number(item.unit_price),
-      tax_rate: item.tax_rate.trim() ? Number(item.tax_rate) : undefined,
-      includes_iva: item.includes_iva,
-    })),
+    items: values.items.map((item) => {
+      const medical_service_id = item.medical_service_id.trim() || undefined;
+      return {
+        medical_service_id,
+        // Para servicios médicos solo se envía el ID: el backend resuelve el nombre del catálogo.
+        ...(medical_service_id ? {} : { description: item.description.trim() }),
+        quantity: Number(item.quantity),
+        unit_price: Number(item.unit_price),
+        tax_rate: item.tax_rate.trim() ? Number(item.tax_rate) : undefined,
+        includes_iva: item.includes_iva,
+      };
+    }),
   };
 }
 
