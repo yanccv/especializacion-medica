@@ -10,6 +10,7 @@ export function DashboardLayout() {
     { name: 'Dashboard', href: '/dashboard', icon: <Home size={20} /> },
     { name: 'Pacientes', href: '/dashboard/patients', icon: <Users size={20} /> },
     { name: 'Médicos', href: '/dashboard/doctors', icon: <Stethoscope size={20} /> },
+    { name: 'Servicios', href: '/dashboard/services', icon: <FileText size={20} /> },
     { name: 'Citas', href: '/dashboard/appointments', icon: <Calendar size={20} /> },
     { name: 'Consultas', href: '/dashboard/consultations', icon: <FileText size={20} /> },
     { name: 'Facturas', href: '/dashboard/invoices', icon: <CreditCard size={20} /> },

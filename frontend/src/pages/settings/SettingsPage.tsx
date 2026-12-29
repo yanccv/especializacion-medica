@@ -9,7 +9,6 @@ import { TemplateEditor } from './TemplateEditor';
 import { clinicService } from '@/services/clinic.service';
 import { specialtiesService, Specialty } from '@/services/specialties.service';
 import { MedicationsManager } from './MedicationsManager';
-import { MedicalServicesManager } from './MedicalServicesManager';
 import { TaxRatesManager } from './TaxRatesManager';
 import { WhatsAppConfigManager } from './WhatsAppConfigManager';
 
@@ -290,8 +289,6 @@ export function SettingsPage() {
       <TaxRatesManager />
 
       <WhatsAppConfigManager />
-
-      <MedicalServicesManager />
 
       <MedicationsManager />
 

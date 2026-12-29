@@ -49,8 +49,8 @@ export class MedicalServiceService {
     if (value.unit_price === undefined) return { error: 'El precio unitario es requerido' };
 
     try {
-      if (!(await this.repository.doctorExists(value.doctor_id))) {
-        return { error: 'El médico indicado no existe' };
+      if (!(await this.repository.isDoctorTitular(value.doctor_id))) {
+        return { error: 'El usuario indicado no es un médico titular activo' };
       }
       const service = await this.repository.create({
         doctor_id: value.doctor_id,
@@ -73,8 +73,8 @@ export class MedicalServiceService {
     if (error || !value) return { error };
 
     try {
-      if (value.doctor_id && !(await this.repository.doctorExists(value.doctor_id))) {
-        return { error: 'El médico indicado no existe' };
+      if (value.doctor_id && !(await this.repository.isDoctorTitular(value.doctor_id))) {
+        return { error: 'El usuario indicado no es un médico titular activo' };
       }
       const service = await this.repository.update(id, value);
       return service ? { service } : { error: 'Servicio médico no encontrado' };

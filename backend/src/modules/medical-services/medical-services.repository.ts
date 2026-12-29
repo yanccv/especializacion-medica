@@ -95,6 +95,17 @@ export class MedicalServiceRepository implements IMedicalServiceRepository {
     return result.rows.length > 0;
   }
 
+  async isDoctorTitular(id: string): Promise<boolean> {
+    const result = await this.pool.query(
+      `SELECT 1
+         FROM users u
+         INNER JOIN roles r ON r.id = u.role_id
+        WHERE u.id = $1 AND u.is_active = TRUE AND r.name = 'medico_titular'`,
+      [id]
+    );
+    return result.rows.length > 0;
+  }
+
   async create(input: CreateMedicalServiceInput): Promise<MedicalService> {
     const result = await this.pool.query(
       `INSERT INTO medical_services

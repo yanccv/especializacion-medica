@@ -98,6 +98,13 @@ async function ensureSchema(): Promise<void> {
   const schemaSql = fs.readFileSync(migrationPath, 'utf-8');
   await pool.query(schemaSql);
 
+  // Correlativo automático de facturas (migración 005, idempotente)
+  const sequencePath = path.resolve(
+    __dirname,
+    '../../../migrations/005_invoice_number_sequence.sql'
+  );
+  await pool.query(fs.readFileSync(sequencePath, 'utf-8'));
+
   // Asegurar columnas de pagos multi-método (migración 017, idempotente)
   const paymentsMigrationPath = path.resolve(
     __dirname,
@@ -689,8 +696,41 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
 
     const serviceRepo = new MedicalServiceRepository(pool);
     const serviceService = new MedicalServiceService(serviceRepo);
-    const created = await serviceService.create({
+
+    // Solo los usuarios con rol medico_titular pueden tener servicios médicos
+    const nonTitular = await serviceService.create({
       doctor_id: userId,
+      name: 'Servicio inválido',
+      unit_price: 50,
+      currency: 'VES',
+      includes_iva: false,
+    });
+    expect(nonTitular.error).toContain('médico titular');
+    expect(nonTitular.service).toBeUndefined();
+
+    const titularRole = await pool.query(
+      `INSERT INTO roles (name, description, is_system)
+       VALUES ('medico_titular', 'Médico titular del consultorio', true)
+       ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description
+       RETURNING id`
+    );
+    const titularUser = await pool.query(
+      `INSERT INTO users (email, password_hash, full_name, cedula, role_id, clinic_config_id, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+       RETURNING id`,
+      [
+        'titular@medical-system.ve',
+        await hashPassword(TEST_USER.password),
+        'Dra. María López',
+        '98765432',
+        titularRole.rows[0].id,
+        clinicId,
+      ]
+    );
+    const doctorId = titularUser.rows[0].id;
+
+    const created = await serviceService.create({
+      doctor_id: doctorId,
       name: 'Consulta de control',
       unit_price: 108,
       currency: 'VES',
@@ -698,7 +738,7 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
     });
     expect(created.error).toBeUndefined();
     expect(created.service?.includes_iva).toBe(true);
-    expect((await serviceService.list({ doctor_id: userId })).services).toHaveLength(1);
+    expect((await serviceService.list({ doctor_id: doctorId })).services).toHaveLength(1);
 
     const invoiceService = new InvoiceService(new InvoiceRepository(pool));
     const invoiced = await invoiceService.createInvoice(

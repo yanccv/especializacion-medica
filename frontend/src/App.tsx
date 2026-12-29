@@ -25,6 +25,7 @@ import { SeniatTraceabilityPage } from '@/pages/invoices/SeniatTraceabilityPage'
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { AuditLogsPage } from '@/pages/settings/AuditLogsPage';
 import { DoctorsPage } from '@/pages/doctors/DoctorsPage';
+import { ServicesPage } from '@/pages/services/ServicesPage';
 
 // Pages - Patient Portal
 import { PatientPortalPage } from '@/pages/patient-portal/PatientPortalPage';
@@ -89,6 +90,7 @@ export function App() {
           <Route path="reports" element={<ReportsPage />} />
           <Route path="seniat-logs" element={<SeniatTraceabilityPage />} />
             <Route path="doctors" element={<DoctorsPage />} />
+          <Route path="services" element={<ServicesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/audit" element={<AuditLogsPage />} />
         </Route>

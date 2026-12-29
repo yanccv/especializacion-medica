@@ -36,6 +36,7 @@ describe('MedicalServiceService', () => {
     list: jest.fn().mockResolvedValue({ services: [], total: 0 }),
     findById: jest.fn().mockResolvedValue(null),
     doctorExists: jest.fn().mockResolvedValue(true),
+    isDoctorTitular: jest.fn().mockResolvedValue(true),
     create: jest.fn().mockImplementation((input) => Promise.resolve({ id: 'service-1', ...input, is_active: true })),
     update: jest.fn().mockResolvedValue(null),
     delete: jest.fn().mockResolvedValue(true),
@@ -59,16 +60,16 @@ describe('MedicalServiceService', () => {
     }));
   });
 
-  it('rechaza un médico inexistente', async () => {
+  it('rechaza un médico inexistente o que no sea médico titular', async () => {
     const repo = makeRepo();
-    repo.doctorExists.mockResolvedValue(false);
+    repo.isDoctorTitular.mockResolvedValue(false);
     const service = new MedicalServiceService(repo as any);
     const result = await service.create({
       doctor_id: 'ghost',
       name: 'Consulta',
       unit_price: 10,
     });
-    expect(result.error).toContain('médico indicado no existe');
+    expect(result.error).toContain('médico titular');
     expect(repo.create).not.toHaveBeenCalled();
   });
 

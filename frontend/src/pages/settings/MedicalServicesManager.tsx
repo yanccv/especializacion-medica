@@ -13,6 +13,7 @@ import {
   MedicalServiceInput,
   medicalServicesService,
 } from '@/services/medicalServices.service';
+import { filterTitularDoctors } from './medicalServices.form';
 import '../patients/PatientFormDialog.css';
 
 const emptyForm: MedicalServiceInput = {
@@ -50,7 +51,7 @@ export function MedicalServicesManager() {
     void load();
     usersService
       .list({ limit: 200 })
-      .then((res) => setDoctors(res.users.map((u) => ({ id: u.id, full_name: u.full_name }))))
+      .then((res) => setDoctors(filterTitularDoctors(res.users)))
       .catch(() => setDoctors([]));
   }, []);
 
@@ -64,7 +65,7 @@ export function MedicalServicesManager() {
   function resetForm() {
     setForm({
       ...emptyForm,
-      doctor_id: user && user.role_name !== 'administrador' ? user.id : '',
+      doctor_id: user && user.role_name === 'medico_titular' ? user.id : '',
     });
     setEditingId(null);
     setShowForm(false);
@@ -135,7 +136,7 @@ export function MedicalServicesManager() {
       <CardHeader>
         <CardTitle>Servicios médicos</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Catálogo de servicios por médico, seleccionables al crear facturas. Indique si el precio ya incluye IVA.
+          Catálogo de servicios por médico titular, seleccionables al crear facturas. Solo los usuarios con rol <strong>medico_titular</strong> pueden tener servicios; indique si el precio ya incluye IVA.
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -162,7 +163,7 @@ export function MedicalServicesManager() {
             </h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1">
-                <label htmlFor="ms-doctor" className="text-sm font-medium text-gray-700">Médico *</label>
+                <label htmlFor="ms-doctor" className="text-sm font-medium text-gray-700">Médico titular *</label>
                 <Select
                   id="ms-doctor"
                   className="min-h-12"
@@ -171,7 +172,7 @@ export function MedicalServicesManager() {
                   value={form.doctor_id}
                   onChange={(e) => setForm({ ...form, doctor_id: e.target.value })}
                 >
-                  <option value="">Seleccione un médico</option>
+                  <option value="">Seleccione un médico titular</option>
                   {doctors.map((doctor) => (
                     <option key={doctor.id} value={doctor.id}>{doctor.full_name}</option>
                   ))}
