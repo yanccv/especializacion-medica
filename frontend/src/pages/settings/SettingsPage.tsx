@@ -12,6 +12,7 @@ import { MedicationsManager } from './MedicationsManager';
 import { TaxRatesManager } from './TaxRatesManager';
 import { WhatsAppConfigManager } from './WhatsAppConfigManager';
 import { CurrencyRatesManager } from './CurrencyRatesManager';
+import { ReminderTemplatesManager } from './ReminderTemplatesManager';
 
 export function SettingsPage() {
   const [config, setConfig] = useState<ClinicConfig | null>(null);
@@ -331,6 +332,8 @@ export function SettingsPage() {
       </Card>
 
       <CurrencyRatesManager />
+
+      <ReminderTemplatesManager />
 
       <TaxRatesManager />
 

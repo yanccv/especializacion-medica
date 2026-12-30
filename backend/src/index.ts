@@ -41,6 +41,9 @@ import { MedicalServiceService } from './modules/medical-services/medical-servic
 import currencyRatesRoutes from './modules/currency-rates/currency-rates.routes';
 import { CurrencyRateRepository } from './modules/currency-rates/currency-rates.repository';
 import { CurrencyRateService } from './modules/currency-rates/currency-rates.service';
+import reminderTemplatesRoutes from './modules/reminder-templates/reminder-templates.routes';
+import { ReminderTemplateRepository } from './modules/reminder-templates/reminder-templates.repository';
+import { ReminderTemplateService } from './modules/reminder-templates/reminder-templates.service';
 import { MedicationService } from './modules/medications/medications.service';
 
 import prescriptionTypesRoutes from './modules/prescription-types/prescription-types.routes';
@@ -195,6 +198,14 @@ app.locals.seniatTraceabilityService = seniatTraceabilityService;
 // Principio DIP: el servicio depende de ISpecialtyRepository, no de la implementación concreta.
 const specialtyRepository = new SpecialtyRepository(pool);
 const specialtyService = new SpecialtyService(specialtyRepository);
+
+// --- Inyección de dependencias: Plantillas de recordatorio por especialidad ---
+const reminderTemplateRepository = new ReminderTemplateRepository(pool);
+const reminderTemplateService = new ReminderTemplateService(
+  reminderTemplateRepository,
+  specialtyRepository
+);
+app.locals.reminderTemplateService = reminderTemplateService;
 app.locals.specialtyService = specialtyService;
 
 // --- Inyección de dependencias: Plantillas base (Task 2.2) ---
@@ -329,6 +340,7 @@ app.use('/api/v1/medications', medicationsRoutes);
 app.use('/api/v1/tax-rates', taxRatesRoutes);
 app.use('/api/v1/medical-services', medicalServicesRoutes);
 app.use('/api/v1/currency-rates', currencyRatesRoutes);
+app.use('/api/v1/reminder-templates', reminderTemplatesRoutes);
 
 // Rutas de tipos de receta
 app.use('/api/v1/prescription-types', prescriptionTypesRoutes);

@@ -129,6 +129,12 @@ async function ensureSchema(): Promise<void> {
     '../../../migrations/020_invoice_display_currencies.sql'
   );
   await pool.query(fs.readFileSync(displayCurrenciesPath, 'utf-8'));
+
+  const reminderTemplatesPath = path.resolve(
+    __dirname,
+    '../../../migrations/021_specialty_reminder_templates.sql'
+  );
+  await pool.query(fs.readFileSync(reminderTemplatesPath, 'utf-8'));
 }
 
 async function cleanBusinessData(): Promise<void> {
@@ -914,6 +920,66 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
     ]);
     expect(webhook.updated).toBe(1);
     expect((await notificationRepo.getLog(sent.logId!))?.status).toBe('delivered');
+  });
+
+  // ============================================================================
+  // Paso 8g: Plantillas de recordatorio según especialidad (Task 5.2)
+  // ============================================================================
+  it('debería sembrar, personalizar y renderizar plantillas de recordatorio por especialidad', async () => {
+    const { SpecialtyRepository } = await import('../specialties/specialties.repository');
+    const { ReminderTemplateRepository } = await import('../reminder-templates/reminder-templates.repository');
+    const { ReminderTemplateService } = await import('../reminder-templates/reminder-templates.service');
+
+    const specialtyRepo = new SpecialtyRepository(pool);
+    const reminderRepo = new ReminderTemplateRepository(pool);
+    const service = new ReminderTemplateService(reminderRepo, specialtyRepo);
+
+    const specialties = (await specialtyRepo.list({ includeInactive: true })).specialties;
+    expect(specialties.length).toBeGreaterThan(0);
+    const cardiology = specialties.find((s) => s.code === 'CAR');
+    expect(cardiology).toBeDefined();
+
+    const seeded = await reminderRepo.list({ specialty_id: cardiology!.id });
+    expect(seeded.map((t) => t.reminder_stage).sort()).toEqual([
+      'confirmation',
+      'reminder_24h',
+      'reminder_48h',
+    ]);
+    expect(seeded.find((t) => t.reminder_stage === 'confirmation')?.body_template).toContain(
+      'electrocardiogramas'
+    );
+
+    const saved = await service.save({
+      specialty_id: cardiology!.id,
+      reminder_stage: 'reminder_48h',
+      channel: 'whatsapp',
+      body_template: 'Hola {{nombre}}, su cita de cardiología con {{doctor}} es el {{fecha}} a las {{hora}}. Traiga sus electrocardiogramas.',
+    });
+    expect(saved.error).toBeUndefined();
+
+    const resolved = await service.resolveAndRender({
+      specialty_id: cardiology!.id,
+      stage: 'reminder_48h',
+      channel: 'whatsapp',
+      variables: { nombre: 'Ana', doctor: 'Dr. Pérez', fecha: '2026-12-31', hora: '09:00' },
+    });
+    expect(resolved.error).toBeUndefined();
+    expect(resolved.rendered?.body).toContain('Hola Ana');
+    expect(resolved.rendered?.body).toContain('electrocardiogramas');
+    expect(resolved.rendered?.missing_variables).toEqual([]);
+    expect(resolved.rendered?.whatsapp_template_name).toBe('appointment_reminder_48h');
+
+    const invalid = await service.save({
+      specialty_id: cardiology!.id,
+      reminder_stage: 'reminder_48h',
+      channel: 'whatsapp',
+      body_template: 'Hola {{diagnostico}}',
+    });
+    expect(invalid.error).toMatch(/Variables no permitidas/);
+
+    const restored = await service.restoreDefaults(cardiology!.id);
+    expect(restored.error).toBeUndefined();
+    expect(restored.templates.length).toBe(3);
   });
 
   // ============================================================================
