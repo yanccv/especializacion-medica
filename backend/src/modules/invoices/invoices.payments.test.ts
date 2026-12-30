@@ -149,7 +149,11 @@ describe('recordPaymentController y getInvoicePaymentsController', () => {
       paid_at: undefined,
     });
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith({ success: true, data: invoice, payment });
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      success: true,
+      data: expect.objectContaining({ id: invoice.id, balance_due: 91 }),
+      payment,
+    }));
   });
 
   it('devuelve 400 si el servicio reporta error de validación', async () => {

@@ -9,6 +9,7 @@
 import PDFDocument from 'pdfkit';
 import type { Invoice, PaymentMethod } from './invoices.types';
 import { buildInvoiceQrData, generateInvoiceQrPng } from './invoice-qr';
+import type { InvoiceDisplayAmount } from './invoice-currency-conversion';
 
 /**
  * Datos del consultorio emisor que se muestran en el encabezado.
@@ -57,6 +58,12 @@ function formatAmount(value: number, currency: string): string {
   return `${currency} ${formatNumber(value)}`;
 }
 
+/** Formatea una tasa de cambio con 4 decimales (ej. 0,0222). */
+function formatRate(value: number): string {
+  const fixed = Math.abs(value).toFixed(4).replace('.', ',');
+  return value < 0 ? `-${fixed}` : fixed;
+}
+
 /**
  * Formatea una fecha como dd/mm/aaaa.
  */
@@ -101,7 +108,8 @@ function drawInvoice(
   doc: PDFKit.PDFDocument,
   invoice: Invoice,
   issuer: InvoiceIssuerInfo,
-  qrPng?: Buffer
+  qrPng?: Buffer,
+  displayAmounts: InvoiceDisplayAmount[] = []
 ): void {
   const left = MARGIN;
   const right = doc.page.width - MARGIN;
@@ -289,6 +297,31 @@ function drawInvoice(
 
   drawSummaryRow('TOTAL', formatAmount(invoice.total, invoice.currency), true);
 
+  // Equivalencias en las monedas configuradas para la factura física
+  const secondaryAmounts = displayAmounts.filter(
+    (item) => item.currency !== invoice.currency
+  );
+  if (secondaryAmounts.length > 0) {
+    summaryY += 4;
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.5)
+      .fillColor('#6b7280')
+      .text('TOTAL EN OTRAS MONEDAS', summaryX, summaryY, { width: summaryWidth, align: 'right' });
+    summaryY += 12;
+    for (const entry of secondaryAmounts) {
+      const caption = entry.amount === null || entry.rate === null
+        ? `${entry.currency}: tasa no configurada`
+        : `${formatAmount(entry.amount, entry.currency)} (1 ${invoice.currency} = ${formatRate(entry.rate)} ${entry.currency})`;
+      doc
+        .font('Helvetica')
+        .fontSize(8)
+        .fillColor(entry.amount === null ? '#9ca3af' : '#334155')
+        .text(caption, summaryX, summaryY, { width: summaryWidth, align: 'right' });
+      summaryY += 12;
+    }
+  }
+
   // ------------------------------------------------------------------
   // Pie: autorización SENIAT con código de control y QR, pago y nota final
   // ------------------------------------------------------------------
@@ -379,6 +412,8 @@ function drawInvoice(
 export interface InvoicePdfOptions {
   /** URL pública de verificación incluida en el QR cuando está configurada */
   verifyUrl?: string;
+  /** Montos equivalentes en las monedas configuradas para la factura física */
+  displayAmounts?: InvoiceDisplayAmount[];
 }
 
 /**
@@ -415,7 +450,7 @@ export async function generateInvoicePdf(
     doc.on('error', (error: Error) => reject(error));
 
     try {
-      drawInvoice(doc, invoice, issuer, qrPng);
+      drawInvoice(doc, invoice, issuer, qrPng, options.displayAmounts);
       doc.end();
     } catch (error) {
       reject(error);

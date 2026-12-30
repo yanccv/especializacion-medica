@@ -11,6 +11,7 @@ import { specialtiesService, Specialty } from '@/services/specialties.service';
 import { MedicationsManager } from './MedicationsManager';
 import { TaxRatesManager } from './TaxRatesManager';
 import { WhatsAppConfigManager } from './WhatsAppConfigManager';
+import { CurrencyRatesManager } from './CurrencyRatesManager';
 
 export function SettingsPage() {
   const [config, setConfig] = useState<ClinicConfig | null>(null);
@@ -210,7 +211,17 @@ export function SettingsPage() {
               <label className="text-sm font-medium text-gray-600">Moneda</label>
               <select
                 value={formData.currency || 'VES'}
-                onChange={(e) => setFormData({ ...formData, currency: e.target.value as 'VES' | 'USD' | 'COP' })}
+                onChange={(e) => {
+                  const currency = e.target.value as 'VES' | 'USD' | 'COP';
+                  const current = formData.invoice_currencies?.length
+                    ? formData.invoice_currencies
+                    : [formData.currency || 'VES'];
+                  setFormData({
+                    ...formData,
+                    currency,
+                    invoice_currencies: current.includes(currency) ? current : [...current, currency],
+                  });
+                }}
                 disabled={!editing}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -218,6 +229,39 @@ export function SettingsPage() {
                 <option value="USD">Dólar ($)</option>
                 <option value="COP">Peso Colombiano ($)</option>
               </select>
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-sm font-medium text-gray-600">Monedas en la factura física</label>
+              <div className="flex flex-wrap gap-4">
+                {(['VES', 'USD', 'COP'] as const).map((currency) => {
+                  const selected = formData.invoice_currencies?.length
+                    ? formData.invoice_currencies.includes(currency)
+                    : (formData.currency || 'VES') === currency;
+                  return (
+                    <label key={currency} className="flex items-center gap-2 text-sm text-gray-700">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        disabled={!editing || (selected && currency === formData.currency)}
+                        onChange={(e) => {
+                          const current = formData.invoice_currencies?.length
+                            ? formData.invoice_currencies
+                            : [formData.currency || 'VES'];
+                          const next = e.target.checked
+                            ? [...current, currency]
+                            : current.filter((c) => c !== currency);
+                          setFormData({ ...formData, invoice_currencies: next });
+                        }}
+                      />
+                      {currency === 'VES' ? 'VES (Bolívar Digital)' : currency === 'USD' ? 'USD (Dólar)' : 'COP (Peso Colombiano)'}
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                El total de todas las facturas y el PDF se mostrarán en estas monedas usando las tasas vigentes configuradas abajo.
+                La moneda principal siempre aparece.
+              </p>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-600">Tasa de IVA (%)</label>
@@ -285,6 +329,8 @@ export function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <CurrencyRatesManager />
 
       <TaxRatesManager />
 

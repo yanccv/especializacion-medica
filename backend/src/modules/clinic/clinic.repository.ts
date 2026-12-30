@@ -21,7 +21,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
   async findById(id: string): Promise<ClinicConfig | null> {
     const query = `
       SELECT id, name, rif, address, city, state, phone, whatsapp, email,
-             specialty_id, consultation_fee, currency, tax_rate,
+             specialty_id, consultation_fee, currency, invoice_currencies, tax_rate,
              mpps_registration, license_number, establishment_code,
              point_of_sale, is_active, created_at, updated_at
       FROM clinic_config
@@ -35,7 +35,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
   async findActive(): Promise<ClinicConfig | null> {
     const query = `
       SELECT id, name, rif, address, city, state, phone, whatsapp, email,
-             specialty_id, consultation_fee, currency, tax_rate,
+             specialty_id, consultation_fee, currency, invoice_currencies, tax_rate,
              mpps_registration, license_number, establishment_code,
              point_of_sale, is_active, created_at, updated_at
       FROM clinic_config
@@ -51,12 +51,12 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
     const query = `
       INSERT INTO clinic_config (
         name, rif, address, city, state, phone, whatsapp, email,
-        specialty_id, consultation_fee, currency, tax_rate,
+        specialty_id, consultation_fee, currency, invoice_currencies, tax_rate,
         mpps_registration, license_number, establishment_code, point_of_sale
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING id, name, rif, address, city, state, phone, whatsapp, email,
-                specialty_id, consultation_fee, currency, tax_rate,
+                specialty_id, consultation_fee, currency, invoice_currencies, tax_rate,
                 mpps_registration, license_number, establishment_code,
                 point_of_sale, is_active, created_at, updated_at
     `;
@@ -72,6 +72,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       input.specialty_id ?? null,
       input.consultation_fee,
       input.currency ?? 'VES',
+      JSON.stringify(input.invoice_currencies ?? [input.currency ?? 'VES']),
       input.tax_rate ?? 16.00,
       input.mpps_registration ?? null,
       input.license_number ?? null,
@@ -130,6 +131,10 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       fields.push(`currency = $${paramIndex++}`);
       values.push(input.currency);
     }
+    if (input.invoice_currencies !== undefined) {
+      fields.push(`invoice_currencies = $${paramIndex++}::jsonb`);
+      values.push(JSON.stringify(input.invoice_currencies));
+    }
     if (input.tax_rate !== undefined) {
       fields.push(`tax_rate = $${paramIndex++}`);
       values.push(input.tax_rate);
@@ -163,7 +168,7 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       SET ${fields.join(', ')}
       WHERE id = $${paramIndex} AND deleted_at IS NULL
       RETURNING id, name, rif, address, city, state, phone, whatsapp, email,
-                specialty_id, consultation_fee, currency, tax_rate,
+                specialty_id, consultation_fee, currency, invoice_currencies, tax_rate,
                 mpps_registration, license_number, establishment_code,
                 point_of_sale, is_active, created_at, updated_at
     `;
@@ -220,6 +225,9 @@ export class ClinicConfigRepository implements IClinicConfigRepository {
       specialty_id: row.specialty_id,
       consultation_fee: parseFloat(row.consultation_fee),
       currency: row.currency,
+      invoice_currencies: Array.isArray(row.invoice_currencies) && row.invoice_currencies.length > 0
+        ? row.invoice_currencies
+        : [row.currency],
       tax_rate: parseFloat(row.tax_rate),
       mpps_registration: row.mpps_registration,
       license_number: row.license_number,

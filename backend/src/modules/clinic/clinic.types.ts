@@ -27,6 +27,7 @@ export interface ClinicConfig {
   specialty_id?: string;
   consultation_fee: number; // Arancel en moneda configurada
   currency: Currency;    // VES, USD o COP
+  invoice_currencies?: Currency[]; // Monedas que aparecen en la factura física
   tax_rate: number;      // Tasa de IVA (porcentaje, ej. 16.00)
   mpps_registration?: string;
   license_number?: string;
@@ -52,6 +53,7 @@ export interface CreateClinicConfigInput {
   specialty_id?: string;
   consultation_fee: number;
   currency?: Currency;
+  invoice_currencies?: Currency[];
   tax_rate?: number;
   mpps_registration?: string;
   license_number?: string;
@@ -74,6 +76,7 @@ export interface UpdateClinicConfigInput {
   specialty_id?: string;
   consultation_fee?: number;
   currency?: Currency;
+  invoice_currencies?: Currency[];
   tax_rate?: number;
   mpps_registration?: string;
   license_number?: string;

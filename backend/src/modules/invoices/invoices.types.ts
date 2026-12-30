@@ -1,3 +1,5 @@
+import type { InvoiceDisplayAmount } from './invoice-currency-conversion';
+
 /**
  * Tipos e interfaces del módulo Invoices (Facturación)
  * Medical-System — Consultorio Médico Especializado (Venezuela)
@@ -103,6 +105,8 @@ export interface Invoice {
   items: InvoiceItem[];
   tax_lines: InvoiceTaxLine[];
   payments?: InvoicePayment[];
+  /** Montos totales convertidos a las monedas configuradas para la factura física */
+  display_amounts?: InvoiceDisplayAmount[];
   /** Suma de pagos convertidos a la moneda de la factura */
   paid_amount?: number;
   balance_due?: number;

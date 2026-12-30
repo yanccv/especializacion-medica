@@ -8,6 +8,7 @@
 import { Request, Response } from 'express';
 import { InvoiceService } from './invoices.service';
 import { generateInvoicePdf } from './invoices.pdf';
+import { enrichInvoicesWithDisplayAmounts } from './invoice-display-amounts.helper';
 import { IInvoiceXmlService } from './invoices.xml.service';
 import { IInvoiceXmlSignatureService } from './invoices.xml-signature.service';
 import { config } from '../../config';
@@ -49,9 +50,10 @@ export async function listInvoicesController(
 
   try {
     const result = await invoiceService.listInvoices(filters);
+    const invoices = await enrichInvoicesWithDisplayAmounts(req, result.invoices);
     res.json({
       success: true,
-      data: result.invoices,
+      data: invoices,
       meta: {
         total: result.total,
         limit: result.limit,
@@ -85,7 +87,8 @@ export async function getInvoiceByIdController(
       res.status(404).json({ error: result.error });
       return;
     }
-    res.json({ success: true, data: result.invoice });
+    const [invoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    res.json({ success: true, data: invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -118,8 +121,10 @@ export async function getInvoicePdfController(
     // usa su configuración; si no, el PDF usa los datos propios de la factura.
     const issuer = await resolveInvoiceIssuer(req);
 
-    const pdf = await generateInvoicePdf(result.invoice, issuer, {
+    const [enrichedInvoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    const pdf = await generateInvoicePdf(enrichedInvoice, issuer, {
       verifyUrl: config.seniatVerifyUrl || undefined,
+      displayAmounts: enrichedInvoice.display_amounts,
     });
     const filename = `factura-${result.invoice.invoice_number.replace(
       /[^A-Za-z0-9_-]/g,
@@ -293,7 +298,8 @@ export async function getInvoiceByNumberController(
       res.status(404).json({ error: result.error });
       return;
     }
-    res.json({ success: true, data: result.invoice });
+    const [invoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    res.json({ success: true, data: invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -409,7 +415,8 @@ export async function createInvoiceController(
         currency: result.invoice?.currency,
       },
     });
-    res.status(201).json({ success: true, data: result.invoice });
+    const [invoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    res.status(201).json({ success: true, data: invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -444,7 +451,8 @@ export async function updateInvoiceController(
       recordId: id,
       newValues: input,
     });
-    res.json({ success: true, data: result.invoice });
+    const [invoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    res.json({ success: true, data: invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -567,7 +575,8 @@ export async function authorizeSeniatController(
         authorized_at,
       },
     });
-    res.json({ success: true, data: result.invoice });
+    const [invoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    res.json({ success: true, data: invoice });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -674,7 +683,8 @@ export async function recordPaymentController(
         notes: result.payment?.notes,
       },
     });
-    res.status(201).json({ success: true, data: result.invoice, payment: result.payment });
+    const [invoice] = await enrichInvoicesWithDisplayAmounts(req, [result.invoice!]);
+    res.status(201).json({ success: true, data: invoice, payment: result.payment });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

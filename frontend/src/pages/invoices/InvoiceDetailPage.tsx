@@ -11,6 +11,8 @@ import { Printer, CreditCard } from 'lucide-react';
 import { seniatTraceabilityService, SeniatAuthorizationLog } from '@/services/seniatTraceability.service';
 import { PaymentFormDialog } from './PaymentFormDialog';
 import { PAYMENT_METHOD_OPTIONS } from './payments.form';
+import { DisplayAmounts } from './DisplayAmounts';
+import { amountInDisplayCurrencies } from './invoiceDisplay';
 
 const methodLabel = (method: string) =>
   PAYMENT_METHOD_OPTIONS.find((option) => option.value === method)?.label ?? method;
@@ -247,6 +249,11 @@ export function InvoiceDetailPage() {
               <span className="font-bold text-lg">Total</span>
               <span className="font-bold text-lg font-mono text-medical-600">{formatCurrency(invoice.total, invoice.currency)}</span>
             </div>
+            <DisplayAmounts
+              amounts={invoice.display_amounts}
+              excludeCurrency={invoice.currency}
+              invoiceCurrency={invoice.currency}
+            />
             {invoice.paid_amount !== undefined && invoice.paid_amount > 0 && (
               <>
                 <div className="flex justify-between py-1 text-sm">
@@ -257,6 +264,12 @@ export function InvoiceDetailPage() {
                   <span className="text-muted-foreground">Saldo pendiente</span>
                   <span className="font-mono">{formatCurrency(invoice.balance_due ?? 0, invoice.currency)}</span>
                 </div>
+                <DisplayAmounts
+                  amounts={amountInDisplayCurrencies(invoice.balance_due ?? 0, invoice.display_amounts)}
+                  excludeCurrency={invoice.currency}
+                  invoiceCurrency={invoice.currency}
+                  compact
+                />
               </>
             )}
           </div>

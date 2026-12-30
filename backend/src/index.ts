@@ -38,6 +38,9 @@ import { TaxRateService } from './modules/tax-rates/tax-rates.service';
 import medicalServicesRoutes from './modules/medical-services/medical-services.routes';
 import { MedicalServiceRepository } from './modules/medical-services/medical-services.repository';
 import { MedicalServiceService } from './modules/medical-services/medical-services.service';
+import currencyRatesRoutes from './modules/currency-rates/currency-rates.routes';
+import { CurrencyRateRepository } from './modules/currency-rates/currency-rates.repository';
+import { CurrencyRateService } from './modules/currency-rates/currency-rates.service';
 import { MedicationService } from './modules/medications/medications.service';
 
 import prescriptionTypesRoutes from './modules/prescription-types/prescription-types.routes';
@@ -149,6 +152,11 @@ app.locals.consultationService = consultationService;
 const medicalServiceRepository = new MedicalServiceRepository(pool);
 const medicalServiceService = new MedicalServiceService(medicalServiceRepository);
 app.locals.medicalServiceService = medicalServiceService;
+
+// --- Inyección de dependencias: Tasas de cambio configurables ---
+const currencyRateRepository = new CurrencyRateRepository(pool);
+const currencyRateService = new CurrencyRateService(currencyRateRepository);
+app.locals.currencyRateService = currencyRateService;
 
 // --- Inyección de dependencias: Módulo Invoices ---
 // Principio DIP: El servicio depende de la interfaz IInvoiceRepository,
@@ -320,6 +328,7 @@ app.use('/api/v1/medications', medicationsRoutes);
 // Catálogo de tasas tributarias (IVA/ISLR) y servicios médicos
 app.use('/api/v1/tax-rates', taxRatesRoutes);
 app.use('/api/v1/medical-services', medicalServicesRoutes);
+app.use('/api/v1/currency-rates', currencyRatesRoutes);
 
 // Rutas de tipos de receta
 app.use('/api/v1/prescription-types', prescriptionTypesRoutes);

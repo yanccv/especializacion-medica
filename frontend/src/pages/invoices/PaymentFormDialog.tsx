@@ -15,6 +15,13 @@ import {
   toPaymentPayload,
   validatePaymentForm,
 } from './payments.form';
+import { DisplayAmounts } from './DisplayAmounts';
+import {
+  amountInDisplayCurrencies,
+  computeBalanceInPaymentCurrency,
+  computePaymentPreview,
+  suggestPaymentForCurrency,
+} from './invoiceDisplay';
 import '../patients/PatientFormDialog.css';
 
 interface Props {
@@ -92,6 +99,27 @@ export function PaymentFormDialog({ invoice, open, onClose, onSaved }: Props) {
   }
 
   const showExchangeRate = form.currency !== invoice.currency;
+  const preview = computePaymentPreview(form, invoice.currency as PaymentCurrency, balanceDue);
+  const balanceConversion = computeBalanceInPaymentCurrency(
+    form,
+    invoice.currency as PaymentCurrency,
+    balanceDue
+  );
+
+  function handleCurrencyChange(currency: PaymentCurrency) {
+    const suggestion = suggestPaymentForCurrency(
+      balanceDue,
+      invoice.currency as PaymentCurrency,
+      currency,
+      invoice.display_amounts
+    );
+    setForm((current) => ({
+      ...current,
+      currency,
+      amount: suggestion?.amount ?? (currency === invoice.currency ? current.amount : ''),
+      exchange_rate: suggestion?.exchange_rate ?? '',
+    }));
+  }
 
   return (
     <dialog
@@ -111,6 +139,12 @@ export function PaymentFormDialog({ invoice, open, onClose, onSaved }: Props) {
             Factura {invoice.invoice_number} · Saldo pendiente:{' '}
             <span className="font-semibold">{formatCurrency(balanceDue, invoice.currency)}</span>
           </p>
+          <DisplayAmounts
+            amounts={amountInDisplayCurrencies(balanceDue, invoice.display_amounts)}
+            excludeCurrency={invoice.currency}
+            invoiceCurrency={invoice.currency}
+            compact
+          />
         </div>
 
         {formError && (
@@ -158,7 +192,7 @@ export function PaymentFormDialog({ invoice, open, onClose, onSaved }: Props) {
               name="currency"
               className="min-h-12"
               value={form.currency}
-              onChange={(e) => update('currency', e.target.value as PaymentCurrency)}
+              onChange={(e) => handleCurrencyChange(e.target.value as PaymentCurrency)}
             >
               <option value="VES">VES (Bolívar Digital)</option>
               <option value="USD">USD (Dólar)</option>
@@ -210,6 +244,66 @@ export function PaymentFormDialog({ invoice, open, onClose, onSaved }: Props) {
             />
           </div>
         </div>
+
+        {(balanceConversion || preview) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`rounded-lg border p-4 text-sm space-y-1 ${
+              preview?.exceedsBalance
+                ? 'border-amber-300 bg-amber-50 text-amber-900'
+                : 'border-medical-200 bg-medical-50 text-medical-900'
+            }`}
+          >
+            {balanceConversion && (
+              <div className="font-semibold">
+                Debe pagar: {formatCurrency(balanceConversion.balanceInPaymentCurrency, form.currency)}
+                {showExchangeRate && (
+                  <span className="ml-2 font-normal">
+                    (saldo de {formatCurrency(balanceDue, invoice.currency)} a
+                    {' '}1 {form.currency} = {balanceConversion.exchangeRate} {invoice.currency})
+                  </span>
+                )}
+              </div>
+            )}
+            {preview && (
+              <>
+                <div className="text-xs">
+                  Pago ingresado:{' '}
+                  <span className="font-mono font-medium">
+                    {formatCurrency(preview.amount, preview.currency)}
+                  </span>
+                  {showExchangeRate && (
+                    <span className="ml-1">
+                      (equivale a {formatCurrency(preview.amountInInvoiceCurrency, invoice.currency)})
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs">
+                  {preview.exceedsBalance ? (
+                    <span className="font-medium text-amber-800">
+                      El monto supera el saldo pendiente ({formatCurrency(balanceDue, invoice.currency)})
+                    </span>
+                  ) : preview.isFullPayment ? (
+                    <span className="font-medium text-green-700">Cancela el saldo pendiente de la factura</span>
+                  ) : (
+                    <>
+                      Faltaría por pagar:{' '}
+                      <span className="font-mono font-medium">
+                        {formatCurrency(preview.remainingInInvoiceCurrency, invoice.currency)}
+                      </span>
+                      {showExchangeRate && (
+                        <span className="ml-1">
+                          ({formatCurrency(preview.remainingInPaymentCurrency, preview.currency)})
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         <ModalActions>
           <Button type="button" variant="outline" className={modalButtonClass} onClick={onClose} disabled={saving}>

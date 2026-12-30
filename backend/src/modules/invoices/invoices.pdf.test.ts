@@ -113,6 +113,33 @@ describe('generateInvoicePdf', () => {
     const pdf = await generateInvoicePdf(buildInvoiceFixture());
     expect(pdf.toString('latin1')).not.toContain('/Subtype /Image');
   });
+
+  it('debería mostrar el total en las monedas configuradas para la factura física', async () => {
+    const pdf = await generateInvoicePdf(buildInvoiceFixture(), {}, {
+      displayAmounts: [
+        { currency: 'VES', amount: 116, rate: 1, source: 'invoice_currency' },
+        { currency: 'USD', amount: 2.58, rate: 1 / 45, source: 'currency_rate' },
+      ],
+    });
+
+    const text = pdfVisibleText(pdf);
+    expect(text).toContain('VES 116,00');
+    expect(text).toContain('USD 2,58');
+    expect(text).toContain('1 VES = 0,0222 USD');
+  });
+
+  it('no inventa equivalencias si no hay tasa para una moneda configurada', async () => {
+    const pdf = await generateInvoicePdf(buildInvoiceFixture(), {}, {
+      displayAmounts: [
+        { currency: 'VES', amount: 116, rate: 1, source: 'invoice_currency' },
+        { currency: 'USD', amount: null, rate: null, source: 'currency_rate' },
+      ],
+    });
+
+    const text = pdfVisibleText(pdf);
+    expect(text).toContain('USD: tasa no configurada');
+    expect(text).not.toContain('USD 0,00');
+  });
 });
 
 describe('getInvoicePdfController', () => {

@@ -123,6 +123,12 @@ async function ensureSchema(): Promise<void> {
     '../../../migrations/019_whatsapp_business_config.sql'
   );
   await pool.query(fs.readFileSync(whatsappPath, 'utf-8'));
+
+  const displayCurrenciesPath = path.resolve(
+    __dirname,
+    '../../../migrations/020_invoice_display_currencies.sql'
+  );
+  await pool.query(fs.readFileSync(displayCurrenciesPath, 'utf-8'));
 }
 
 async function cleanBusinessData(): Promise<void> {
@@ -773,6 +779,76 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
       .toBe(false);
     expect((await serviceService.delete(created.service!.id)).success).toBe(true);
     expect((await taxService.delete(islr.tax_rate!.id)).success).toBe(true);
+  });
+
+  // ============================================================================
+  // Paso 8e-2: Monedas configuradas para la factura física y tasas vigentes
+  // ============================================================================
+  it('debería mostrar el total de las facturas en las monedas configuradas y con tasa vigente', async () => {
+    const { ClinicConfigRepository } = await import('../clinic/clinic.repository');
+    const { ClinicConfigService } = await import('../clinic/clinic.service');
+    const { CurrencyRateRepository } = await import('../currency-rates/currency-rates.repository');
+    const { CurrencyRateService } = await import('../currency-rates/currency-rates.service');
+    const { enrichInvoicesWithDisplayAmounts } = await import('../invoices/invoice-display-amounts.helper');
+    const { generateInvoicePdf } = await import('../invoices/invoices.pdf');
+
+    const clinicService = new ClinicConfigService(new ClinicConfigRepository(pool));
+    const currencyRateService = new CurrencyRateService(new CurrencyRateRepository(pool));
+    const active = await clinicService.getActiveConfig();
+    expect(active.config).not.toBeNull();
+
+    await clinicService.updateConfig(active.config!.id, {
+      invoice_currencies: ['VES', 'USD'],
+    });
+    const today = new Date().toISOString().slice(0, 10);
+    const rateResult = await currencyRateService.save({
+      from_currency: 'USD',
+      to_currency: 'VES',
+      rate: 45,
+      effective_date: today,
+      source: 'BCV',
+    });
+    expect(rateResult.error).toBeUndefined();
+
+    const req: any = {
+      app: { locals: { clinicService, currencyRateService } },
+    };
+    const [enriched] = await enrichInvoicesWithDisplayAmounts(req, [
+      { id: 'inv-display', currency: 'VES', total: 90, payments: [] },
+    ]);
+    expect(enriched.display_amounts.map((a) => a.currency)).toEqual(['VES', 'USD']);
+    expect(enriched.display_amounts[0].amount).toBe(90);
+    expect(enriched.display_amounts[1].amount).toBe(2);
+    expect(enriched.display_amounts[1].source).toBe('inverse_currency_rate');
+
+    const pdf = await generateInvoicePdf(
+      {
+        id: 'inv-display',
+        invoice_number: 'A-DISPLAY',
+        patient_id: 'pat-1',
+        user_id: userId,
+        rif_issuer: 'J-00000000-0',
+        customer_name: 'Juan Pérez',
+        issue_date: new Date(),
+        subtotal: 90,
+        tax_rate: 0,
+        tax_amount: 0,
+        retention_amount: 0,
+        total: 90,
+        currency: 'VES',
+        status: 'draft',
+        items: [],
+        tax_lines: [],
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {},
+      { displayAmounts: enriched.display_amounts }
+    );
+    const text = (pdf.toString('latin1').match(/<([0-9A-Fa-f]{2,})>/g) || [])
+      .map((token) => Buffer.from(token.slice(1, -1), 'hex').toString('latin1'))
+      .join('');
+    expect(text).toContain('USD 2,00');
   });
 
   // ============================================================================

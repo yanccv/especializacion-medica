@@ -151,6 +151,13 @@ export interface InvoiceItem {
   created_at: string;
 }
 
+export interface InvoiceDisplayAmount {
+  currency: 'VES' | 'USD' | 'COP';
+  amount: number | null;
+  rate: number | null;
+  source: 'invoice_currency' | 'currency_rate' | 'inverse_currency_rate' | 'payment';
+}
+
 export interface InvoicePayment {
   id: string;
   invoice_id: string;
@@ -196,6 +203,7 @@ export interface Invoice {
   qr_data?: string;
   items?: InvoiceItem[];
   payments?: InvoicePayment[];
+  display_amounts?: InvoiceDisplayAmount[];
   paid_amount?: number;
   balance_due?: number;
   created_at: string;
@@ -215,6 +223,7 @@ export interface ClinicConfig {
   specialty_id?: string;
   consultation_fee: number;
   currency: 'VES' | 'USD' | 'COP';
+  invoice_currencies?: Array<'VES' | 'USD' | 'COP'>;
   tax_rate: number;
   mpps_registration?: string;
   license_number?: string;

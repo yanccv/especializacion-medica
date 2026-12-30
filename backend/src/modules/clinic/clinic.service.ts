@@ -8,6 +8,7 @@
  */
 
 import { IClinicConfigRepository } from './clinic.repository.interface';
+import { ClinicCurrency, normalizeInvoiceCurrencies } from './clinic-currency-config';
 import {
   CreateClinicConfigInput,
   UpdateClinicConfigInput,
@@ -89,6 +90,13 @@ export class ClinicConfigService {
       return { config: null, error: 'El arancel no puede ser negativo' };
     }
 
+    let invoiceCurrencies: ClinicCurrency[];
+    try {
+      invoiceCurrencies = normalizeInvoiceCurrencies(input.invoice_currencies, currency);
+    } catch (error: any) {
+      return { config: null, error: error.message };
+    }
+
     try {
       const config = await this.repository.create({
         ...input,
@@ -96,6 +104,7 @@ export class ClinicConfigService {
         rif: input.rif.trim().toUpperCase(),
         address: input.address.trim(),
         currency,
+        invoice_currencies: invoiceCurrencies,
         tax_rate: taxRate,
       });
       return { config };
@@ -145,9 +154,21 @@ export class ClinicConfigService {
       return { config: null, error: 'El arancel no puede ser negativo' };
     }
 
+    const effectiveCurrency = (input.currency ?? existing.currency) as ClinicCurrency;
+    let invoiceCurrencies: ClinicCurrency[] | undefined;
+    try {
+      invoiceCurrencies = normalizeInvoiceCurrencies(
+        input.invoice_currencies ?? existing.invoice_currencies,
+        effectiveCurrency
+      );
+    } catch (error: any) {
+      return { config: null, error: error.message };
+    }
+
     try {
       const config = await this.repository.update(id, {
         ...input,
+        invoice_currencies: invoiceCurrencies,
         rif: input.rif?.trim().toUpperCase(),
         name: input.name?.trim(),
         address: input.address?.trim(),

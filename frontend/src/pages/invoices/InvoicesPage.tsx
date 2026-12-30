@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Search, Plus } from 'lucide-react';
 import { useToast } from '@/components/ui/toast';
 import { InvoiceFormDialog } from './InvoiceFormDialog';
+import { DisplayAmounts } from './DisplayAmounts';
 
 export function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -95,7 +96,15 @@ export function InvoicesPage() {
                   <TableCell>
                     <Badge variant="secondary" size="sm">{invoice.currency}</Badge>
                   </TableCell>
-                  <TableCell>{formatCurrency(invoice.total, invoice.currency)}</TableCell>
+                  <TableCell>
+                    {formatCurrency(invoice.total, invoice.currency)}
+                    <DisplayAmounts
+                      amounts={invoice.display_amounts}
+                      excludeCurrency={invoice.currency}
+                      invoiceCurrency={invoice.currency}
+                      compact
+                    />
+                  </TableCell>
                   <TableCell>
                     <Badge
                       variant={
