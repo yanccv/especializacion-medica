@@ -944,6 +944,7 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
       'confirmation',
       'reminder_24h',
       'reminder_48h',
+      'reminder_day',
     ]);
     expect(seeded.find((t) => t.reminder_stage === 'confirmation')?.body_template).toContain(
       'electrocardiogramas'
@@ -979,7 +980,13 @@ describeDb('Integración End-to-End: Flujo completo del consultorio', () => {
 
     const restored = await service.restoreDefaults(cardiology!.id);
     expect(restored.error).toBeUndefined();
-    expect(restored.templates.length).toBe(3);
+    expect(restored.templates.length).toBe(4);
+    expect(restored.templates.map((t) => t.reminder_stage).sort()).toEqual([
+      'confirmation',
+      'reminder_24h',
+      'reminder_48h',
+      'reminder_day',
+    ]);
   });
 
   // ============================================================================

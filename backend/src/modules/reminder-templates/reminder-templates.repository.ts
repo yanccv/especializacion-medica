@@ -121,24 +121,32 @@ export class ReminderTemplateRepository {
          CASE stages.stage
            WHEN 'confirmation' THEN 'confirmacion_cita'
            WHEN 'reminder_48h' THEN 'recordatorio_48h'
-           ELSE 'recordatorio_24h'
+           WHEN 'reminder_24h' THEN 'recordatorio_24h'
+           ELSE 'recordatorio_dia_cita'
          END,
          'whatsapp',
          CASE stages.stage
            WHEN 'confirmation' THEN 'appointment_confirmation'
            WHEN 'reminder_48h' THEN 'appointment_reminder_48h'
-           ELSE 'appointment_reminder_24h'
+           WHEN 'reminder_24h' THEN 'appointment_reminder_24h'
+           ELSE 'appointment_reminder_day'
          END,
          NULL,
-         s.config #>> ARRAY['reminder_messages', stages.stage],
+         COALESCE(
+           NULLIF(TRIM(s.config #>> ARRAY['reminder_messages', stages.stage]), ''),
+           NULLIF(TRIM(s.config #>> ARRAY['reminder_messages', 'reminder_24h']), '')
+         ),
          '["nombre", "doctor", "fecha", "hora", "direccion", "indicaciones_especialidad"]'::jsonb,
          TRUE,
          s.id,
          stages.stage
        FROM specialties s
-       CROSS JOIN (VALUES ('confirmation'), ('reminder_48h'), ('reminder_24h')) AS stages(stage)
+       CROSS JOIN (VALUES ('confirmation'), ('reminder_48h'), ('reminder_24h'), ('reminder_day')) AS stages(stage)
        WHERE s.id = $1
-         AND NULLIF(TRIM(COALESCE(s.config #>> ARRAY['reminder_messages', stages.stage], '')), '') IS NOT NULL
+         AND COALESCE(
+               NULLIF(TRIM(s.config #>> ARRAY['reminder_messages', stages.stage]), ''),
+               NULLIF(TRIM(s.config #>> ARRAY['reminder_messages', 'reminder_24h']), '')
+             ) IS NOT NULL
        ON CONFLICT (specialty_id, channel, reminder_stage)
          WHERE specialty_id IS NOT NULL AND reminder_stage IS NOT NULL
        DO UPDATE SET

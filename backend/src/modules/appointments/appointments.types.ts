@@ -36,6 +36,7 @@ export interface Appointment {
   reminder_48h_sent: boolean;
   reminder_24h_sent: boolean;
   confirmation_sent: boolean;
+  reminder_day_sent: boolean;
   created_at: Date;
   updated_at: Date;
   cancelled_at?: Date;

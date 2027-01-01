@@ -8,7 +8,7 @@
  * de la cita y preparación no clínica.
  */
 
-export const REMINDER_STAGES = ['confirmation', 'reminder_48h', 'reminder_24h'] as const;
+export const REMINDER_STAGES = ['confirmation', 'reminder_48h', 'reminder_24h', 'reminder_day'] as const;
 export type ReminderStage = typeof REMINDER_STAGES[number];
 
 export const REMINDER_CHANNELS = ['whatsapp', 'email'] as const;
@@ -35,6 +35,10 @@ const STAGE_METADATA: Record<ReminderStage, { name: string; whatsappTemplate: st
   reminder_24h: {
     name: 'recordatorio_24h',
     whatsappTemplate: 'appointment_reminder_24h',
+  },
+  reminder_day: {
+    name: 'recordatorio_dia_cita',
+    whatsappTemplate: 'appointment_reminder_day',
   },
 };
 
@@ -102,7 +106,7 @@ export function normalizeReminderTemplateInput(
 
   const stage = String(input.reminder_stage ?? '').trim();
   if (!REMINDER_STAGES.includes(stage as ReminderStage)) {
-    throw new Error('Etapa de recordatorio no válida (confirmation, reminder_48h, reminder_24h)');
+    throw new Error('Etapa de recordatorio no válida (confirmation, reminder_48h, reminder_24h, reminder_day)');
   }
 
   const channel = String(input.channel ?? 'whatsapp').trim().toLowerCase();

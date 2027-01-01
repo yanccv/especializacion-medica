@@ -15,12 +15,25 @@ import {
   completeAppointmentController,
   getAppointmentByIdController,
 } from './appointments.controller';
+import { runAppointmentRemindersController } from './appointment-reminders.controller';
 import {
   authenticateMiddleware,
   authorizeAnyMiddleware,
 } from '../auth/auth.controller';
 
 const router = Router();
+
+/**
+ * @route   POST /api/v1/appointments/reminders/run
+ * @desc    Ejecuta el flujo automático de recordatorios (48h/24h/día de cita)
+ * @access  Privado (appointments:write)
+ */
+router.post(
+  '/reminders/run',
+  authenticateMiddleware,
+  authorizeAnyMiddleware(['appointments:write', 'notifications:write']),
+  runAppointmentRemindersController
+);
 
 /**
  * @route   GET /api/v1/appointments

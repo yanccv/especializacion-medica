@@ -2,6 +2,7 @@ export const REMINDER_STAGES = [
   { key: 'confirmation', label: 'Confirmación de cita', whatsappTemplate: 'appointment_confirmation' },
   { key: 'reminder_48h', label: 'Recordatorio 48h antes', whatsappTemplate: 'appointment_reminder_48h' },
   { key: 'reminder_24h', label: 'Recordatorio 24h antes', whatsappTemplate: 'appointment_reminder_24h' },
+  { key: 'reminder_day', label: 'Recordatorio día de la cita', whatsappTemplate: 'appointment_reminder_day' },
 ] as const;
 
 export type ReminderStageKey = typeof REMINDER_STAGES[number]['key'];

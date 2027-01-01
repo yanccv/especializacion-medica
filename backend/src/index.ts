@@ -59,6 +59,7 @@ import { PatientService } from './modules/patients/patients.service';
 import appointmentRoutes from './modules/appointments/appointments.routes';
 import { AppointmentRepository } from './modules/appointments/appointments.repository';
 import { AppointmentService } from './modules/appointments/appointments.service';
+import { AppointmentReminderService } from './modules/appointments/appointment-reminders.service';
 import consultationRoutes from './modules/consultations/consultations.routes';
 import { ConsultationRepository } from './modules/consultations/consultations.repository';
 import { ConsultationService } from './modules/consultations/consultations.service';
@@ -370,6 +371,14 @@ const whatsappService = new WhatsAppService(
 );
 app.locals.whatsappService = whatsappService;
 
+// --- Inyección de dependencias: Recordatorios automáticos de citas (Task 5.3) ---
+const appointmentReminderService = new AppointmentReminderService(
+  pool,
+  reminderTemplateService,
+  whatsappService
+);
+app.locals.appointmentReminderService = appointmentReminderService;
+
 // Montar rutas de WhatsApp Business (incluye webhooks públicos de Meta)
 app.use('/api/v1/whatsapp', whatsappRoutes);
 
@@ -424,6 +433,23 @@ const server = app.listen(config.port, () => {
   console.log(`   URL: ${config.appUrl}`);
   console.log(`   Base de datos: ${config.postgresHost}:${config.postgresPort}/${config.postgresDb}`);
   console.log(`   Zona horaria: ${config.timezone}`);
+
+  // Task 5.3: recordatorios automáticos 48h/24h/día de cita.
+  // Se ejecuta al iniciar y luego cada intervalo configurable (default 15 min).
+  const intervalMinutes = Math.max(1, Number(process.env.APPOINTMENT_REMINDER_INTERVAL_MINUTES || 15));
+  const runReminders = async () => {
+    try {
+      const result = await appointmentReminderService.runDueReminders(new Date());
+      if (result.sent > 0 || result.failed > 0) {
+        console.log(`[reminders] scanned=${result.scanned} sent=${result.sent} skipped=${result.skipped} failed=${result.failed}`);
+      }
+    } catch (error: any) {
+      console.error('[reminders] Error ejecutando recordatorios automáticos:', error?.message || error);
+    }
+  };
+
+  void runReminders();
+  setInterval(runReminders, intervalMinutes * 60 * 1000).unref();
 });
 
 export default server;

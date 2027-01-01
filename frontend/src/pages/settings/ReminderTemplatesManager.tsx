@@ -107,7 +107,7 @@ export function ReminderTemplatesManager() {
       <CardHeader>
         <CardTitle>Plantillas de recordatorio según especialidad</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Mensajes adaptados a cada especialidad para la confirmación y los recordatorios 48h / 24h antes de la cita.
+          Mensajes adaptados a cada especialidad para la confirmación y los recordatorios 48h, 24h y el día de la cita.
           Solo se incluyen datos logísticos de la cita (sin información clínica sensible). Las plantillas de WhatsApp
           deben estar aprobadas en Meta para el modo live.
         </p>

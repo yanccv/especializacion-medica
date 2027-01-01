@@ -12,8 +12,8 @@ describe('previewReminderBody', () => {
     expect(previewReminderBody('Hola {{nombre}}', { nombre: 'Luis' })).toBe('Hola Luis');
   });
 
-  it('expone las tres etapas y solo variables logísticas', () => {
-    expect(REMINDER_STAGES.map((s) => s.key)).toEqual(['confirmation', 'reminder_48h', 'reminder_24h']);
+  it('expone las cuatro etapas y solo variables logísticas', () => {
+    expect(REMINDER_STAGES.map((s) => s.key)).toEqual(['confirmation', 'reminder_48h', 'reminder_24h', 'reminder_day']);
     expect(REMINDER_VARIABLES).toContain('indicaciones_especialidad');
     expect(REMINDER_VARIABLES).not.toContain('diagnostico');
   });

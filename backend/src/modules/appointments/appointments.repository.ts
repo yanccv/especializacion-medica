@@ -24,8 +24,7 @@ export class AppointmentRepository implements IAppointmentRepository {
     const query = `
       SELECT id, patient_id, doctor_id, specialty_id, appointment_date,
              duration_min, type, status, reason, notes, price, currency,
-             reminder_48h_sent, reminder_24h_sent, confirmation_sent,
-             created_at, updated_at, cancelled_at, cancelled_reason
+             reminder_48h_sent, reminder_24h_sent, confirmation_sent, reminder_day_sent,created_at, updated_at, cancelled_at, cancelled_reason
       FROM appointments
       WHERE id = $1
     `;
@@ -43,8 +42,7 @@ export class AppointmentRepository implements IAppointmentRepository {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING id, patient_id, doctor_id, specialty_id, appointment_date,
                 duration_min, type, status, reason, notes, price, currency,
-                reminder_48h_sent, reminder_24h_sent, confirmation_sent,
-                created_at, updated_at, cancelled_at, cancelled_reason
+                reminder_48h_sent, reminder_24h_sent, confirmation_sent, reminder_day_sent,created_at, updated_at, cancelled_at, cancelled_reason
     `;
     const appointmentDate =
       input.appointment_date instanceof Date
@@ -143,8 +141,7 @@ export class AppointmentRepository implements IAppointmentRepository {
       WHERE id = $${paramIndex}
       RETURNING id, patient_id, doctor_id, specialty_id, appointment_date,
                 duration_min, type, status, reason, notes, price, currency,
-                reminder_48h_sent, reminder_24h_sent, confirmation_sent,
-                created_at, updated_at, cancelled_at, cancelled_reason
+                reminder_48h_sent, reminder_24h_sent, confirmation_sent, reminder_day_sent,created_at, updated_at, cancelled_at, cancelled_reason
     `;
 
     const result = await this.pool.query(query, values);
@@ -221,8 +218,7 @@ export class AppointmentRepository implements IAppointmentRepository {
     const listQuery = `
       SELECT id, patient_id, doctor_id, specialty_id, appointment_date,
              duration_min, type, status, reason, notes, price, currency,
-             reminder_48h_sent, reminder_24h_sent, confirmation_sent,
-             created_at, updated_at, cancelled_at, cancelled_reason
+             reminder_48h_sent, reminder_24h_sent, confirmation_sent, reminder_day_sent,created_at, updated_at, cancelled_at, cancelled_reason
       FROM appointments
       ${whereClause}
       ORDER BY appointment_date ASC
@@ -321,6 +317,7 @@ export class AppointmentRepository implements IAppointmentRepository {
       reminder_48h_sent: row.reminder_48h_sent,
       reminder_24h_sent: row.reminder_24h_sent,
       confirmation_sent: row.confirmation_sent,
+      reminder_day_sent: row.reminder_day_sent ?? false,
       created_at: new Date(row.created_at),
       updated_at: new Date(row.updated_at),
       cancelled_at: row.cancelled_at ? new Date(row.cancelled_at) : undefined,
