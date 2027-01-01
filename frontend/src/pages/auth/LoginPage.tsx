@@ -76,12 +76,18 @@ export function LoginPage() {
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="flex justify-center">
+      <CardFooter className="flex flex-col items-center gap-2">
         <p className="text-sm text-gray-600">
           ¿Nuevo aquí?{' '}
           <button onClick={() => window.location.assign('/register')} className="text-medical-600 font-medium underline">
             Crear cuenta
           </button>
+        </p>
+        <p className="text-sm text-gray-600">
+          ¿Es paciente?{' '}
+          <a href="/portal" className="text-medical-600 font-medium underline">
+            Acceder a Mi Portal
+          </a>
         </p>
       </CardFooter>
     </Card>

@@ -87,6 +87,10 @@ import { AdminService } from './modules/admin/admin.service';
 import whatsappRoutes from './modules/whatsapp/whatsapp.routes';
 import { WhatsAppConfigRepository } from './modules/whatsapp/whatsapp.repository';
 import { WhatsAppService } from './modules/whatsapp/whatsapp.service';
+import patientPortalRoutes from './modules/patient-portal/patient-portal.routes';
+import { PatientPortalRepository } from './modules/patient-portal/patient-portal.repository';
+import { PatientPortalService } from './modules/patient-portal/patient-portal.service';
+import { recordAudit } from './modules/admin/audit.helper';
 
 // Crear aplicación Express
 const app = express();
@@ -385,6 +389,17 @@ app.use('/api/v1/whatsapp', whatsappRoutes);
 // Montar rutas de notificaciones
 app.use('/api/v1/notifications', notificationRoutes);
 
+// --- Inyección de dependencias: Portal del paciente (Task 5.5) ---
+const patientPortalRepository = new PatientPortalRepository(pool);
+const patientPortalService = new PatientPortalService(patientPortalRepository, {
+  secret: config.jwtAccessSecret,
+  audit: (event) => recordAudit({ app: { locals: app.locals } } as any, event),
+});
+app.locals.patientPortalService = patientPortalService;
+
+// Montar rutas del portal del paciente
+app.use('/api/v1/patient-portal', patientPortalRoutes);
+
 // Montar rutas de administración
 app.use('/api/v1/admin', adminRoutes);
 
@@ -398,6 +413,7 @@ app.get('/api/v1', (_req, res) => {
       health: '/health',
       auth: '/api/v1/auth',
       patients: '/api/v1/patients',
+      patientPortal: '/api/v1/patient-portal',
       appointments: '/api/v1/appointments',
       consultations: '/api/v1/consultations',
       prescriptions: '/api/v1/prescriptions',
